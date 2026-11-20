@@ -68,11 +68,15 @@
             <div class="grid grid-cols-2 gap-2 text-center">
               <div class="bg-navy-700/5 rounded-xl py-2.5 px-2">
                 <p class="text-lg font-bold text-navy-700">{{ cls.studentCount }}</p>
-                <p class="text-xs text-navy-700/70 uppercase tracking-wide">Estudiantes</p>
+                <p class="text-xs text-navy-700/70 uppercase tracking-wide">
+                  {{ t('admin.classes.card.students') }}
+                </p>
               </div>
               <div class="bg-navy-700/5 rounded-xl py-2.5 px-2">
                 <p class="text-lg font-bold text-navy-700">{{ cls.missionCount }}</p>
-                <p class="text-xs text-navy-700/70 uppercase tracking-wide">Misiones</p>
+                <p class="text-xs text-navy-700/70 uppercase tracking-wide">
+                  {{ t('admin.classes.card.missions') }}
+                </p>
               </div>
             </div>
           </div>

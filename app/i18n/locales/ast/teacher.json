@@ -875,7 +875,9 @@
           "title": "Les mios misiones | ITAKAI Docente",
           "description": "Xestiona toles misiones que creasti, edítales o crea unes nueves pal to alumnáu."
         },
-        "subtitle": "Xestiona les misiones de les tos clases"
+        "title": "Les mios misiones",
+        "subtitle": "Xestiona les misiones de les tos clases",
+        "new_mission": "Misión nueva"
       },
       "create": {
         "meta": {

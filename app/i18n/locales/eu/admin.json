@@ -159,6 +159,10 @@
         "warned": "Ezabatze-abisua bidalia: {date}",
         "restored": "«{name}» zakarrontzitik atera da. Artxibatuta itzultzen da jabearen klaseetara.",
         "restore_error": "Ezin izan da klasea leheneratu. Saiatu berriro."
+      },
+      "card": {
+        "students": "Ikasleak",
+        "missions": "Misioak"
       }
     },
     "missions": {
@@ -292,12 +296,12 @@
         "success": "OK"
       },
       "categories": {
-        "health_check": "Health check",
+        "health_check": "Sistemaren egoera",
         "service_status": "Zerbitzu-egoera",
         "security": "Segurtasuna",
         "performance": "Errendimendua",
         "maintenance": "Mantentzea",
-        "backup": "Backup"
+        "backup": "Babeskopiak"
       },
       "empty": {
         "title": "Ez da sistemaren logik aurkitu",

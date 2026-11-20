@@ -875,7 +875,9 @@
           "title": "My missions | ITAKAI Teacher",
           "description": "Manage all your created missions, edit them, or create new ones for your students."
         },
-        "subtitle": "Manage your classes' missions"
+        "title": "My missions",
+        "subtitle": "Manage your classes' missions",
+        "new_mission": "New mission"
       },
       "create": {
         "meta": {

@@ -159,6 +159,10 @@
         "warned": "Avís d'esborrament enviat el {date}",
         "restored": "«{name}» ha sortit de la paperera. Torna arxivada a les classes de qui en té la propietat.",
         "restore_error": "No s'ha pogut restaurar la classe. Torna-ho a provar."
+      },
+      "card": {
+        "students": "Estudiants",
+        "missions": "Missions"
       }
     },
     "missions": {
@@ -292,12 +296,12 @@
         "success": "OK"
       },
       "categories": {
-        "health_check": "Health check",
+        "health_check": "Estat del sistema",
         "service_status": "Estat de servei",
         "security": "Seguretat",
         "performance": "Rendiment",
         "maintenance": "Manteniment",
-        "backup": "Backup"
+        "backup": "Còpies de seguretat"
       },
       "empty": {
         "title": "No s'han trobat logs del sistema",

@@ -875,7 +875,9 @@
           "title": "As minhas missões | ITAKAI Docente",
           "description": "Faz a gestão de todas as missões que criaste, edita-as ou cria novas para a tua turma."
         },
-        "subtitle": "Faz a gestão das missões das tuas turmas"
+        "title": "As minhas missões",
+        "subtitle": "Faz a gestão das missões das tuas turmas",
+        "new_mission": "Nova missão"
       },
       "create": {
         "meta": {

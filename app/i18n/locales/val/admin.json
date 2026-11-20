@@ -159,6 +159,10 @@
         "warned": "Avís d'esborrament enviat el {date}",
         "restored": "«{name}» ha eixit de la paperera. Torna arxivada a les classes de qui en té la propietat.",
         "restore_error": "No s'ha pogut restaurar la classe. Torna-ho a provar."
+      },
+      "card": {
+        "students": "Estudiants",
+        "missions": "Missions"
       }
     },
     "missions": {
@@ -297,7 +301,7 @@
         "security": "Seguretat",
         "performance": "Rendiment",
         "maintenance": "Manteniment",
-        "backup": "Còpia de seguretat"
+        "backup": "Còpies de seguretat"
       },
       "empty": {
         "title": "No s'han trobat registres del sistema",

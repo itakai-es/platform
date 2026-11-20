@@ -159,6 +159,10 @@
         "warned": "Avisu de borráu unviáu el {date}",
         "restored": "«{name}» salió de la papelera. Vuelve archivada a les clases de quien tien la so propiedá.",
         "restore_error": "Nun se pudo restaurar la clase. Vuelvi tentalo."
+      },
+      "card": {
+        "students": "Estudiantes",
+        "missions": "Misiones"
       }
     },
     "missions": {
@@ -297,7 +301,7 @@
         "security": "Seguridá",
         "performance": "Rendimientu",
         "maintenance": "Mantenimientu",
-        "backup": "Copia de seguridá"
+        "backup": "Copies de seguridá"
       },
       "empty": {
         "title": "Nun s'atoparon rexistros del sistema",

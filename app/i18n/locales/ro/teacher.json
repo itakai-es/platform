@@ -875,7 +875,9 @@
           "title": "Misiunile mele | ITAKAI Cadru didactic",
           "description": "Administrează toate misiunile pe care le-ai creat, editează-le sau creează altele noi pentru elevii tăi."
         },
-        "subtitle": "Administrează misiunile claselor tale"
+        "title": "Misiunile mele",
+        "subtitle": "Administrează misiunile claselor tale",
+        "new_mission": "Misiune nouă"
       },
       "create": {
         "meta": {

@@ -1,7 +1,10 @@
 <template>
   <div class="space-y-4 xs:space-y-5 sm:space-y-6">
     <!-- Page Header -->
-    <PageHeader title="Mis Misiones" :subtitle="t('teacher.missions.index.subtitle')">
+    <PageHeader
+      :title="t('teacher.missions.index.title')"
+      :subtitle="t('teacher.missions.index.subtitle')"
+    >
       <template v-if="canCreate" #actions>
         <Button v-if="canImport" :id="importButtonId" variant="outline" @click="openImport">
           <ArrowDownTrayIcon class="w-4 h-4 mr-2" />
@@ -10,7 +13,7 @@
         <NuxtLink to="/profesor/misiones/crear">
           <Button variant="primary">
             <PlusIcon class="w-4 h-4 mr-2" />
-            Nueva Misión
+            {{ t('teacher.missions.index.new_mission') }}
           </Button>
         </NuxtLink>
       </template>

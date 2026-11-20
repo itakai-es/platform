@@ -875,7 +875,9 @@
           "title": "Nire misioak | ITAKAI Irakaslea",
           "description": "Kudeatu sortutako misio guztiak, editatu edo sortu berriak zure ikasleentzat."
         },
-        "subtitle": "Kudeatu zure klaseetako misioak"
+        "title": "Nire misioak",
+        "subtitle": "Kudeatu zure klaseetako misioak",
+        "new_mission": "Misio berria"
       },
       "create": {
         "meta": {

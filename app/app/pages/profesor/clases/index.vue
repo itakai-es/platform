@@ -14,19 +14,17 @@
     @unarchive-class="unarchiveClass"
   >
     <template #header-action>
+      <!-- `Button` con `to` es ya el enlace: una sola parada de tabulador, sin
+           anidar un botón dentro de un enlace. -->
       <div class="flex items-center gap-2">
-        <NuxtLink to="/profesor/plantillas">
-          <Button variant="outline">
-            <RectangleStackIcon class="w-4 h-4 mr-2" />
-            {{ t('teacher.classes.index.templates') }}
-          </Button>
-        </NuxtLink>
-        <NuxtLink to="/profesor/clases/crear">
-          <Button variant="primary">
-            <PlusIcon class="w-4 h-4 mr-2" />
-            {{ t('teacher.classes.index.new_class') }}
-          </Button>
-        </NuxtLink>
+        <Button variant="outline" to="/profesor/plantillas">
+          <RectangleStackIcon class="w-4 h-4 mr-2" />
+          {{ t('teacher.classes.index.templates') }}
+        </Button>
+        <Button variant="primary" to="/profesor/clases/crear">
+          <PlusIcon class="w-4 h-4 mr-2" />
+          {{ t('teacher.classes.index.new_class') }}
+        </Button>
       </div>
     </template>
 

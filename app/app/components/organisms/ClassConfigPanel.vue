@@ -267,7 +267,7 @@
       >
         <!-- Publicada, junto al interruptor, el enlace de su ficha pública: el
              que se comparte para que la vean sin cuenta. -->
-        <template #action>
+        <template #action="{ labelId, descriptionId }">
           <div class="flex items-center gap-3">
             <Button
               v-if="isTemplate"
@@ -282,6 +282,8 @@
             <Toggle
               :model-value="isTemplate"
               :disabled="publishing"
+              :aria-labelledby="labelId"
+              :aria-describedby="descriptionId"
               @update:model-value="togglePublish"
             />
           </div>
