@@ -29,10 +29,10 @@ para saber quién es quién. Además, cada clase tiene **un único propietario**
 
 | Nivel | Qué permite, en resumen |
 |---|---|
-| **Lectura** | Ver la clase: misiones, entregas, tienda, comportamientos, alumnado (nombre y correo, sin exportar), profesorado e historial. Duplicar la clase. |
-| **Edición** | Lo de lectura y, además, tocar el contenido: misiones, enigmas, documentos, tienda y comportamientos; aplicar comportamientos, aprobar entregas y generar avatares del alumnado. |
+| **Lectura** | Ver la clase: misiones, entregas, tienda, comportamientos, alumnado (nombre y correo, sin exportar), equipos, asistencia, analítica, profesorado e historial. Duplicar la clase. |
+| **Edición** | Lo de lectura y, además, tocar el contenido: misiones, enigmas, documentos, tienda y comportamientos; aplicar comportamientos, dar recompensas a mano, aprobar entregas, pasar lista, formar y premiar equipos, generar avatares del alumnado y descargar la asistencia. |
 | **Administración** | Lo de edición y, además, los ajustes de la clase, el código de invitación, el alumnado (altas, contraseñas, alias, quitar de la clase), archivar la clase y gestionar el profesorado. |
-| **Propietario** | Todo lo anterior y, en exclusiva, publicar la clase como plantilla y traspasar su propiedad. |
+| **Propietario** | Todo lo anterior y, en exclusiva, publicar la clase como plantilla, traspasar su propiedad, enviarla a la papelera, sacarla de ella y borrarla para siempre. |
 
 Cada nivel incluye a los anteriores. El propietario no es un nivel guardado
 aparte: es una marca sobre una fila de profesorado que, a efectos de permisos,
@@ -54,26 +54,31 @@ guarda aparte y se puede cambiar sin tocar el perfil.
 Esta es la tabla de la API (`CLASS_ACTION_LEVEL` en
 [`api/src/utils/class-access.ts`](../api/src/utils/class-access.ts)). Toda
 decisión de permisos sobre una clase pasa por ella. La interfaz usa una copia
-(`app/app/utils/class-access.ts`) para mostrar u ocultar botones; las pruebas
-comprueban que las dos coinciden. Si cambias una, cambia la otra.
+(`app/app/utils/class-access.ts`) para mostrar u ocultar botones; el script
+`scripts/class-access-check.py` comprueba que las dos coinciden. Si cambias
+una, cambia la otra.
 
 | Acción | Nivel mínimo | Qué cubre |
 |---|---|---|
 | `class.view` | Lectura | Ver la clase y sus datos. |
 | `class.duplicate` | Lectura | Duplicar la clase (la copia es de quien la duplica). |
-| `class.editContent` | Edición | Cambiar el contenido de la clase (historia, guía y datos que no son ajustes). |
-| `class.editSettings` | Administración | Cambiar los ajustes de la clase. |
+| `class.editContent` | Edición | Cambiar el nombre, la historia, la portada, el horario y la guía de la clase. |
+| `class.editSettings` | Administración | Cambiar los ajustes de la clase: funcionalidades, niveles, ranking y sus datos de catálogo (asignatura, idioma, nivel educativo y provincia). |
 | `class.archive` | Administración | Archivar y desarchivar la clase. |
 | `class.inviteCode` | Administración | Ver el código de invitación de la clase. |
 | `class.publishTemplate` | Propietario | Publicar la clase como plantilla o retirarla. |
 | `class.transfer` | Propietario | Traspasar la propiedad de la clase. |
+| `class.delete` | Propietario | Enviar la clase a la papelera y ver antes qué se perderá cuando se borre de verdad. |
+| `class.restore` | Propietario | Sacar la clase de la papelera. |
+| `class.purge` | Propietario | Borrar para siempre una clase que ya está en la papelera, sin esperar a que pasen sus días. |
 | `mission.view` | Lectura | Ver las misiones, sus enigmas y documentos. |
-| `mission.edit` | Edición | Crear, editar y bloquear misiones; crear, editar y borrar enigmas y documentos; usar las insignias vinculadas a una misión. |
+| `mission.edit` | Edición | Crear, editar, ordenar y bloquear misiones y marcar qué misiones hay que hacer antes; crear, editar y borrar enigmas, pistas y documentos; poner la insignia de una misión. |
 | `shop.view` | Lectura | Ver la tienda y su historial. |
 | `shop.edit` | Edición | Cambiar los artículos de la tienda. |
 | `behavior.view` | Lectura | Ver los comportamientos. |
 | `behavior.edit` | Edición | Crear, editar y borrar comportamientos. |
 | `behavior.apply` | Edición | Aplicar un comportamiento a un alumno. |
+| `reward.grant` | Edición | Dar o quitar a mano XP, monedas, maná o vidas a uno o varios estudiantes, con un motivo y sin usar un comportamiento. |
 | `submission.view` | Lectura | Ver las entregas y descargar sus ficheros. |
 | `submission.approve` | Edición | Aprobar entregas con su porcentaje de completado. |
 | `student.view` | Lectura | Ver el alumnado y su ficha. |
@@ -84,6 +89,13 @@ comprueban que las dos coinciden. Si cambias una, cambia la otra.
 | `teachers.manage` | Administración | Añadir profesores, cambiar su perfil o su nivel y quitarlos. |
 | `teachers.leave` | Lectura | Salir de la clase (cualquiera menos el propietario). |
 | `class.history` | Lectura | Consultar el historial de la clase. |
+| `attendance.view` | Lectura | Ver la lista de asistencia de cada día y su histórico. |
+| `attendance.take` | Edición | Pasar lista, cambiarla y borrar una sesión. |
+| `attendance.export` | Edición | Descargar la asistencia en CSV (son datos del alumnado que salen de la plataforma). |
+| `team.manage` | Edición | Formar equipos (a mano o al azar), cambiarlos de nombre, mover a alguien de equipo y archivar una agrupación. Los equipos los ve cualquiera que pueda ver el alumnado. |
+| `team.award` | Edición | Premiar a un equipo: sumarle puntos y, si se quiere, repartir un comportamiento o recursos entre sus integrantes. |
+| `analytics.view` | Lectura | Ver la analítica de la clase y la de cada estudiante dentro de ella. |
+| `analytics.export` | Edición | Exportar la analítica. Aún no hay ninguna exportación: el nivel queda fijado para cuando la haya. |
 
 Algunos detalles del comportamiento:
 
@@ -163,7 +175,10 @@ respaldo del profesorado, es:
 - cambiar la clase de origen de una cuenta sin correo;
 - suspender y reactivar cuentas (suspender cierra sus sesiones al momento; no se
   permite sobre otra cuenta de administración) y borrarlas, con las reglas de
-  traspaso de clases del apartado anterior.
+  traspaso de clases del apartado anterior;
+- sacar de la papelera o borrar ya cualquier clase que esté en ella, desde
+  Clases → Papelera: por ejemplo, si la cuenta de quien tiene su propiedad está
+  suspendida.
 
 Además puede ver el profesorado de cualquier clase y traspasar su propiedad
 (ver arriba), pero por ahora solo desde la API
