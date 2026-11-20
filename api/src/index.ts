@@ -6,6 +6,7 @@ import multipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
 import { join } from 'path'
 import { env } from './config/env.js'
+import { API_VERSION } from './config/version.js'
 import { getDomainSettings, getGeneralSettings } from './modules/settings/settings.service.js'
 import { publicConfigRoutes } from './modules/settings/public.routes.js'
 import { authRoutes, onboardingRoutes } from './modules/auth/auth.routes.js'
@@ -258,7 +259,7 @@ async function buildServer() {
   fastify.get('/', async () => {
     return {
       name: 'ITAKAI API',
-      version: '1.0.0',
+      version: API_VERSION,
       status: 'running',
       timestamp: new Date().toISOString(),
     }
