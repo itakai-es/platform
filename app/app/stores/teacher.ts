@@ -620,9 +620,10 @@ export const useTeacherStore = defineStore('teacher', () => {
 
   /**
    * Duplica una clase propia (crea una copia independiente). `options` elige qué
-   * partes copiar (narrativa, funcionalidades, tienda, comportamientos, misiones).
-   * Devuelve la clase nueva; los listados de clases se vuelven a pedir en la
-   * próxima visita, y el que esté a la vista lo refresca la página.
+   * partes copiar (narrativa, funcionalidades, tienda, comportamientos, misiones
+   * y, con ellas, sus documentos e insignias). Devuelve la clase nueva; los
+   * listados de clases se vuelven a pedir en la próxima visita, y el que esté a
+   * la vista lo refresca la página.
    */
   async function duplicateClass(
     classId: string,
@@ -632,6 +633,7 @@ export const useTeacherStore = defineStore('teacher', () => {
       shop: boolean
       behaviors: boolean
       missions: boolean
+      documentsAndBadges: boolean
     }
   ) {
     const config = useRuntimeConfig()

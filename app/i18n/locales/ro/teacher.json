@@ -44,6 +44,10 @@
               "label": "Misiuni",
               "desc": "Misiunile și enigmele lor"
             },
+            "documentsAndBadges": {
+              "label": "Documente și insigne",
+              "desc": "Documentele fiecărei misiuni și insigna ei"
+            },
             "narrative": {
               "label": "Poveste",
               "desc": "Narațiunea și imaginea de copertă"

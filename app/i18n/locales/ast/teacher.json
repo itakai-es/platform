@@ -44,6 +44,10 @@
               "label": "Misiones",
               "desc": "Les misiones y los sos enigmes"
             },
+            "documentsAndBadges": {
+              "label": "Documentos ya insinies",
+              "desc": "Los documentos de cada misión y la so insinia"
+            },
             "narrative": {
               "label": "Hestoria",
               "desc": "La narrativa y la imaxe de portada"

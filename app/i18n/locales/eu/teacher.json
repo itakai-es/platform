@@ -44,6 +44,10 @@
               "label": "Misioak",
               "desc": "Misioak eta beren enigmak"
             },
+            "documentsAndBadges": {
+              "label": "Dokumentuak eta dominak",
+              "desc": "Misio bakoitzaren dokumentuak eta bere domina"
+            },
             "narrative": {
               "label": "Istorioa",
               "desc": "Narrazioa eta azaleko irudia"

@@ -44,6 +44,10 @@
               "label": "Missões",
               "desc": "As missões e os seus enigmas"
             },
+            "documentsAndBadges": {
+              "label": "Documentos e emblemas",
+              "desc": "Os documentos de cada missão e o respetivo emblema"
+            },
             "narrative": {
               "label": "História",
               "desc": "A narrativa e a imagem de capa"

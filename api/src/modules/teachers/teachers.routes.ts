@@ -249,13 +249,17 @@ const archiveClassSchema = z.object({
   archived: z.boolean(),
 })
 
-// Qué copiar al duplicar una clase. Todo a true por defecto (copia completa).
+// Qué copiar al duplicar una clase. Todo a true por defecto (copia completa),
+// salvo los documentos y la insignia de cada misión, que llegaron después: sin
+// decir nada, como ha duplicado siempre la API, no van. La pantalla los manda
+// marcados.
 const duplicateClassSchema = z.object({
   narrative: z.boolean().default(true),
   features: z.boolean().default(true),
   shop: z.boolean().default(true),
   behaviors: z.boolean().default(true),
   missions: z.boolean().default(true),
+  documentsAndBadges: z.boolean().optional(),
 })
 
 // Importar una misión a otra clase. Los documentos van siempre; la insignia
