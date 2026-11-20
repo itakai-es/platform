@@ -9,6 +9,8 @@ import { ServiceUnavailableError, rethrowHttpError } from '../../utils/errors.js
 import { getAiSettings } from '../settings/settings.service.js'
 import { extractContext } from './context-extract.service.js'
 import { loadMissionAdaptContext } from './mission-adapt.js'
+import { checkBadgeSvg } from '../../utils/svg-filter.js'
+import { createSystemLog } from '../admin/system-log.service.js'
 
 const narrativeSchema = z.object({
   prompt: z.string().min(1),
@@ -513,6 +515,26 @@ Return ONLY the raw SVG code. No markdown, no backticks, no explanation.`
         throw new Error('Failed to generate SVG badge')
       }
       svg = svgMatch[0]
+
+      // Solo se guarda si es dibujo y nada más (`svg-filter.ts`): el texto que
+      // llega al modelo lo escribe quien pide la insignia, y con él se le puede
+      // colar un guion o un enlace. Si no pasa, no se guarda nada y la ruta
+      // responde como cuando el modelo no devuelve un SVG: el front deja la
+      // insignia sin imagen y ofrece reintentar. Queda apuntado en el registro.
+      const check = checkBadgeSvg(svg)
+      if (!check.ok) {
+        const { id: userId } = request.user as { id: string }
+        request.log.warn({ reason: check.reason, userId }, 'SVG de insignia rechazado por el filtro')
+        await createSystemLog({
+          level: 'warning',
+          category: 'security',
+          title: 'SVG de insignia rechazado',
+          message: 'El SVG que ha generado la IA para una insignia no ha pasado el filtro y no se ha guardado.',
+          service: 'ai',
+          metadata: { userId, reason: check.reason, provider: getLastUsedProvider() },
+        }).catch(logError => request.log.error(logError, 'no se pudo registrar el SVG rechazado'))
+        throw new Error('Failed to generate SVG badge')
+      }
 
       // Save SVG file
       const { randomUUID } = await import('crypto')
