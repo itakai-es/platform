@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { ManagedCredentials } from '~/types/auth.types'
+import type { DuplicateOptions } from '~/components/organisms/DuplicateClassModal.vue'
 import { teacherClassesQuery } from '~/utils/teacher-classes'
 import type {
   ClassAccess,
@@ -627,14 +628,7 @@ export const useTeacherStore = defineStore('teacher', () => {
    */
   async function duplicateClass(
     classId: string,
-    options?: {
-      narrative: boolean
-      features: boolean
-      shop: boolean
-      behaviors: boolean
-      missions: boolean
-      documentsAndBadges: boolean
-    }
+    options?: DuplicateOptions
   ) {
     const config = useRuntimeConfig()
     const response = await $fetch<{ class: { id: string; name: string }; message: string }>(

@@ -1,17 +1,21 @@
 <template>
+  <!-- El pie se queda fijo y solo hace scroll el cuerpo: en el móvil, con las
+       seis partes, «Duplicar» no se queda fuera de la pantalla. -->
   <Modal
     :model-value="modelValue"
     size="md"
     :title="t('teacher.classes.index.duplicate.title')"
+    sticky-chrome
+    fit-content
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <p class="text-sm text-text-secondary">
+    <p class="text-sm text-navy-700/80">
       {{ t('teacher.classes.index.duplicate.subtitle', { name: className }) }}
     </p>
 
-    <!-- Cada parte, con la misma fila que las funcionalidades de la clase: su
-         nombre y su explicación son el nombre y la descripción accesibles del
-         interruptor. -->
+    <!-- Cada parte, con la misma fila que las funcionalidades de la clase (con
+         borde, sobre el blanco del diálogo): su nombre y su explicación son el
+         nombre y la descripción accesibles del interruptor. -->
     <div class="mt-4 space-y-2">
       <ClassFeatureRow
         v-for="row in rows"
@@ -20,13 +24,17 @@
         :label="t(`teacher.classes.index.duplicate.items.${row.key}.label`)"
         :description="rowDescription(row.key)"
         :dimmed="isBlocked(row.key)"
+        bordered
       >
         <template #action="{ labelId, descriptionId }">
+          <!-- Bloqueada, se ve y se anuncia apagada, porque no se copia; la
+               elección se guarda para cuando vuelvan las misiones. -->
           <Toggle
-            v-model="selected[row.key]"
+            :model-value="selected[row.key] && !isBlocked(row.key)"
             :disabled="isBlocked(row.key)"
             :aria-labelledby="labelId"
             :aria-describedby="descriptionId"
+            @update:model-value="setPart(row.key, $event)"
           />
         </template>
       </ClassFeatureRow>
@@ -99,6 +107,10 @@ const fullCopy = (): DuplicateOptions => ({
 })
 
 const selected = ref<DuplicateOptions>(fullCopy())
+
+function setPart(key: DuplicatePart, value: boolean) {
+  selected.value[key] = value
+}
 
 /** Los documentos e insignias son de las misiones: sin ellas, no hay qué copiar. */
 function isBlocked(key: DuplicatePart): boolean {
