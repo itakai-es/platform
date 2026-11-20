@@ -99,27 +99,42 @@ async function documentLockWaits() {
 
 /**
  * Una transacción aparte que bloquea `FOR SHARE` el documento `id` hasta llamar
- * a la función que devuelve: para que lo que viene detrás tenga que esperar
- * justo ahí, a medio camino.
+ * a `release`: para que lo que viene detrás tenga que esperar justo ahí, a
+ * medio camino. `pid` es su conexión, para saber quién la espera (`blockedBy`).
  */
 async function holdDocument(id: string) {
-  let release!: () => void
-  const gate = new Promise<void>(resolve => (release = resolve))
-  let locked!: () => void
-  const ready = new Promise<void>(resolve => (locked = resolve))
+  let open!: () => void
+  const gate = new Promise<void>(resolve => (open = resolve))
+  let locked!: (pid: number) => void
+  const ready = new Promise<number>(resolve => (locked = resolve))
   const done = prisma.$transaction(
     async tx => {
       await tx.$queryRaw`SELECT id FROM mission_documents WHERE id = ${id} FOR SHARE`
-      locked()
+      const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
+      locked(pid)
       await gate
     },
     { timeout: 20_000 }
   )
-  await ready
-  return async () => {
-    release()
-    await done
+  const pid = await ready
+  return {
+    pid,
+    release: async () => {
+      open()
+      await done
+    },
   }
+}
+
+/**
+ * Las conexiones que esperan a que `pid` suelte un bloqueo. Solo las de esta
+ * prueba: contar todas las esperas de la base vería también las de otros
+ * ficheros de pruebas que corren a la vez.
+ */
+async function blockedBy(pid: number) {
+  const rows = await prisma.$queryRaw<{ pid: number }[]>`
+    SELECT pid FROM pg_stat_activity WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`
+  return rows.map(row => row.pid)
 }
 
 describeWithDatabase('duplicar una clase con sus documentos e insignias', () => {
@@ -399,7 +414,7 @@ describeWithDatabase('duplicar una clase con sus documentos e insignias', () => 
   })
 
   it('duplicar y reordenar los documentos a la vez no se bloquean entre sí', async () => {
-    // Tres documentos más en la misma misión; el del medio, retenido por otra
+    // Tres documentos más en la misma misión. Uno, retenido por otra
     // transacción, para que las dos operaciones se crucen justo ahí.
     const src = await newSourceMission()
     for (const name of ['Uno', 'Dos', 'Tres']) {
@@ -420,7 +435,13 @@ describeWithDatabase('duplicar una clase con sus documentos e insignias', () => 
       await prisma.$queryRaw<{ id: string }[]>`
         SELECT id FROM mission_documents WHERE mission_id = ${src.mission.id} ORDER BY ctid`
     ).map(d => d.id)
-    const release = await holdDocument(ids[Math.floor(ids.length / 2)])
+    // El retenido no puede ser el de id más bajo: el reordenado los bloquea
+    // en orden de id, y se pararía en él sin tener ninguno, así que la copia
+    // no llegaría a esperarle. Tampoco el último guardado: con él, antes del
+    // arreglo, el reordenado tampoco tenía ninguno al pararse, y no se cruzaban.
+    const lowest = [...ids].sort()[0]
+    const heldId = ids.find((id, i) => i < ids.length - 1 && id !== lowest)!
+    const held = await holdDocument(heldId)
 
     try {
       // Reordenar al revés de como están guardados. Antes, el reordenado los
@@ -433,10 +454,19 @@ describeWithDatabase('duplicar una clase con sus documentos e insignias', () => 
         payload: { ids: [...ids].reverse() },
         headers: { authorization: `Bearer ${f.token('owner')}` },
       })
-      await waitUntil(async () => (await documentLockWaits()) >= 1, 'el reordenado espera')
+      // El reordenado espera al documento retenido…
+      let reorderPid: number | undefined
+      await waitUntil(async () => {
+        reorderPid = (await blockedBy(held.pid))[0]
+        return reorderPid !== undefined
+      }, 'el reordenado espera al documento retenido')
+      // …y la copia, al reordenado.
       const duplicating = duplicate({ documentsAndBadges: true })
-      await waitUntil(async () => (await documentLockWaits()) >= 2, 'la copia espera también')
-      await release()
+      await waitUntil(
+        async () => (await blockedBy(reorderPid!)).length > 0,
+        'la copia espera al reordenado'
+      )
+      await held.release()
 
       const [reordered, duplicated] = await Promise.all([reordering, duplicating])
       expect(reordered.statusCode, reordered.body).toBe(200)
@@ -451,9 +481,9 @@ describeWithDatabase('duplicar una clase con sus documentos e insignias', () => 
       })
       expect(copy.documents.map(d => d.name)).toEqual(reversed.map(d => d.name))
     } finally {
-      await release().catch(() => {})
+      await held.release().catch(() => {})
     }
-  })
+  }, 20_000)
 
   it('un fallo interno al duplicar o al importar una misión da un 500 sin el detalle de la base', async () => {
     const src = await newSourceMission()

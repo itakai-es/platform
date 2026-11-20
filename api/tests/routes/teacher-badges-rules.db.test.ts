@@ -259,12 +259,15 @@ describeWithDatabase('reglas de las insignias del profesorado', () => {
   })
 
   describe('mover insignias entre misiones', () => {
-    /** Consultas sobre misiones que esperan a que se suelte un bloqueo. */
-    const missionLockWaits = async () => {
+    /**
+     * Cuántas conexiones esperan a que `pid` suelte un bloqueo. Solo las de
+     * esta prueba: contar todas las esperas de la base vería también las de
+     * otros ficheros de pruebas que corren a la vez.
+     */
+    const blockedBy = async (pid: number) => {
       const [row] = await prisma.$queryRaw<{ n: number }[]>`
         SELECT count(*)::int AS n FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'
-          AND query ILIKE '%FROM missions%'`
+        WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`
       return row.n
     }
 
@@ -276,18 +279,19 @@ describeWithDatabase('reglas de las insignias del profesorado', () => {
       // Otra transacción tiene la misión de origen: la que se la lleva espera.
       let release!: () => void
       const gate = new Promise<void>(resolve => (release = resolve))
-      let locked!: () => void
-      const ready = new Promise<void>(resolve => (locked = resolve))
+      let locked!: (pid: number) => void
+      const ready = new Promise<number>(resolve => (locked = resolve))
       const holder = prisma.$transaction(async tx => {
         await tx.$queryRaw`SELECT id FROM missions WHERE id = ${from} FOR NO KEY UPDATE`
-        locked()
+        const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
+        locked(pid)
         await gate
       })
-      await ready
+      const holderPid = await ready
       try {
         const moving = updateBadge(badge, { missionId: to })
         const until = Date.now() + 5000
-        while ((await missionLockWaits()) < 1) {
+        while ((await blockedBy(holderPid)) < 1) {
           if (Date.now() > until) throw new Error('No ha esperado a la misión de origen')
           await new Promise(resolve => setTimeout(resolve, 10))
         }
