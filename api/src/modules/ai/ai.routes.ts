@@ -475,6 +475,17 @@ export async function aiRoutes(fastify: FastifyInstance) {
   })
 
   fastify.post('/badge-image', async (request: FastifyRequest, reply: FastifyReply) => {
+    const { id, role } = request.user as { id: string; role: string | null }
+    // Solo la usan las insignias del profesorado (la biblioteca y el asistente
+    // de misión), y cada una es una llamada al modelo: con su límite.
+    if (role !== 'teacher' && role !== 'admin') {
+      return reply.status(403).send({ message: 'No tienes permiso para esta acción' })
+    }
+    const rateCheck = checkRateLimit(id)
+    if (!rateCheck.allowed) {
+      return reply.status(429).send({ message: 'Limite de peticiones alcanzado', resetInSeconds: rateCheck.resetInSeconds })
+    }
+
     const locale = resolveLocale((request.body as { locale?: string } | undefined)?.locale)
 
     try {
@@ -523,15 +534,14 @@ Return ONLY the raw SVG code. No markdown, no backticks, no explanation.`
       // insignia sin imagen y ofrece reintentar. Queda apuntado en el registro.
       const check = checkBadgeSvg(svg)
       if (!check.ok) {
-        const { id: userId } = request.user as { id: string }
-        request.log.warn({ reason: check.reason, userId }, 'SVG de insignia rechazado por el filtro')
+        request.log.warn({ reason: check.reason, userId: id }, 'SVG de insignia rechazado por el filtro')
         await createSystemLog({
           level: 'warning',
           category: 'security',
           title: 'SVG de insignia rechazado',
           message: 'El SVG que ha generado la IA para una insignia no ha pasado el filtro y no se ha guardado.',
           service: 'ai',
-          metadata: { userId, reason: check.reason, provider: getLastUsedProvider() },
+          metadata: { userId: id, reason: check.reason, provider: getLastUsedProvider() },
         }).catch(logError => request.log.error(logError, 'no se pudo registrar el SVG rechazado'))
         throw new Error('Failed to generate SVG badge')
       }

@@ -1,6 +1,6 @@
-import { mkdir, writeFile, unlink, stat, lstat } from 'fs/promises'
-import { createReadStream, existsSync } from 'fs'
-import { dirname, join, posix, resolve, sep } from 'path'
+import { mkdir, writeFile, unlink, stat, open, realpath, type FileHandle } from 'fs/promises'
+import { constants, createReadStream, existsSync } from 'fs'
+import { basename, dirname, join, posix, resolve, sep } from 'path'
 import type { Readable } from 'stream'
 import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3'
 import { getStorageSettings } from '../settings/settings.service.js'
@@ -133,10 +133,21 @@ function normalizeUploadKey(raw: string): string | null {
   return key
 }
 
-/** ¿Nombra esta clave alguna de esas carpetas, en cualquier tramo? */
+/**
+ * ¿Nombra esta clave alguna de esas carpetas, en cualquier tramo? También la
+ * carpeta misma, sin nada detrás (`transfers`).
+ */
 function inFolder(key: string, prefixes: readonly string[]): boolean {
   const lower = key.toLowerCase()
-  return prefixes.some(prefix => lower.startsWith(prefix) || lower.includes(`/${prefix}`))
+  return prefixes.some(prefix => {
+    const name = prefix.slice(0, -1)
+    return (
+      lower.startsWith(prefix) ||
+      lower.includes(`/${prefix}`) ||
+      lower === name ||
+      lower.endsWith(`/${name}`)
+    )
+  })
 }
 
 /** ¿Nombra esta clave una de las carpetas privadas, en cualquier tramo? */
@@ -343,25 +354,49 @@ export interface StoredFileRead {
   contentType: string | null
 }
 
+/** Una carpeta que se puede pedir a `readStoredFile`: `covers/`, `ai-generated/covers/`… */
+const READABLE_FOLDER = /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/$/
+
 /**
  * Lee entero y en flujo un fichero guardado de la plataforma, público o
  * privado, en disco o en el almacenamiento externo. Es para la API por dentro
  * (exportar una clase): no comprueba el acceso de nadie. Devuelve null si el
- * fichero no está o no se puede leer, para que quien llama lo cuente como ausente.
+ * fichero no está, no se puede abrir o no es de las carpetas pedidas, para que
+ * quien llama lo cuente como ausente; nunca un error con la ruta en disco.
  *
  * El fichero sale de una URL guardada ya resuelta (`uploadResolver`), así que se
  * lee de donde está (`origin`), no de donde guardaría el driver de ahora, como
- * `readUpload`. Esas URL las escribe a veces quien edita la clase: con `folders`,
- * quien llama dice de qué carpetas puede ser (las portadas, de `covers/`…), y lo
- * que caiga fuera no se lee. La carpeta de las transferencias no se lee nunca.
+ * `readUpload`. Esas URL las escribe a veces quien edita la clase, así que
+ * `folders` es obligatorio: quien llama dice de qué carpetas puede ser cada
+ * fichero (una portada, de `covers/` o `ai-generated/covers/`…) y lo que caiga
+ * fuera no se lee. Una carpeta privada (`documents/`, `submissions/`) solo vale
+ * si se pide ella misma, nunca por colgar de otra. La de las transferencias no
+ * se lee nunca.
+ *
+ * En disco el fichero ya queda abierto al volver: si luego lo borran o lo
+ * cambian, el flujo sigue leyendo lo que se abrió. El flujo aún puede fallar a
+ * medias (el almacenamiento externo se corta): quien lo consuma tiene que
+ * escuchar su `error`, porque yazl no lo hace.
  */
 export async function readStoredFile(
   stored: StoredUpload,
-  options: { folders?: readonly string[] } = {}
+  folders: readonly string[]
 ): Promise<StoredFileRead | null> {
+  if (
+    folders.length === 0 ||
+    !folders.every(folder => READABLE_FOLDER.test(folder) && !inTransfersFolder(folder))
+  ) {
+    throw new Error('readStoredFile: carpetas no válidas')
+  }
   const { key } = stored
   if (normalizeUploadKey(key) !== key || inTransfersFolder(key)) return null
-  if (options.folders && !options.folders.some(folder => key.startsWith(folder))) return null
+  if (!folders.some(folder => key.startsWith(folder))) return null
+  if (
+    inPrivateFolder(key) &&
+    !CLASS_PRIVATE_PREFIXES.some(prefix => key.startsWith(prefix) && folders.includes(prefix))
+  ) {
+    return null
+  }
 
   if (stored.origin === 's3') {
     const storage = await getStorageSettings()
@@ -381,15 +416,37 @@ export async function readStoredFile(
     }
   }
 
+  return openLocalFile(key)
+}
+
+/**
+ * Abre ya un fichero de las subidas en disco. Las carpetas del camino, con los
+ * enlaces simbólicos resueltos, tienen que seguir dentro de las subidas, y el
+ * último tramo no puede ser un enlace (`O_NOFOLLOW`). Solo ficheros normales:
+ * ni carpetas, ni tuberías (`O_NONBLOCK` para no quedarse esperando a una).
+ */
+async function openLocalFile(key: string): Promise<StoredFileRead | null> {
   const abs = localPath(key)
   if (!abs) return null
+  let handle: FileHandle | null = null
   try {
-    // `lstat`: un enlace simbólico dentro de las subidas no se sigue.
-    const info = await lstat(abs)
+    const root = await realpath(UPLOADS_ROOT)
+    const dir = await realpath(dirname(abs))
+    if (dir !== root && !dir.startsWith(root + sep)) return null
+
+    handle = await open(
+      join(dir, basename(abs)),
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK
+    )
+    const info = await handle.stat()
     if (!info.isFile()) return null
-    return { stream: createReadStream(abs), length: info.size, contentType: null }
+    const stream = handle.createReadStream()
+    handle = null // ahora es del flujo, que lo cierra al acabar o al fallar
+    return { stream, length: info.size, contentType: null }
   } catch {
     return null
+  } finally {
+    if (handle) await handle.close().catch(() => {})
   }
 }
 

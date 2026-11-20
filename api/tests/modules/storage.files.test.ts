@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
-import { mkdtemp, mkdir, writeFile, rm, symlink, stat, readdir } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, rm, symlink, stat, readdir, unlink } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -9,13 +9,16 @@ import type { Readable as ReadableType } from 'node:stream'
 import Fastify, { type FastifyInstance } from 'fastify'
 import fastifyStatic from '@fastify/static'
 import { S3Client } from '@aws-sdk/client-s3'
+import { ZipFile } from 'yazl'
+import * as yauzl from 'yauzl'
 import type { StorageSettings } from '../../src/modules/settings/settings.types.js'
 
 /**
  * La base de ficheros de exportar e importar clases:
  *  - `readStoredFile` lee entero y en flujo un fichero público o privado, de
- *    donde esté (disco o almacenamiento externo), y nunca la carpeta de las
- *    transferencias;
+ *    donde esté (disco o almacenamiento externo), solo de las carpetas que se le
+ *    piden, sin salir de las subidas por un enlace simbólico, con el fichero ya
+ *    abierto al volver, y nunca de la carpeta de las transferencias;
  *  - la carpeta privada `transfers/` va siempre en disco, aunque la instalación
  *    use almacenamiento externo; la ruta de cada fichero la decide la tarea, y
  *    el estático de `/uploads` no la sirve.
@@ -88,25 +91,30 @@ describe('la carpeta de subidas de estas pruebas', () => {
 })
 
 describe('readStoredFile en disco', () => {
+  const COVERS = ['covers/', 'ai-generated/covers/'] as const
+
   beforeAll(async () => {
     await put('covers/portada.png', 'portada')
     await put('badges/insignia.svg', '<svg/>')
     await put('documents/apuntes.pdf', '%PDF-1.4 apuntes')
     await put('submissions/entrega.txt', 'entrega')
+    await put('covers/documents/escondido.pdf', 'documento en una portada')
     await put('transfers/11111111-2222-4333-8444-555555555555.zip', 'zip de otra persona')
+    await mkdir(join(workdir, 'fuera'), { recursive: true })
+    await writeFile(join(workdir, 'fuera', 'secreto.txt'), 'SECRETO-FUERA-DE-LAS-SUBIDAS')
   })
 
-  it('lee públicos y privados enteros, a partir de la URL guardada', async () => {
+  it('lee públicos y privados enteros, a partir de la URL guardada y con su carpeta', async () => {
     const resolve = await uploadResolver()
-    for (const [url, body] of [
-      ['/uploads/covers/portada.png', 'portada'],
-      ['/uploads/badges/insignia.svg', '<svg/>'],
-      ['/uploads/documents/apuntes.pdf', '%PDF-1.4 apuntes'],
-      ['/uploads/submissions/entrega.txt', 'entrega'],
+    for (const [url, folder, body] of [
+      ['/uploads/covers/portada.png', 'covers/', 'portada'],
+      ['/uploads/badges/insignia.svg', 'badges/', '<svg/>'],
+      ['/uploads/documents/apuntes.pdf', 'documents/', '%PDF-1.4 apuntes'],
+      ['/uploads/submissions/entrega.txt', 'submissions/', 'entrega'],
     ]) {
       const stored = resolve(url)
       expect(stored, url).toMatchObject({ origin: 'local' })
-      const read = await readStoredFile(stored!)
+      const read = await readStoredFile(stored!, [folder])
       expect(read, url).not.toBeNull()
       expect(read!.length).toBe(Buffer.byteLength(body))
       expect(read!.contentType).toBeNull()
@@ -114,35 +122,100 @@ describe('readStoredFile en disco', () => {
     }
   })
 
-  it('con folders, solo lee de esas carpetas', async () => {
+  it('las carpetas son obligatorias y tienen que ser carpetas de verdad', async () => {
     const cover = { key: 'covers/portada.png', origin: 'local' as const }
-    expect(await readStoredFile(cover, { folders: ['covers/', 'ai-generated/covers/'] })).not.toBeNull()
-    const read = await readStoredFile(
-      { key: 'submissions/entrega.txt', origin: 'local' },
-      { folders: ['covers/', 'ai-generated/covers/'] }
-    )
-    expect(read).toBeNull()
+    for (const folders of [[], [''], ['covers'], ['../'], ['/covers/'], ['covers/../'], ['transfers/']]) {
+      await expect(readStoredFile(cover, folders), JSON.stringify(folders)).rejects.toThrow()
+    }
+    // Sin el segundo argumento no compila; y si llega sin él, tampoco lee nada.
+    await expect(
+      (readStoredFile as unknown as (s: typeof cover) => Promise<unknown>)(cover)
+    ).rejects.toThrow()
+  })
+
+  it('solo lee de las carpetas pedidas', async () => {
+    const cover = { key: 'covers/portada.png', origin: 'local' as const }
+    expect(await readStoredFile(cover, COVERS)).not.toBeNull()
+    expect(await readStoredFile(cover, ['badges/'])).toBeNull()
+    expect(await readStoredFile({ key: 'badges/insignia.svg', origin: 'local' }, COVERS)).toBeNull()
+  })
+
+  it('lo privado, solo si se pide su carpeta tal cual; nunca por defecto ni colgando de otra', async () => {
+    expect(await readStoredFile({ key: 'submissions/entrega.txt', origin: 'local' }, COVERS)).toBeNull()
+    expect(await readStoredFile({ key: 'documents/apuntes.pdf', origin: 'local' }, COVERS)).toBeNull()
+    expect(await readStoredFile({ key: 'documents/apuntes.pdf', origin: 'local' }, ['submissions/'])).toBeNull()
+    expect(
+      await readStoredFile({ key: 'covers/documents/escondido.pdf', origin: 'local' }, COVERS)
+    ).toBeNull()
+    expect(
+      await readStoredFile({ key: 'covers/documents/escondido.pdf', origin: 'local' }, ['covers/documents/'])
+    ).toBeNull()
+    expect(await readStoredFile({ key: 'documents/apuntes.pdf', origin: 'local' }, ['documents/'])).not.toBeNull()
   })
 
   it('lo que no está, no es un fichero o se sale de la carpeta, es null', async () => {
-    expect(await readStoredFile({ key: 'covers/no-existe.png', origin: 'local' })).toBeNull()
-    expect(await readStoredFile({ key: 'covers', origin: 'local' })).toBeNull()
-    expect(await readStoredFile({ key: '../fuera.txt', origin: 'local' })).toBeNull()
-    expect(await readStoredFile({ key: 'covers/../covers/portada.png', origin: 'local' })).toBeNull()
+    expect(await readStoredFile({ key: 'covers/no-existe.png', origin: 'local' }, COVERS)).toBeNull()
+    expect(await readStoredFile({ key: 'covers', origin: 'local' }, COVERS)).toBeNull()
+    expect(await readStoredFile({ key: 'covers/documents', origin: 'local' }, COVERS)).toBeNull()
+    expect(await readStoredFile({ key: '../fuera.txt', origin: 'local' }, COVERS)).toBeNull()
+    expect(await readStoredFile({ key: 'covers/../covers/portada.png', origin: 'local' }, COVERS)).toBeNull()
   })
 
-  it('no sigue un enlace simbólico que apunte fuera de las subidas', async () => {
-    const outside = join(workdir, 'secreto.txt')
-    await writeFile(outside, 'secreto')
-    await symlink(outside, join(UPLOADS_ROOT, 'covers', 'enlace.png'))
-    expect(await readStoredFile({ key: 'covers/enlace.png', origin: 'local' })).toBeNull()
+  it('no sigue un enlace simbólico en el último tramo', async () => {
+    await symlink(join(workdir, 'fuera', 'secreto.txt'), join(UPLOADS_ROOT, 'covers', 'enlace.png'))
+    expect(await readStoredFile({ key: 'covers/enlace.png', origin: 'local' }, COVERS)).toBeNull()
+  })
+
+  it('ni un enlace simbólico en una carpeta del camino', async () => {
+    await mkdir(join(UPLOADS_ROOT, 'ai-generated'), { recursive: true })
+    await symlink(join(workdir, 'fuera'), join(UPLOADS_ROOT, 'ai-generated', 'covers'))
+    expect(
+      await readStoredFile({ key: 'ai-generated/covers/secreto.txt', origin: 'local' }, COVERS)
+    ).toBeNull()
+    // Un enlace que se queda dentro de las subidas sí se puede recorrer.
+    await symlink(join(UPLOADS_ROOT, 'covers'), join(UPLOADS_ROOT, 'covers', 'dentro'))
+    const inside = await readStoredFile({ key: 'covers/dentro/portada.png', origin: 'local' }, COVERS)
+    expect((await readAll(inside!.stream)).toString()).toBe('portada')
+  })
+
+  it('el fichero queda abierto al volver: si lo borran o lo cambian por un enlace, se lee lo que había', async () => {
+    await put('badges/real.svg', 'contenido-legitimo')
+    const read = await readStoredFile({ key: 'badges/real.svg', origin: 'local' }, ['badges/'])
+    await unlink(join(UPLOADS_ROOT, 'badges', 'real.svg'))
+    await symlink(join(workdir, 'fuera', 'secreto.txt'), join(UPLOADS_ROOT, 'badges', 'real.svg'))
+    expect(read!.length).toBe('contenido-legitimo'.length)
+    expect((await readAll(read!.stream)).toString()).toBe('contenido-legitimo')
+  })
+
+  it('un fichero borrado mientras se mete en un ZIP con yazl no tira el proceso ni lo deja a medias', async () => {
+    await put('covers/a.png', 'portada que se borra')
+    const read = await readStoredFile({ key: 'covers/a.png', origin: 'local' }, COVERS)
+    await unlink(join(UPLOADS_ROOT, 'covers', 'a.png'))
+
+    const zip = new ZipFile()
+    const errors: Error[] = []
+    zip.on('error', (error: Error) => errors.push(error))
+    zip.addReadStream(read!.stream, 'files/a.png')
+    zip.end()
+    const zipped = await readAll(zip.outputStream as unknown as ReadableType)
+    expect(errors).toEqual([])
+
+    const unzipped = await yauzl.fromBufferPromise(zipped, { lazyEntries: true })
+    const contents: string[] = []
+    for await (const entry of unzipped.eachEntry()) {
+      contents.push((await readAll(await unzipped.openReadStreamPromise(entry))).toString())
+    }
+    unzipped.close()
+    expect(contents).toEqual(['portada que se borra'])
   })
 
   it('no lee nunca la carpeta de las transferencias, ni disfrazada', async () => {
     const key = 'transfers/11111111-2222-4333-8444-555555555555.zip'
-    expect(await readStoredFile({ key, origin: 'local' })).toBeNull()
-    expect(await readStoredFile({ key: `covers/../${key}`, origin: 'local' })).toBeNull()
-    expect(await readStoredFile({ key: key.replace('transfers', 'TRANSFERS'), origin: 'local' })).toBeNull()
+    expect(await readStoredFile({ key, origin: 'local' }, COVERS)).toBeNull()
+    expect(await readStoredFile({ key: `covers/../${key}`, origin: 'local' }, COVERS)).toBeNull()
+    expect(
+      await readStoredFile({ key: key.replace('transfers', 'TRANSFERS'), origin: 'local' }, COVERS)
+    ).toBeNull()
   })
 })
 
@@ -157,7 +230,7 @@ describe('readStoredFile en el almacenamiento externo (simulado)', () => {
     const stored = resolve('https://ficheros.ejemplo.es/covers/portada.png')
     expect(stored).toEqual({ key: 'covers/portada.png', origin: 's3' })
 
-    const read = await readStoredFile(stored!)
+    const read = await readStoredFile(stored!, ['covers/'])
     expect(read).toMatchObject({ length: 13, contentType: 'image/png' })
     expect((await readAll(read!.stream)).toString()).toBe('portada en R2')
     expect(send).toHaveBeenCalledTimes(1)
@@ -165,14 +238,16 @@ describe('readStoredFile en el almacenamiento externo (simulado)', () => {
     expect(command.input).toEqual({ Bucket: 'itakai', Key: 'covers/portada.png' })
   })
 
-  it('lee también los privados, por la URL del bucket', async () => {
-    vi.spyOn(S3Client.prototype, 'send').mockImplementation((async () => ({
+  it('lee también los privados por la URL del bucket, si se pide su carpeta', async () => {
+    const send = vi.spyOn(S3Client.prototype, 'send').mockImplementation((async () => ({
       Body: Readable.from([Buffer.from('%PDF')]),
     })) as never)
     const resolve = await uploadResolver()
     const stored = resolve('https://ejemplo.r2.cloudflarestorage.com/itakai/documents/a.pdf')
     expect(stored).toEqual({ key: 'documents/a.pdf', origin: 's3' })
-    const read = await readStoredFile(stored!)
+    expect(await readStoredFile(stored!, ['covers/'])).toBeNull()
+    expect(send).not.toHaveBeenCalled()
+    const read = await readStoredFile(stored!, ['documents/'])
     expect(read).toMatchObject({ length: null, contentType: null })
     expect((await readAll(read!.stream)).toString()).toBe('%PDF')
   })
@@ -181,9 +256,9 @@ describe('readStoredFile en el almacenamiento externo (simulado)', () => {
     const send = vi.spyOn(S3Client.prototype, 'send').mockImplementation((async () => {
       throw Object.assign(new Error('NoSuchKey'), { name: 'NoSuchKey' })
     }) as never)
-    expect(await readStoredFile({ key: 'covers/no-existe.png', origin: 's3' })).toBeNull()
+    expect(await readStoredFile({ key: 'covers/no-existe.png', origin: 's3' }, ['covers/'])).toBeNull()
     send.mockClear()
-    expect(await readStoredFile({ key: 'transfers/x.zip', origin: 's3' })).toBeNull()
+    expect(await readStoredFile({ key: 'transfers/x.zip', origin: 's3' }, ['covers/'])).toBeNull()
     expect(send).not.toHaveBeenCalled()
   })
 })
@@ -266,6 +341,8 @@ describe('la carpeta privada transfers/', () => {
 
   it('cuenta como privada: no es pública, y un enlace no puede apuntarla', () => {
     expect(isPublicUploadPath('/transfers/x.zip')).toBe(false)
+    expect(isPublicUploadPath('/transfers')).toBe(false)
+    expect(isPublicUploadPath('/TRANSFERS/x.zip')).toBe(false)
     expect(isPublicUploadPath('/covers/../transfers/x.zip')).toBe(false)
     expect(publicUploadFromUrl('/uploads/transfers/x.zip', settings.s3)).toBeNull()
     // Reconocerla como privada es lo que hace que un documento de tipo enlace

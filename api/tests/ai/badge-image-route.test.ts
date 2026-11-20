@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vites
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 
 /**
- * POST /ai/badge-image: la IA dibuja la insignia en SVG y se guarda solo si pasa
- * el filtro de SVG. Si no pasa, no se guarda nada, la ruta responde como cuando
+ * POST /ai/badge-image: solo para el profesorado y la administración, con el
+ * límite de peticiones de la IA. La IA dibuja la insignia en SVG y se guarda
+ * solo si pasa el filtro de SVG. Si no pasa, no se guarda nada, la ruta responde como cuando
  * el modelo no devuelve un SVG (el front deja la insignia sin imagen y ofrece
  * reintentar) y queda apuntado en el registro del sistema.
  *
@@ -28,6 +29,16 @@ vi.mock('../../src/modules/storage/storage.service.js', () => ({ saveUpload }))
 const createSystemLog = vi.hoisted(() => vi.fn(async () => ({})))
 vi.mock('../../src/modules/admin/system-log.service.js', () => ({ createSystemLog }))
 
+const limits = vi.hoisted(() => ({ allowed: true, calls: [] as string[] }))
+vi.mock('../../src/modules/ai/middleware/rate-limiter.js', () => ({
+  checkRateLimit: (userId: string) => {
+    limits.calls.push(userId)
+    return { allowed: limits.allowed, remaining: limits.allowed ? 10 : 0, resetInSeconds: 1800 }
+  },
+}))
+
+const session = vi.hoisted(() => ({ role: 'teacher' as string | null }))
+
 import { aiRoutes } from '../../src/modules/ai/ai.routes.js'
 
 const GOOD = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -44,7 +55,7 @@ describe('POST /ai/badge-image', () => {
   beforeAll(async () => {
     app = Fastify()
     app.decorate('authenticate', async (request: FastifyRequest) => {
-      ;(request as unknown as { user: unknown }).user = { id: 'docente-1', role: 'teacher' }
+      ;(request as unknown as { user: unknown }).user = { id: 'docente-1', role: session.role }
     })
     await app.register(aiRoutes, { prefix: '/ai' })
     await app.ready()
@@ -57,6 +68,9 @@ describe('POST /ai/badge-image', () => {
   beforeEach(() => {
     saveUpload.mockClear()
     createSystemLog.mockClear()
+    session.role = 'teacher'
+    limits.allowed = true
+    limits.calls.length = 0
   })
 
   const generate = () =>
@@ -65,6 +79,43 @@ describe('POST /ai/badge-image', () => {
       url: '/ai/badge-image',
       payload: { name: 'Maestro de fracciones', description: 'Completa la misión', locale: 'es' },
     })
+
+  it('el alumnado o una cuenta sin rol no puede: 403, sin llamar al modelo ni gastar límite', async () => {
+    model.reply = GOOD
+    const { aiService } = await import('../../src/modules/ai/ai.service.js')
+    const generateRawText = vi.mocked(aiService.generateRawText)
+    generateRawText.mockClear()
+    for (const role of ['student', null]) {
+      session.role = role
+      const res = await generate()
+      expect(res.statusCode, String(role)).toBe(403)
+    }
+    expect(generateRawText).not.toHaveBeenCalled()
+    expect(saveUpload).not.toHaveBeenCalled()
+    expect(limits.calls).toEqual([])
+  })
+
+  it('el profesorado y la administración sí, y cada petición cuenta en el límite', async () => {
+    model.reply = GOOD
+    for (const role of ['teacher', 'admin']) {
+      session.role = role
+      expect((await generate()).statusCode, role).toBe(200)
+    }
+    expect(limits.calls).toEqual(['docente-1', 'docente-1'])
+  })
+
+  it('pasado el límite: 429, sin llamar al modelo', async () => {
+    model.reply = GOOD
+    limits.allowed = false
+    const { aiService } = await import('../../src/modules/ai/ai.service.js')
+    const generateRawText = vi.mocked(aiService.generateRawText)
+    generateRawText.mockClear()
+    const res = await generate()
+    expect(res.statusCode).toBe(429)
+    expect(res.json()).toMatchObject({ resetInSeconds: 1800 })
+    expect(generateRawText).not.toHaveBeenCalled()
+    expect(saveUpload).not.toHaveBeenCalled()
+  })
 
   it('un SVG de dibujo se guarda en badges/ y se devuelve su dirección', async () => {
     model.reply = GOOD
@@ -94,7 +145,23 @@ describe('POST /ai/badge-image', () => {
       GOOD.replace('</svg>', '<foreignObject><div>hola</div></foreignObject></svg>'),
       'elemento foreignobject',
     ],
-    ['un href externo', GOOD.replace('</svg>', '<use href="https://ejemplo.org/x.svg#a"/></svg>'), 'href hacia fuera'],
+    [
+      'un href externo',
+      GOOD.replace('</svg>', '<linearGradient id="z" href="https://ejemplo.org/x.svg#a"/></svg>'),
+      'href hacia fuera',
+    ],
+    ['use anidados', GOOD.replace('</svg>', '<g id="a"><use href="#a"/></g></svg>'), 'elemento use'],
+    ['un escape en fill', GOOD.replace('fill="#FFD700"', 'fill="u\\72l(https://ejemplo.org/x)"'), 'escape en CSS'],
+    [
+      // La declaración XML se queda fuera al recortar el SVG, pero el escape
+      // de ISO-2022-JP no: es un carácter que XML no admite.
+      'el truco de ISO-2022-JP',
+      `<?xml version="1.0" encoding="ISO-2022-JP"?>${GOOD.replace(
+        '</svg>',
+        '<desc>\x1b$B<!--\x1b(B<script>alert(1)</script>--></desc></svg>'
+      )}`,
+      'caracteres que XML no admite',
+    ],
   ])('con %s no se guarda nada y se apunta en el registro', async (_case, svg, reason) => {
     model.reply = svg
     const res = await generate()
