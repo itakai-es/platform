@@ -8,6 +8,10 @@ import {
 } from '../../utils/class-access.js'
 import { ConflictError, NotFoundError } from '../../utils/errors.js'
 import { createSystemLog } from '../admin/system-log.service.js'
+import {
+  discardTransferLeftovers,
+  expireClassExportsInTx,
+} from '../transfers/transfer-cleanup.js'
 import { UNUSED_ACCOUNT_SELECT, unusedAccountHomeClass } from './class-students.service.js'
 
 /**
@@ -15,7 +19,8 @@ import { UNUSED_ACCOUNT_SELECT, unusedAccountHomeClass } from './class-students.
  * con la fecha y quién la envió, la archiva (no se entrega nada, no salen
  * recordatorios y el código de invitación responde como el de una archivada)
  * y la retira del marketplace. El alumnado deja de verla y de abrirla, ranking,
- * guía y tienda incluidos (ver `getClassMembership`). Desde ese momento
+ * guía y tienda incluidos (ver `getClassMembership`). Sus exportaciones dejan
+ * de valer y sus ZIP se borran (decisión 11 del bloque 7). Desde ese momento
  * solo sale en el listado de la papelera; a los 30 días la purga la borra de
  * verdad (o antes, si quien es propietario la borra ya: ver
  * `class-purge.service.ts`). Restaurarla la saca de la papelera y la deja archivada: quien la
@@ -84,6 +89,8 @@ export async function trashClass(actor: ClassUser, classId: string) {
     if (count === 0) {
       throw new ConflictError('La clase ya está en la papelera', 'CLASS_IN_TRASH')
     }
+    // Sus copias exportadas caducan ya; los ZIP se borran al confirmar.
+    const transferLeftovers = await expireClassExportsInTx(tx, classId, deletedAt)
     await recordClassAction(tx, {
       classId,
       actorId: actor.id,
@@ -97,9 +104,11 @@ export async function trashClass(actor: ClassUser, classId: string) {
         ...(access?.isOwner ? {} : { byPlatformAdmin: true }),
       },
     })
-    return { id: classId, name: cls.name, deletedAt }
+    return { id: classId, name: cls.name, deletedAt, transferLeftovers }
   })
 
+  // No lanza: lo que no se pueda borrar queda en el registro del sistema.
+  await discardTransferLeftovers(trashed.transferLeftovers)
   return { class: trashEntry(trashed), message: 'Clase enviada a la papelera' }
 }
 

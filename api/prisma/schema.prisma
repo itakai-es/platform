@@ -92,6 +92,7 @@ model User {
   classTeachersAdded ClassTeacher[]   @relation("ClassTeacherAddedBy")
   classActions       ClassActionLog[] @relation("ClassActionActor")
   classActionsTarget ClassActionLog[] @relation("ClassActionTarget")
+  classTransfers     ClassTransfer[]
 
   @@index([createdById])
   @@index([homeClassId])
@@ -226,6 +227,8 @@ model Class {
   actionLog     ClassActionLog[]
   // Cuentas de alumnado creadas en esta clase: es la clase desde la que se gestionan.
   homeStudents  User[]            @relation("HomeClassStudents")
+  // Exportaciones de esta clase e importaciones que la crearon (bloque 7).
+  transfers     ClassTransfer[]
 
   @@index([teacherId])
   @@map("classes")
@@ -753,6 +756,11 @@ enum NotificationType {
   class_ownership_received
   // Papelera de clases: a quien tiene la propiedad, unos días antes de la purga.
   class_purge_soon
+  // Exportar e importar una clase (bloque 7): a quien lo pidió, al terminar.
+  // Solo en la aplicación, nunca por correo.
+  class_export_ready
+  class_import_done
+  class_import_failed
 }
 
 enum NotificationPriority {
@@ -1239,4 +1247,81 @@ model HelpArticle {
   @@index([status, locale])
   @@index([categoryId, orderIndex])
   @@map("help_articles")
+}
+
+// ==================== PORTABILIDAD (Fase 3, bloque 7) ====================
+
+/** Qué hace una tarea: sacar una clase a un ZIP o crear una clase desde uno. */
+enum ClassTransferKind {
+  export
+  import
+}
+
+/**
+ * Estado de una tarea. `uploading`: una importación cuyo ZIP aún se está
+ * subiendo por trozos; el ejecutor no la toca hasta que pasa a `queued`.
+ * `expired`: una exportación terminada cuyo ZIP ya se ha borrado (caducó, la
+ * clase fue a la papelera o hay una más nueva).
+ */
+enum ClassTransferStatus {
+  uploading
+  queued
+  running
+  done
+  failed
+  expired
+}
+
+/**
+ * Tarea en segundo plano de exportar o importar una clase (ver
+ * `src/modules/transfers/`). La ejecuta el planificador, una a la vez en toda
+ * la instancia. Sus ficheros van en la carpeta privada `transfers/`, con el id
+ * de la tarea por nombre: el ZIP generado (`<id>.zip`) y el que se sube
+ * (`<id>.upload`).
+ *
+ * - `classId`: la clase de origen (exportar) o la creada (importar, al
+ *   terminar). Si la clase se borra se queda en null; la purga, además, borra
+ *   las tareas de la clase con sus ficheros.
+ * - `writtenKeys`: lo que la tarea ha escrito en el almacenamiento (la URL que
+ *   devuelve `saveUpload`), apuntado antes de escribirlo: si falla o se muere a
+ *   medias, se borra. Al terminar bien se vacía, porque ya es de la clase.
+ * - `error`: solo un código (`TIMEOUT`, `INTERRUPTED`…), nunca el detalle.
+ * - `uploadSize` y `uploadChunks`: la subida por trozos de la importación, con
+ *   el tamaño que se espera y los trozos que ya han llegado.
+ * - `options`: lo que la tarea necesita para hacerse (el modo de importar).
+ */
+model ClassTransfer {
+  id            String              @id @default(uuid())
+  kind          ClassTransferKind
+  classId       String?             @map("class_id")
+  requestedById String              @map("requested_by_id")
+  status        ClassTransferStatus @default(queued)
+  /** De 0 a 100. */
+  progress      Int                 @default(0)
+  fileKey       String?             @map("file_key")
+  sizeBytes     BigInt?             @map("size_bytes")
+  options       Json?
+  report        Json?
+  writtenKeys   Json                @default("[]") @map("written_keys")
+  error         String?
+  uploadSize    BigInt?             @map("upload_size")
+  uploadChunks  Int[]               @default([]) @map("upload_chunks")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+  startedAt     DateTime?           @map("started_at")
+  finishedAt    DateTime?           @map("finished_at")
+  expiresAt     DateTime?           @map("expires_at")
+
+  class       Class? @relation(fields: [classId], references: [id], onDelete: SetNull)
+  requestedBy User   @relation(fields: [requestedById], references: [id], onDelete: Cascade)
+
+  // La siguiente de la cola, la que está en marcha y las subidas abandonadas.
+  @@index([status, createdAt])
+  // Los topes por persona: la que tiene en marcha y las del último día.
+  @@index([requestedById, createdAt])
+  // La última exportación de una clase, y las suyas al ir a la papelera o purgarla.
+  @@index([classId, createdAt])
+  // Los ZIP caducados, para la limpieza.
+  @@index([expiresAt])
+  @@map("class_transfers")
 }

@@ -90,7 +90,8 @@ export const ModelName = {
   TeamMember: 'TeamMember',
   TeamAward: 'TeamAward',
   HelpCategory: 'HelpCategory',
-  HelpArticle: 'HelpArticle'
+  HelpArticle: 'HelpArticle',
+  ClassTransfer: 'ClassTransfer'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -747,6 +748,31 @@ export const HelpArticleScalarFieldEnum = {
 } as const
 
 export type HelpArticleScalarFieldEnum = (typeof HelpArticleScalarFieldEnum)[keyof typeof HelpArticleScalarFieldEnum]
+
+
+export const ClassTransferScalarFieldEnum = {
+  id: 'id',
+  kind: 'kind',
+  classId: 'classId',
+  requestedById: 'requestedById',
+  status: 'status',
+  progress: 'progress',
+  fileKey: 'fileKey',
+  sizeBytes: 'sizeBytes',
+  options: 'options',
+  report: 'report',
+  writtenKeys: 'writtenKeys',
+  error: 'error',
+  uploadSize: 'uploadSize',
+  uploadChunks: 'uploadChunks',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
+  expiresAt: 'expiresAt'
+} as const
+
+export type ClassTransferScalarFieldEnum = (typeof ClassTransferScalarFieldEnum)[keyof typeof ClassTransferScalarFieldEnum]
 
 
 export const SortOrder = {

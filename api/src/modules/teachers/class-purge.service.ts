@@ -13,6 +13,11 @@ import { createSystemLog } from '../admin/system-log.service.js'
 import { uploadResolver, type StoredUpload } from '../storage/storage.service.js'
 import { generatedAvatarUpload, uploadInUse } from '../storage/upload-usage.js'
 import {
+  discardTransferLeftovers,
+  takeTransfersInTx,
+  type TransferLeftovers,
+} from '../transfers/transfer-cleanup.js'
+import {
   UNUSED_ACCOUNT_SELECT,
   deleteUploads,
   unusedAccountHomeClass,
@@ -42,7 +47,10 @@ import {
  *  - las cuentas sin correo nacidas en ella que nunca se han usado, enteras
  *    (`unusedAccountHomeClass`, la regla de quitar a un alumno). Las usadas se
  *    quedan sin clase de origen (la clave ajena las deja en null), para quien
- *    administra la instancia.
+ *    administra la instancia;
+ *  - sus tareas de exportar e importar (las exportaciones de la clase y la
+ *    importación que la creó): la clave ajena las dejaría sin clase y con su
+ *    ZIP en disco. Sus ficheros se borran al final, con los demás.
  *
  * Los ficheros, al final y fuera de la transacción, que nunca se deshace por
  * ellos: las entregas (cada una es de una sola fila) y los documentos, las
@@ -110,6 +118,8 @@ export interface PurgedClass {
   classId: string
   summary: ClassPurgeSummary
   files: PurgeFiles
+  /** Los ficheros de sus tareas de exportar e importar, ya borradas. */
+  transfers: TransferLeftovers
 }
 
 export interface ClassPurgeOutcome extends PurgedClass {
@@ -214,6 +224,7 @@ export async function purgeClassInTx(
     where: { missionId: { in: missionIds } },
   })
   if (unused.length > 0) await tx.user.deleteMany({ where: { id: { in: unused } } })
+  const transfers = await takeTransfersInTx(tx, { classId })
 
   const summary: ClassPurgeSummary = {
     students,
@@ -257,6 +268,7 @@ export async function purgeClassInTx(
   return {
     classId,
     summary,
+    transfers,
     files: {
       submissions: submissions.map(s => s.fileUrl).filter(present),
       documents: documents.map(d => d.fileUrl),
@@ -351,6 +363,9 @@ function pendingKeys(files: PurgeFiles): string[] {
  * limpiarlo a mano.
  */
 export async function finishClassPurge(purged: PurgedClass): Promise<ClassPurgeOutcome> {
+  // Los ZIP de sus exportaciones y lo que dejaran sus tareas. No lanza: lo que
+  // no se pueda borrar lo apunta en el registro del sistema por su cuenta.
+  await discardTransferLeftovers(purged.transfers)
   let files: { deleted: number; failedKeys: string[]; shared: number }
   let error: string | undefined
   try {

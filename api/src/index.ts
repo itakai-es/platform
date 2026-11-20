@@ -24,9 +24,11 @@ import { profileRoutes } from './modules/profile/profile.routes.js'
 import { publicHelpRoutes, adminHelpRoutes } from './modules/help/help.routes.js'
 import { publicTemplateRoutes } from './modules/templates/templates.routes.js'
 import { filesRoutes } from './modules/files/files.routes.js'
+import { transfersRoutes } from './modules/transfers/transfers.routes.js'
 import { isPublicUploadPath } from './modules/storage/storage.service.js'
 import { registerNotificationJobs } from './modules/notifications/notifications.jobs.js'
 import { registerClassTrashJobs } from './modules/teachers/class-trash.jobs.js'
+import { registerClassTransferJobs } from './modules/transfers/transfers.jobs.js'
 import { startScheduler, stopScheduler } from './utils/scheduler.js'
 import { HttpError } from './utils/errors.js'
 import { authenticate, sessionGate } from './utils/session-gate.js'
@@ -282,6 +284,8 @@ async function buildServer() {
   await fastify.register(profileRoutes, { prefix: '/profile' })
   // Ficheros privados (entregas y documentos de misión), con comprobación de acceso.
   await fastify.register(filesRoutes, { prefix: '/files' })
+  // Tareas de exportar e importar clases (bloque 7): su estado y el enlace del ZIP.
+  await fastify.register(transfersRoutes, { prefix: '/transfers' })
   // Centro de ayuda: la parte pública no pide sesión (cuelga de la landing).
   await fastify.register(publicHelpRoutes, { prefix: '/public/help' })
   await fastify.register(adminHelpRoutes, { prefix: '/admin/help' })
@@ -298,12 +302,14 @@ async function start() {
     const server = await buildServer()
 
     // Tareas periódicas (recordatorios de entrega, limpieza de avisos, purga de
-    // la papelera de clases). Se pueden desactivar con SCHEDULER_ENABLED=false
+    // la papelera de clases, la cola de exportar e importar clases y su limpieza).
+    // La cola arranca también al encolar, aunque estén apagadas. Se pueden desactivar con SCHEDULER_ENABLED=false
     // (útil si algún día hay más de una instancia y solo una debe ejecutarlas). El hook de apagado se
     // registra antes de escuchar: Fastify no admite `addHook` una vez arrancado.
     if (env.SCHEDULER_ENABLED) {
       registerNotificationJobs()
       registerClassTrashJobs()
+      registerClassTransferJobs()
       server.addHook('onClose', async () => stopScheduler())
     }
 
