@@ -1501,6 +1501,10 @@ export class MissionsService {
 
     // Se quita la que tuviera y se pone la nueva a la vez: o las dos cosas o ninguna.
     await prisma.$transaction(async tx => {
+      // La misión, bloqueada hasta confirmar, como al crear o editar una insignia
+      // con misión (releaseMissionBadge): dos que se le pongan a la vez van una
+      // detrás de otra y la misión acaba con una sola.
+      await tx.$queryRaw`SELECT id FROM missions WHERE id = ${missionId} FOR NO KEY UPDATE`
       await tx.badge.updateMany({ where: { missionId }, data: { missionId: null } })
       if (badgeId) await tx.badge.update({ where: { id: badgeId }, data: { missionId } })
       const mission = await tx.mission.findUnique({

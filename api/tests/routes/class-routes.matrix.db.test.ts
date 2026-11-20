@@ -1581,8 +1581,16 @@ describeWithDatabase('matriz de acceso de las rutas de profesor', () => {
         where: { classId_userId: { classId: f.classId, userId: f.users.other.id } },
         data: { access: 'edit' },
       })
-      expect((await send(post(mine), 'other')).statusCode).toBe(201)
-      expect(await linkedTo(mine)).toBe(2)
+      const second = await send(post(mine), 'other')
+      expect(second.statusCode).toBe(201)
+      // La misión se queda con la nueva: la que tenía se suelta (una sola insignia por misión).
+      expect(await linkedTo(mine)).toBe(1)
+      expect(
+        (await prisma.badge.findUniqueOrThrow({ where: { id: badgeId } })).missionId
+      ).toBeNull()
+      expect(
+        (await prisma.badge.findUniqueOrThrow({ where: { id: second.json().badge.id } })).missionId
+      ).toBe(mine)
     } finally {
       await prisma.classTeacher.delete({
         where: { classId_userId: { classId: f.classId, userId: f.users.other.id } },

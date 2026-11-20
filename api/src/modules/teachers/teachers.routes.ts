@@ -236,6 +236,8 @@ const updateClassSchema = z.object({
 const createBadgeSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
+  // Una imagen nueva en base64, un fichero público de la plataforma o una de
+  // las del frontend: lo comprueba el servicio (ver `badgeImageToSave`).
   imageUrl: z.string().optional(),
   rarity: z.enum(['common', 'rare', 'epic', 'legendary']).optional(),
   missionId: z.string().uuid().optional(),

@@ -271,6 +271,47 @@ async function saveBase64Image(base64Data: string, subdir: 'badges' | 'covers' =
   return saveUpload(`${subdir}/${randomUUID()}.${image.ext}`, image.buffer, image.mime)
 }
 
+/**
+ * Imágenes de insignia del propio frontend (`app/public/badges/`): las de las
+ * insignias del sistema, que se pueden tomar de modelo («Crear una parecida»).
+ * Las sirve la app, en la misma dirección en cualquier instalación.
+ */
+export const STATIC_BADGE_IMAGE = /^\/badges\/[a-z0-9-]+\.svg$/
+
+/**
+ * La imagen que se guarda en una insignia, comprobada antes de escribir nada.
+ * La misma regla que la portada de una clase (ver `assertClassFields`): una
+ * imagen subida en ese momento (una data URL, que se guarda en /uploads), un
+ * fichero público de la plataforma (como los que devuelven la subida y la IA)
+ * o una de las del frontend. Una de fuera la pediría el navegador de cada
+ * alumno, y se rompería al cambiar de servidor. La que llega igual que la
+ * guardada (`current`) pasa siempre: el formulario la manda aunque no se
+ * toque, y una insignia de antes no puede quedarse sin poder editar lo demás.
+ * Vacía, sin imagen.
+ */
+async function badgeImageToSave(imageUrl: string | undefined, current?: string | null) {
+  if (!imageUrl || imageUrl === current) return imageUrl
+  if (imageUrl.startsWith('data:image/')) return (await saveBase64Image(imageUrl)) ?? undefined
+  if (STATIC_BADGE_IMAGE.test(imageUrl) || (await publicUploadResolver())(imageUrl)) {
+    return imageUrl
+  }
+  throw new ValidationError('La imagen de la insignia tiene que ser una imagen subida a la plataforma.')
+}
+
+/**
+ * Suelta la insignia que tuviera la misión `missionId` (menos `keep`), en la
+ * transacción en la que se le pone otra: una misión da una sola insignia, como
+ * en `updateMissionRewards`. La misión queda bloqueada hasta confirmar, para
+ * que dos que se le pongan a la vez vayan una detrás de otra: gana la última.
+ */
+async function releaseMissionBadge(tx: Prisma.TransactionClient, missionId: string, keep?: string) {
+  await tx.$queryRaw`SELECT id FROM missions WHERE id = ${missionId} FOR NO KEY UPDATE`
+  await tx.badge.updateMany({
+    where: { missionId, ...(keep ? { id: { not: keep } } : {}) },
+    data: { missionId: null },
+  })
+}
+
 const TEMPLATE_IN_TRASH = 'Restaura la clase antes de publicarla o retirarla como plantilla'
 const ARCHIVE_IN_TRASH = 'Restaura la clase antes de archivarla o desarchivarla'
 
@@ -1692,21 +1733,21 @@ export class TeachersService {
     // Una insignia solo se vincula a una misión de una clase donde se puede editar el contenido.
     if (data.missionId) await assertMissionAccess(data.missionId, userId, 'mission.edit')
 
-    // If imageUrl is base64, save it as a file
-    let imageUrl = data.imageUrl
-    if (imageUrl && imageUrl.startsWith('data:image/')) {
-      imageUrl = (await saveBase64Image(imageUrl)) || undefined
-    }
+    const imageUrl = await badgeImageToSave(data.imageUrl)
 
-    const badge = await prisma.badge.create({
-      data: {
-        name: data.name,
-        description: data.description,
-        imageUrl,
-        rarity: data.rarity || 'common',
-        teacherId: userId,
-        missionId: data.missionId || undefined,
-      },
+    // Vinculada a una misión, se queda con ella sola: la que tuviera se suelta a la vez.
+    const badge = await prisma.$transaction(async tx => {
+      if (data.missionId) await releaseMissionBadge(tx, data.missionId)
+      return tx.badge.create({
+        data: {
+          name: data.name,
+          description: data.description,
+          imageUrl,
+          rarity: data.rarity || 'common',
+          teacherId: userId,
+          missionId: data.missionId || undefined,
+        },
+      })
     })
 
     return {
@@ -1738,21 +1779,21 @@ export class TeachersService {
       if (!assignable) throw new NotFoundError('Insignia no encontrada')
     }
 
-    // If imageUrl is base64, save it as a file
-    let imageUrl = data.imageUrl
-    if (imageUrl && imageUrl.startsWith('data:image/')) {
-      imageUrl = (await saveBase64Image(imageUrl)) || undefined
-    }
+    const imageUrl = await badgeImageToSave(data.imageUrl, badge.imageUrl)
 
-    const updated = await prisma.badge.update({
-      where: { id: badgeId },
-      data: {
-        name: data.name,
-        description: data.description,
-        rarity: data.rarity,
-        imageUrl: imageUrl !== undefined ? imageUrl : data.imageUrl,
-        missionId: data.missionId !== undefined ? (data.missionId || null) : undefined,
-      },
+    // Como al crearla: la misión a la que se vincula se queda solo con ella.
+    const updated = await prisma.$transaction(async tx => {
+      if (data.missionId) await releaseMissionBadge(tx, data.missionId, badgeId)
+      return tx.badge.update({
+        where: { id: badgeId },
+        data: {
+          name: data.name,
+          description: data.description,
+          rarity: data.rarity,
+          imageUrl,
+          missionId: data.missionId !== undefined ? (data.missionId || null) : undefined,
+        },
+      })
     })
 
     return {
