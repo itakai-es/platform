@@ -17,7 +17,12 @@ import {
   studentEnrollmentsWhere,
   type ClassUser,
 } from '../../utils/class-access.js'
-import { assignableBadgesWhere } from '../../utils/badge-access.js'
+import {
+  assignableBadgesWhere,
+  lockMissionsForBadge,
+  MISSION_BADGE_ORDER,
+  releaseMissionBadge,
+} from '../../utils/badge-access.js'
 import { missionHintsFor } from './mission-hints.service.js'
 import { rewardAfterHints } from '../../utils/mission-hints.js'
 import {
@@ -359,7 +364,8 @@ export class MissionsService {
         },
         progress: { where: { studentId: userId } },
         class: true,
-        badges: true,
+        // La más antigua primero: la que se enseña es la que se da al completarla.
+        badges: { orderBy: MISSION_BADGE_ORDER },
         teamSet: { select: { id: true, title: true, archivedAt: true } },
         documents: {
           orderBy: { orderIndex: 'asc' },
@@ -954,7 +960,7 @@ export class MissionsService {
         },
         include: {
           enigmas: true,
-          badges: true,
+          badges: { orderBy: MISSION_BADGE_ORDER },
           class: true,
         },
       })
@@ -1216,14 +1222,19 @@ export class MissionsService {
     await assertMissionAccess(missionId, userId, 'mission.edit')
 
     // Solo se reordena lo que es de esta misión: un id de otra no cambia nada.
-    const updates = documentIds.map((docId, index) =>
-      prisma.missionDocument.updateMany({
-        where: { id: docId, missionId },
-        data: { orderIndex: index },
-      })
-    )
-
-    await prisma.$transaction(updates)
+    // Antes, sus documentos se bloquean de una vez y en orden de id, como los
+    // bloquea una copia de la clase (ver `lockDocuments`): escribirlos en el
+    // orden pedido, fila a fila, se cruzaría con ella y se bloquearían entre sí.
+    await prisma.$transaction(async tx => {
+      await tx.$queryRaw`
+        SELECT id FROM mission_documents WHERE mission_id = ${missionId} ORDER BY id FOR UPDATE`
+      for (const [index, docId] of documentIds.entries()) {
+        await tx.missionDocument.updateMany({
+          where: { id: docId, missionId },
+          data: { orderIndex: index },
+        })
+      }
+    })
 
     return { message: 'Orden actualizado correctamente' }
   }
@@ -1502,10 +1513,16 @@ export class MissionsService {
     // Se quita la que tuviera y se pone la nueva a la vez: o las dos cosas o ninguna.
     await prisma.$transaction(async tx => {
       // La misión, bloqueada hasta confirmar, como al crear o editar una insignia
-      // con misión (releaseMissionBadge): dos que se le pongan a la vez van una
-      // detrás de otra y la misión acaba con una sola.
-      await tx.$queryRaw`SELECT id FROM missions WHERE id = ${missionId} FOR NO KEY UPDATE`
-      await tx.badge.updateMany({ where: { missionId }, data: { missionId: null } })
+      // con misión: dos que se le pongan a la vez van una detrás de otra y la
+      // misión acaba con una sola. Si la insignia viene de otra misión, también
+      // esa, en orden (ver `lockMissionsForBadge`): dos que se cruzan no se
+      // bloquean entre sí.
+      const from = badgeId
+        ? (await tx.badge.findUnique({ where: { id: badgeId }, select: { missionId: true } }))
+            ?.missionId
+        : null
+      await lockMissionsForBadge(tx, from ? [from, missionId] : [missionId])
+      await releaseMissionBadge(tx, missionId)
       if (badgeId) await tx.badge.update({ where: { id: badgeId }, data: { missionId } })
       const mission = await tx.mission.findUnique({
         where: { id: missionId },

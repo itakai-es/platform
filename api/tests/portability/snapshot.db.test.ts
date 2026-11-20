@@ -1,4 +1,4 @@
-import { it, expect, beforeAll, afterAll } from 'vitest'
+import { it, expect, beforeAll, afterAll, describe } from 'vitest'
 import { describeWithDatabase } from '../helpers/test-db.js'
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
@@ -16,9 +16,12 @@ import type { FastifyInstance } from 'fastify'
 import { buildApp, createClassFixture, prisma, type ClassFixture } from '../helpers/class-fixture.js'
 import {
   createClassFromSnapshot,
+  isSerializationFailure,
   readClassSnapshot,
+  snapshotTransaction,
   type ClassSnapshot,
 } from '../../src/modules/portability/snapshot.js'
+import { createClassWithOwner } from '../../src/utils/class-owner.js'
 import { resolveRankingConfig } from '../../src/utils/ranking-config.js'
 
 const COVER = '/uploads/covers/portada-instantanea.png'
@@ -435,5 +438,91 @@ describeWithDatabase('la instantánea de una clase', () => {
       expect(m.documents).toEqual([])
       expect(m.badges.map(b => b.imageUrl)).toEqual([null])
     }
+  })
+
+  describe('una sola foto de la base', () => {
+    /** Una clase aparte con dos misiones sin documentos, para borrar una a mitad de lectura. */
+    const twoMissions = async () => {
+      const cls = await prisma.$transaction(tx =>
+        createClassWithOwner(
+          tx,
+          { name: `Foto ${tag}`, invitationCode: randomUUID().slice(0, 6).toUpperCase() },
+          f.users.owner.id
+        )
+      )
+      const [kept, gone] = await Promise.all(
+        ['Se queda', 'Se va'].map((title, orderIndex) =>
+          prisma.mission.create({ data: { classId: cls.id, title, orderIndex } })
+        )
+      )
+      for (const m of [kept, gone]) {
+        await prisma.missionEnigma.create({ data: { missionId: m.id, title: `De ${m.title}` } })
+      }
+      return { classId: cls.id, gone: gone.id }
+    }
+
+    it('con snapshotTransaction, lo que se borra a mitad de lectura sigue ahí hasta acabar', async () => {
+      const { classId: id, gone } = await twoMissions()
+      const [before, after] = await snapshotTransaction(async tx => {
+        const first = await readClassSnapshot(tx, id)
+        // Otra conexión borra una misión y confirma mientras tanto.
+        await prisma.mission.delete({ where: { id: gone } })
+        return [first, await readClassSnapshot(tx, id)]
+      })
+      expect(after).toEqual(before)
+      expect(after!.missions.map(m => [m.title, m.enigmas.length])).toEqual([
+        ['Se queda', 1],
+        ['Se va', 1],
+      ])
+    })
+
+    it('en una transacción normal, cada consulta ve la base como está: por eso no basta', async () => {
+      const { classId: id, gone } = await twoMissions()
+      const after = await prisma.$transaction(async tx => {
+        await readClassSnapshot(tx, id)
+        await prisma.mission.delete({ where: { id: gone } })
+        return readClassSnapshot(tx, id)
+      })
+      expect(after!.missions.map(m => m.title)).toEqual(['Se queda'])
+    })
+
+    it('si choca con un cambio de otra transacción (40001), se repite con una foto nueva', async () => {
+      const { classId: id } = await twoMissions()
+      let attempts = 0
+      const name = await snapshotTransaction(async tx => {
+        attempts++
+        await tx.$queryRaw`SELECT 1`
+        // En el primer intento, otra conexión cambia la clase después de la foto.
+        if (attempts === 1) {
+          await prisma.class.update({ where: { id }, data: { name: `Cambiada ${tag}` } })
+        }
+        await tx.$queryRaw`SELECT id FROM classes WHERE id = ${id} FOR UPDATE`
+        return (await tx.class.findUniqueOrThrow({ where: { id } })).name
+      })
+      expect(attempts).toBe(2)
+      expect(name).toBe(`Cambiada ${tag}`)
+    })
+
+    it('lo que no es un choque no se repite, y un choque que no cesa acaba saliendo', async () => {
+      let attempts = 0
+      await expect(
+        snapshotTransaction(async () => {
+          attempts++
+          throw new Error('otra cosa')
+        })
+      ).rejects.toThrow('otra cosa')
+      expect(attempts).toBe(1)
+
+      const { classId: id } = await twoMissions()
+      attempts = 0
+      const failure = await snapshotTransaction(async tx => {
+        attempts++
+        await tx.$queryRaw`SELECT 1`
+        await prisma.class.update({ where: { id }, data: { name: `Otra vez ${attempts}` } })
+        await tx.$queryRaw`SELECT id FROM classes WHERE id = ${id} FOR UPDATE`
+      }).catch(error => error)
+      expect(isSerializationFailure(failure)).toBe(true)
+      expect(attempts).toBe(3)
+    })
   })
 })

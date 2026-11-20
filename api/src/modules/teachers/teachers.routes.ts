@@ -702,10 +702,10 @@ export async function teacherRoutes(fastify: FastifyInstance) {
       if (error instanceof ZodError) {
         return reply.status(400).send({ message: 'Datos inválidos', errors: error.errors })
       }
+      // La clase que no está da su 404; cualquier otro fallo de la copia, un
+      // 500 sin el detalle interno (el de la base no es para nadie).
       rethrowHttpError(error)
-      if (error instanceof Error) {
-        return reply.status(404).send({ message: error.message })
-      }
+      request.log.error(error, 'Error al duplicar una clase')
       return reply.status(500).send({ message: 'Error interno' })
     }
   })
@@ -1194,10 +1194,10 @@ export async function teacherRoutes(fastify: FastifyInstance) {
         if (error instanceof ZodError) {
           return reply.status(400).send({ message: 'Datos inválidos', errors: error.errors })
         }
+        // Lo que no está o no se puede da su error; cualquier otro fallo de la
+        // copia, un 500 sin el detalle interno.
         rethrowHttpError(error)
-        if (error instanceof Error) {
-          return reply.status(400).send({ message: error.message })
-        }
+        request.log.error(error, 'Error al importar una misión')
         return reply.status(500).send({ message: 'Error interno' })
       }
     }
@@ -1270,10 +1270,10 @@ export async function teacherRoutes(fastify: FastifyInstance) {
       if (error instanceof ZodError) {
         return reply.status(400).send({ message: 'Datos inválidos', errors: error.errors })
       }
+      // La insignia o la misión que no están dan su 404; cualquier otro fallo,
+      // un 500 sin el detalle interno.
       rethrowHttpError(error)
-      if (error instanceof Error) {
-        return reply.status(404).send({ message: error.message })
-      }
+      request.log.error(error, 'Error al cambiar una insignia')
       return reply.status(500).send({ message: 'Error interno' })
     }
   })

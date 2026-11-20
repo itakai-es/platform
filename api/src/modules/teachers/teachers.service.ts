@@ -33,7 +33,12 @@ import { accountHandle } from '../../utils/identity.js'
 import { DEFAULT_AVATARS } from '../../utils/enrollment.js'
 import { ACTIVITY_ACTOR_INCLUDE, WALL_ACTIVITY_WHERE, activityActor } from '../../utils/activity.js'
 import { countClassesAwaitingReview } from '../../utils/pending-review.js'
-import { assignableBadgesWhere, manageableBadgesWhere } from '../../utils/badge-access.js'
+import {
+  assignableBadgesWhere,
+  lockMissionsForBadge,
+  manageableBadgesWhere,
+  releaseMissionBadge,
+} from '../../utils/badge-access.js'
 import {
   manageableHomeClasses,
   UNUSED_ACCOUNT_SELECT,
@@ -44,6 +49,7 @@ import {
   createClassFromSnapshot,
   readClassSnapshot,
   readMissionForCopy,
+  snapshotTransaction,
   type ClassSnapshot,
   type SnapshotFile,
   type SnapshotParts,
@@ -296,20 +302,6 @@ async function badgeImageToSave(imageUrl: string | undefined, current?: string |
     return imageUrl
   }
   throw new ValidationError('La imagen de la insignia tiene que ser una imagen subida a la plataforma.')
-}
-
-/**
- * Suelta la insignia que tuviera la misión `missionId` (menos `keep`), en la
- * transacción en la que se le pone otra: una misión da una sola insignia, como
- * en `updateMissionRewards`. La misión queda bloqueada hasta confirmar, para
- * que dos que se le pongan a la vez vayan una detrás de otra: gana la última.
- */
-async function releaseMissionBadge(tx: Prisma.TransactionClient, missionId: string, keep?: string) {
-  await tx.$queryRaw`SELECT id FROM missions WHERE id = ${missionId} FOR NO KEY UPDATE`
-  await tx.badge.updateMany({
-    where: { missionId, ...(keep ? { id: { not: keep } } : {}) },
-    data: { missionId: null },
-  })
 }
 
 const TEMPLATE_IN_TRASH = 'Restaura la clase antes de publicarla o retirarla como plantilla'
@@ -837,11 +829,14 @@ export class TeachersService {
   ) {
     const invitationCode = nanoid(6).toUpperCase()
 
-    return prisma.$transaction(
+    // Una sola foto del origen (`REPEATABLE READ`): lo que se copia es la clase
+    // tal como estaba al empezar, aunque alguien la cambie mientras tanto. Si
+    // choca con un cambio que hay que esperar, se repite entera.
+    return snapshotTransaction(
       async (tx) => {
         // El origen, bloqueado hasta confirmar: la purga de la papelera espera
-        // y ve la copia antes de borrar los ficheros que comparten. Leído
-        // después, ya bloqueado: lo que se copia es una sola foto del origen.
+        // y ve la copia antes de borrar los ficheros que comparten; si la purga
+        // iba antes, al repetir ya no está.
         if (!(await lockSourceClass(tx, sourceId))) throw new NotFoundError('Clase no encontrada')
         const source = await readClassSnapshot(tx, sourceId, copyParts(options))
         if (!source) throw new NotFoundError('Clase no encontrada')
@@ -1737,7 +1732,10 @@ export class TeachersService {
 
     // Vinculada a una misión, se queda con ella sola: la que tuviera se suelta a la vez.
     const badge = await prisma.$transaction(async tx => {
-      if (data.missionId) await releaseMissionBadge(tx, data.missionId)
+      if (data.missionId) {
+        await lockMissionsForBadge(tx, [data.missionId])
+        await releaseMissionBadge(tx, data.missionId)
+      }
       return tx.badge.create({
         data: {
           name: data.name,
@@ -1781,9 +1779,21 @@ export class TeachersService {
 
     const imageUrl = await badgeImageToSave(data.imageUrl, badge.imageUrl)
 
-    // Como al crearla: la misión a la que se vincula se queda solo con ella.
+    // Como al crearla: la misión a la que se vincula se queda solo con ella. Si
+    // la insignia viene de otra misión, se bloquean las dos, en orden: dos que
+    // se cruzan entre las mismas misiones van una detrás de otra.
     const updated = await prisma.$transaction(async tx => {
-      if (data.missionId) await releaseMissionBadge(tx, data.missionId, badgeId)
+      if (data.missionId) {
+        const current = await tx.badge.findUnique({
+          where: { id: badgeId },
+          select: { missionId: true },
+        })
+        await lockMissionsForBadge(
+          tx,
+          current?.missionId ? [current.missionId, data.missionId] : [data.missionId]
+        )
+        await releaseMissionBadge(tx, data.missionId, badgeId)
+      }
       return tx.badge.update({
         where: { id: badgeId },
         data: {

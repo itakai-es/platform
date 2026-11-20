@@ -328,6 +328,7 @@ import {
   DocumentDuplicateIcon,
 } from '@heroicons/vue/24/outline'
 import { canInClass } from '~/utils/class-access'
+import { isReusableBadgeImage } from '~/utils/badge-image'
 
 const { getImageUrl } = useImageUrl()
 const { t, locale } = useI18n()
@@ -629,7 +630,8 @@ const createSimilar = () => {
   // Con otro nombre: dos insignias que se llaman igual no se distinguen.
   form.name = t('teacher.badges.form.copy_name', { name: badge.name })
   form.rarity = badge.rarity || 'common'
-  loadBadgeImage(badge)
+  // La imagen, si se puede reutilizar (ver `isReusableBadgeImage`); si no, se elige otra.
+  if (isReusableBadgeImage(badge.imageUrl)) loadBadgeImage(badge)
 }
 const closeFormModal = () => {
   showFormModal.value = false
@@ -726,7 +728,9 @@ const handleSubmit = async () => {
     closeFormModal()
   } catch (error) {
     console.error('Error saving badge:', error)
-    toast.error(t('teacher.badges.save_error'))
+    // El motivo, si la API lo da (p. ej. una imagen que no vale); si no, el genérico.
+    const message = (error as { data?: { message?: string } })?.data?.message
+    toast.error(message || t('teacher.badges.save_error'))
   } finally {
     isSubmitting.value = false
   }

@@ -1,4 +1,4 @@
-import { it, expect, beforeAll, afterAll, describe } from 'vitest'
+import { it, expect, vi, beforeAll, afterAll, describe } from 'vitest'
 import { describeWithDatabase } from '../helpers/test-db.js'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -19,6 +19,13 @@ import type { FastifyInstance } from 'fastify'
  * (ver tests/helpers/test-db.ts).
  */
 
+vi.mock('../../src/utils/email.js', () => ({
+  sendEmail: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
+  sendPasswordChangedEmail: vi.fn(),
+  sendNotificationEmail: vi.fn(),
+}))
+
 import {
   buildApp,
   createClassFixture,
@@ -27,6 +34,8 @@ import {
   type ClassFixture,
 } from '../helpers/class-fixture.js'
 import { teacherRoutes } from '../../src/modules/teachers/teachers.routes.js'
+import { missionsRoutes } from '../../src/modules/missions/missions.routes.js'
+import { submissionsRoutes } from '../../src/modules/submissions/submissions.routes.js'
 
 /** Un PNG de 1×1 de verdad. */
 const PNG_DATA_URL =
@@ -37,7 +46,7 @@ describeWithDatabase('reglas de las insignias del profesorado', () => {
   let f: ClassFixture
   const written: string[] = []
 
-  const send = (method: 'POST' | 'PUT', url: string, payload: object, actor: Actor = 'owner') =>
+  const send = (method: 'GET' | 'POST' | 'PUT', url: string, payload?: object, actor: Actor = 'owner') =>
     app.inject({
       method,
       url,
@@ -53,6 +62,8 @@ describeWithDatabase('reglas de las insignias del profesorado', () => {
   beforeAll(async () => {
     app = await buildApp(async instance => {
       await instance.register(teacherRoutes, { prefix: '/teacher' })
+      await instance.register(missionsRoutes, { prefix: '/missions' })
+      await instance.register(submissionsRoutes, { prefix: '/submissions' })
     })
     f = await createClassFixture(app)
   })
@@ -210,6 +221,108 @@ describeWithDatabase('reglas de las insignias del profesorado', () => {
       })
       expect(response.statusCode).toBe(400)
       expect(await linkedTo(missionId)).toEqual([linked])
+    })
+  })
+
+  describe('la insignia de una misión, siempre la misma', () => {
+    it('con dos de antes, la misión enseña y da la más antigua, aunque se guardara después', async () => {
+      const missionId = await f.newMission()
+      const enigmaId = await f.newEnigma(missionId)
+      // La nueva va primero en la tabla; la antigua, detrás pero con fecha de antes.
+      const newer = await prisma.badge.create({
+        data: { name: 'La nueva', teacherId: f.users.owner.id, missionId },
+      })
+      const older = await prisma.badge.create({
+        data: {
+          name: 'La antigua',
+          teacherId: f.users.owner.id,
+          missionId,
+          createdAt: new Date('2020-01-01T00:00:00Z'),
+        },
+      })
+
+      const detail = await send('GET', `/missions/${missionId}`)
+      expect(detail.statusCode, detail.body).toBe(200)
+      const body = detail.json()
+      expect((body.mission ?? body).badgeReward).toMatchObject({ id: older.id, name: 'La antigua' })
+
+      // Al completarla, la misma.
+      const submissionId = await f.newSubmission(enigmaId)
+      const approved = await send('POST', `/submissions/${submissionId}/approve`, { percentage: 100 })
+      expect(approved.statusCode, approved.body).toBe(200)
+      const earned = await prisma.studentBadge.findMany({
+        where: { studentId: f.users.student.id, badgeId: { in: [older.id, newer.id] } },
+        select: { badgeId: true },
+      })
+      expect(earned).toEqual([{ badgeId: older.id }])
+    })
+  })
+
+  describe('mover insignias entre misiones', () => {
+    /** Consultas sobre misiones que esperan a que se suelte un bloqueo. */
+    const missionLockWaits = async () => {
+      const [row] = await prisma.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'
+          AND query ILIKE '%FROM missions%'`
+      return row.n
+    }
+
+    it('llevarse una insignia de una misión a otra bloquea también la de origen', async () => {
+      const from = await f.newMission()
+      const to = await f.newMission()
+      const badge = (await createBadge({ name: 'Viajera', missionId: from })).json().badge.id
+
+      // Otra transacción tiene la misión de origen: la que se la lleva espera.
+      let release!: () => void
+      const gate = new Promise<void>(resolve => (release = resolve))
+      let locked!: () => void
+      const ready = new Promise<void>(resolve => (locked = resolve))
+      const holder = prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT id FROM missions WHERE id = ${from} FOR NO KEY UPDATE`
+        locked()
+        await gate
+      })
+      await ready
+      try {
+        const moving = updateBadge(badge, { missionId: to })
+        const until = Date.now() + 5000
+        while ((await missionLockWaits()) < 1) {
+          if (Date.now() > until) throw new Error('No ha esperado a la misión de origen')
+          await new Promise(resolve => setTimeout(resolve, 10))
+        }
+        release()
+        await holder
+        expect((await moving).statusCode).toBe(200)
+        expect(await linkedTo(to)).toEqual([badge])
+        expect(await linkedTo(from)).toEqual([])
+      } finally {
+        release()
+      }
+    })
+
+    it('dos insignias que se cruzan entre dos misiones a la vez acaban sin bloquearse', async () => {
+      const a = await f.newMission()
+      const b = await f.newMission()
+      const x = (await createBadge({ name: 'X', missionId: a })).json().badge.id
+      const y = (await createBadge({ name: 'Y', missionId: b })).json().badge.id
+      const rewards = (missionId: string, badgeId: string) =>
+        send('PUT', `/missions/${missionId}/rewards`, { badgeId })
+
+      for (let round = 0; round < 6; round++) {
+        await prisma.badge.update({ where: { id: x }, data: { missionId: a } })
+        await prisma.badge.update({ where: { id: y }, data: { missionId: b } })
+        // Por las dos puertas: editar la insignia y cambiar las recompensas de la misión.
+        const crossed =
+          round % 2 === 0
+            ? await Promise.all([updateBadge(x, { missionId: b }), updateBadge(y, { missionId: a })])
+            : await Promise.all([rewards(b, x), rewards(a, y)])
+        expect(crossed.map(r => r.statusCode), `vuelta ${round}`).toEqual([200, 200])
+        // Cada misión, con una como mucho.
+        for (const missionId of [a, b]) {
+          expect((await linkedTo(missionId)).length).toBeLessThanOrEqual(1)
+        }
+      }
     })
   })
 })

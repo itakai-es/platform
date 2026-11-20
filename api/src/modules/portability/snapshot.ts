@@ -1,4 +1,6 @@
-import type { Class, Prisma } from '../../generated/prisma/client.js'
+import { Prisma, type Class } from '../../generated/prisma/client.js'
+import { prisma } from '../../config/database.js'
+import { MISSION_BADGE_ORDER } from '../../utils/badge-access.js'
 import { createClassWithOwner } from '../../utils/class-owner.js'
 import { MISSION_ORDER } from '../../utils/mission-order.js'
 import { classPathEdges, pathOrder } from '../../utils/mission-path.js'
@@ -162,11 +164,6 @@ const DOCUMENT_ORDER = [
   { uploadedAt: 'asc' },
   { id: 'asc' },
 ] satisfies Prisma.MissionDocumentOrderByWithRelationInput[]
-/** La insignia de una misión, si tuviera más de una: la más antigua. */
-const BADGE_ORDER = [
-  { createdAt: 'asc' },
-  { id: 'asc' },
-] satisfies Prisma.BadgeOrderByWithRelationInput[]
 const CREATION_ORDER = [{ createdAt: 'asc' as const }, { id: 'asc' as const }]
 
 /** Agrupa `rows` por su misión, conservando el orden. */
@@ -189,12 +186,16 @@ type MissionScope = { classId: string } | { missionId: string }
  * copia podría quedarse apuntando a un fichero recién borrado.
  */
 async function lockDocuments(tx: Prisma.TransactionClient, scope: MissionScope) {
+  // En orden de id, como los bloquea quien los reordena (`reorderDocuments`):
+  // en otro orden, los dos podrían quedarse esperándose el uno al otro.
   if ('missionId' in scope) {
-    await tx.$executeRaw`SELECT id FROM mission_documents WHERE mission_id = ${scope.missionId} FOR SHARE`
+    await tx.$executeRaw`
+      SELECT id FROM mission_documents WHERE mission_id = ${scope.missionId}
+      ORDER BY id FOR SHARE`
   } else {
     await tx.$executeRaw`
       SELECT d.id FROM mission_documents d JOIN missions m ON m.id = d.mission_id
-      WHERE m.class_id = ${scope.classId} FOR SHARE OF d`
+      WHERE m.class_id = ${scope.classId} ORDER BY d.id FOR SHARE OF d`
   }
 }
 
@@ -247,7 +248,7 @@ async function readMissions(
       ? await tx.badge.findMany({
           where: inMissions,
           select: { missionId: true, ...BADGE_FIELDS },
-          orderBy: BADGE_ORDER,
+          orderBy: MISSION_BADGE_ORDER,
         })
       : []
   )
@@ -273,12 +274,61 @@ async function readMissions(
   return { rows, missions, localIds }
 }
 
+/** Veces que se intenta una transacción de `snapshotTransaction` que choca con otra. */
+const SNAPSHOT_ATTEMPTS = 3
+
+/**
+ * ¿Ha fallado por leer una foto de la base que otra transacción ha cambiado
+ * (`40001`, «could not serialize access»)? En `REPEATABLE READ`, Postgres lo
+ * dice así al bloquear o escribir una fila que otra cambió o borró después de
+ * la foto: se vuelve a intentar con una foto nueva. Prisma lo envuelve distinto
+ * según venga de un modelo (`P2034`) o de SQL a mano (`P2010`); el código de
+ * Postgres va dentro.
+ */
+export function isSerializationFailure(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false
+  const cause = (error.meta?.driverAdapterError as { cause?: { originalCode?: unknown } } | undefined)
+    ?.cause
+  return cause?.originalCode === '40001'
+}
+
+/**
+ * Una transacción que ve la base como una sola foto (`REPEATABLE READ`): para
+ * leer una instantánea entera sin que nada cambie entre una consulta y otra
+ * (copiar una clase, y exportarla). Si choca con otra que cambió lo que se
+ * bloquea o se escribe (ver `isSerializationFailure`), se repite desde el
+ * principio, hasta `SNAPSHOT_ATTEMPTS` veces: `fn` no puede hacer nada fuera
+ * de `tx` que no se pueda repetir.
+ */
+export async function snapshotTransaction<T>(
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  { timeout = 30_000 }: { timeout?: number } = {}
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await prisma.$transaction(fn, {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        timeout,
+      })
+    } catch (error) {
+      if (attempt >= SNAPSHOT_ATTEMPTS || !isSerializationFailure(error)) throw error
+      // Un respiro, distinto cada vez, para no volver a chocar a la par.
+      await new Promise(resolve => setTimeout(resolve, 20 * attempt + Math.random() * 30))
+    }
+  }
+}
+
 /**
  * La instantánea de la clase `classId`, leída en la transacción `tx`, o null
  * si no existe. Con `parts`, solo lo que se pide además de los campos de la
  * clase. No comprueba permisos ni bloquea la clase: eso lo hace quien la llama
- * (ver `lockSourceClass`), antes. Para que sea una sola foto de la base, la
- * transacción tiene que verla así: una copia bloquea antes el origen.
+ * (ver `lockSourceClass`), antes.
+ *
+ * Lee una consulta tras otra, así que solo es una sola foto de la base si `tx`
+ * la ve así: abierta con `snapshotTransaction` (`REPEATABLE READ`), todas las
+ * consultas ven la base como estaba al empezar. En una transacción normal
+ * (`READ COMMITTED`), cada una la ve como está en ese momento, y una misión
+ * borrada entre la lectura de las misiones y la de sus enigmas llegaría vacía.
  */
 export async function readClassSnapshot(
   tx: Prisma.TransactionClient,
@@ -326,14 +376,23 @@ export async function readClassSnapshot(
 
 /**
  * La misión `missionId` entera (enigmas, pistas, documentos e insignia) para
- * copiarla, leída dentro de la transacción `tx` de la copia y con sus
- * documentos bloqueados hasta que se confirme (ver `lockDocuments`), con la
- * clase de la que es y la lista de sus ficheros; o null si no existe.
+ * copiarla, leída dentro de la transacción `tx` de la copia, con la clase de
+ * la que es y la lista de sus ficheros; o null si no existe.
+ *
+ * Es una sola misión: para que sea una sola foto basta con que no se vaya a
+ * mitad de lectura. Se bloquea (`FOR KEY SHARE`: se puede editar, no borrar)
+ * y después sus documentos (ver `lockDocuments`), hasta que se confirme. En el
+ * mismo orden que un borrado de la misión, que se lleva sus documentos detrás.
+ * No hace falta `snapshotTransaction`, que no le iría bien a quien la importa:
+ * coloca la copia al final de la clase de destino leyendo después de
+ * bloquearla (`nextMissionOrderIndex`), y con una foto de antes no vería la
+ * misión que otra persona acaba de poner ahí.
  */
 export async function readMissionForCopy(
   tx: Prisma.TransactionClient,
   missionId: string
 ): Promise<{ classId: string; mission: SnapshotMission; files: SnapshotFile[] } | null> {
+  await tx.$queryRaw`SELECT id FROM missions WHERE id = ${missionId} FOR KEY SHARE`
   const refs = new FileRefs()
   const { rows, missions } = await readMissions(
     tx,

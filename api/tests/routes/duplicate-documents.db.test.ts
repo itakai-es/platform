@@ -27,9 +27,13 @@ vi.mock('../../src/modules/storage/storage.service.js', async importOriginal => 
   deleteUpload: vi.fn(async () => true),
 }))
 
-/** Apuntes del registro que esperan a `gate`, con su transacción abierta (ver mission-import). */
+/**
+ * Apuntes del registro que esperan a `gate`, con su transacción abierta, o que
+ * fallan con un error de la base (ver mission-import).
+ */
 const log = vi.hoisted(() => ({
   held: new Set<string>(),
+  failing: new Set<string>(),
   gate: Promise.resolve(),
   arrived: 0,
 }))
@@ -39,6 +43,9 @@ vi.mock('../../src/utils/class-access.js', async importOriginal => {
   return {
     ...original,
     recordClassAction: async (...args: Parameters<typeof original.recordClassAction>) => {
+      if (log.failing.has(args[1].action)) {
+        throw new Error('Raw query failed. Code: `40P01`. Message: `deadlock detected`')
+      }
       if (log.held.has(args[1].action)) {
         log.arrived++
         await log.gate
@@ -88,6 +95,31 @@ async function documentLockWaits() {
     WHERE datname = current_database() AND wait_event_type = 'Lock'
       AND query ILIKE '%mission_documents%'`
   return row.n
+}
+
+/**
+ * Una transacción aparte que bloquea `FOR SHARE` el documento `id` hasta llamar
+ * a la función que devuelve: para que lo que viene detrás tenga que esperar
+ * justo ahí, a medio camino.
+ */
+async function holdDocument(id: string) {
+  let release!: () => void
+  const gate = new Promise<void>(resolve => (release = resolve))
+  let locked!: () => void
+  const ready = new Promise<void>(resolve => (locked = resolve))
+  const done = prisma.$transaction(
+    async tx => {
+      await tx.$queryRaw`SELECT id FROM mission_documents WHERE id = ${id} FOR SHARE`
+      locked()
+      await gate
+    },
+    { timeout: 20_000 }
+  )
+  await ready
+  return async () => {
+    release()
+    await done
+  }
 }
 
 describeWithDatabase('duplicar una clase con sus documentos e insignias', () => {
@@ -184,6 +216,7 @@ describeWithDatabase('duplicar una clase con sus documentos e insignias', () => 
   beforeEach(() => {
     vi.mocked(deleteUpload).mockClear()
     log.held.clear()
+    log.failing.clear()
   })
 
   afterAll(async () => {
@@ -363,5 +396,81 @@ describeWithDatabase('duplicar una clase con sus documentos e insignias', () => 
     } finally {
       release()
     }
+  })
+
+  it('duplicar y reordenar los documentos a la vez no se bloquean entre sí', async () => {
+    // Tres documentos más en la misma misión; el del medio, retenido por otra
+    // transacción, para que las dos operaciones se crucen justo ahí.
+    const src = await newSourceMission()
+    for (const name of ['Uno', 'Dos', 'Tres']) {
+      await prisma.missionDocument.create({
+        data: {
+          missionId: src.mission.id,
+          name,
+          fileUrl: `${LINK}/${name}`,
+          fileName: name,
+          fileSize: 0,
+          mimeType: 'text/html',
+        },
+      })
+    }
+    // En el orden en que están guardados, que es en el que los recorre una
+    // consulta sin ORDER BY.
+    const ids = (
+      await prisma.$queryRaw<{ id: string }[]>`
+        SELECT id FROM mission_documents WHERE mission_id = ${src.mission.id} ORDER BY ctid`
+    ).map(d => d.id)
+    const release = await holdDocument(ids[Math.floor(ids.length / 2)])
+
+    try {
+      // Reordenar al revés de como están guardados. Antes, el reordenado los
+      // escribía fila a fila en ese orden y la copia los bloqueaba en el suyo:
+      // cada uno se quedaba con lo que el otro necesitaba (40P01, y la copia
+      // respondía 404 con el mensaje de la base).
+      const reordering = app.inject({
+        method: 'PUT',
+        url: `/missions/${src.mission.id}/documents/reorder`,
+        payload: { ids: [...ids].reverse() },
+        headers: { authorization: `Bearer ${f.token('owner')}` },
+      })
+      await waitUntil(async () => (await documentLockWaits()) >= 1, 'el reordenado espera')
+      const duplicating = duplicate({ documentsAndBadges: true })
+      await waitUntil(async () => (await documentLockWaits()) >= 2, 'la copia espera también')
+      await release()
+
+      const [reordered, duplicated] = await Promise.all([reordering, duplicating])
+      expect(reordered.statusCode, reordered.body).toBe(200)
+      expect(duplicated.statusCode, duplicated.body).toBe(200)
+      // La copia lleva los documentos, con el orden nuevo.
+      const copy = (await missionsOf(duplicated.json().class.id)).find(
+        m => m.title === src.mission.title
+      )!
+      const reversed = await prisma.missionDocument.findMany({
+        where: { missionId: src.mission.id },
+        orderBy: { orderIndex: 'asc' },
+      })
+      expect(copy.documents.map(d => d.name)).toEqual(reversed.map(d => d.name))
+    } finally {
+      await release().catch(() => {})
+    }
+  })
+
+  it('un fallo interno al duplicar o al importar una misión da un 500 sin el detalle de la base', async () => {
+    const src = await newSourceMission()
+
+    log.failing.add('class.duplicated')
+    const duplicated = await duplicate({ documentsAndBadges: true })
+    expect(duplicated.statusCode).toBe(500)
+    expect(duplicated.json()).toEqual({ message: 'Error interno' })
+
+    log.failing.add('mission.imported')
+    const imported = await app.inject({
+      method: 'POST',
+      url: `/teacher/missions/${src.mission.id}/import`,
+      payload: { targetClassId: f.classId },
+      headers: { authorization: `Bearer ${f.token('owner')}` },
+    })
+    expect(imported.statusCode).toBe(500)
+    expect(imported.json()).toEqual({ message: 'Error interno' })
   })
 })

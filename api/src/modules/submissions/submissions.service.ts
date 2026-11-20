@@ -21,6 +21,7 @@ import {
 import { ConflictError, NotFoundError, ValidationError } from '../../utils/errors.js'
 import { awaitingReview } from '../../utils/pending-review.js'
 import { assertMissionOpenOnPath } from '../../utils/mission-path.js'
+import { MISSION_BADGE_ORDER } from '../../utils/badge-access.js'
 
 const UPLOADS_DIR = join(process.cwd(), 'uploads', 'submissions')
 
@@ -728,9 +729,10 @@ export class SubmissionsService {
 
       // Mission completion bonus: only fire on the transaction that flipped completedAt.
       if (justCompleted) {
+        // Su insignia; si tuviera más de una (de antes), siempre la misma: la más antigua.
         const mission = await tx.mission.findUnique({
           where: { id: missionId },
-          include: { badges: true },
+          include: { badges: { orderBy: MISSION_BADGE_ORDER, take: 1 } },
         })
 
         if (mission?.badges[0]) {
