@@ -15,6 +15,14 @@ import { RANKING_MODES, RANKING_TOP_SIZES, RANKING_TYPES } from '../../utils/ran
 import { consumeRateLimit, releaseRateLimit } from '../../utils/rate-limit.js'
 import { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from '../../utils/identity.js'
 import {
+  BADGE_RARITIES,
+  BEHAVIOR_KINDS,
+  BEHAVIOR_TEXT_LIMITS,
+  SHOP_ITEM_KINDS,
+  SHOP_ITEM_TEXT_LIMITS,
+  SHOP_ITEM_USAGES,
+} from '../../utils/design-rules.js'
+import {
   createManagedStudent,
   createManagedStudents,
   ManagedRowsError,
@@ -239,7 +247,7 @@ const createBadgeSchema = z.object({
   // Una imagen nueva en base64, un fichero público de la plataforma o una de
   // las del frontend: lo comprueba el servicio (ver `badgeImageToSave`).
   imageUrl: z.string().optional(),
-  rarity: z.enum(['common', 'rare', 'epic', 'legendary']).optional(),
+  rarity: z.enum(BADGE_RARITIES).optional(),
   missionId: z.string().uuid().optional(),
 })
 
@@ -284,22 +292,22 @@ const importTemplateSchema = z
   .strict()
 
 const shopItemSchema = z.object({
-  name: z.string().min(1).max(60),
-  description: z.string().max(200).optional(),
+  name: z.string().min(1).max(SHOP_ITEM_TEXT_LIMITS.name),
+  description: z.string().max(SHOP_ITEM_TEXT_LIMITS.description).optional(),
   price: z.number().int().min(0),
   active: z.boolean().optional(),
-  kind: z.enum(['reward', 'power']).optional(),
+  kind: z.enum(SHOP_ITEM_KINDS).optional(),
   manaCost: z.number().int().min(0).optional(),
-  usage: z.enum(['single', 'unlimited']).optional(),
+  usage: z.enum(SHOP_ITEM_USAGES).optional(),
   lifeRestore: z.number().int().min(0).optional(),
 })
 
 const shopItemUpdateSchema = shopItemSchema.partial()
 
 const behaviorSchema = z.object({
-  kind: z.enum(['positive', 'negative']),
-  name: z.string().min(1).max(60),
-  description: z.string().max(200).optional(),
+  kind: z.enum(BEHAVIOR_KINDS),
+  name: z.string().min(1).max(BEHAVIOR_TEXT_LIMITS.name),
+  description: z.string().max(BEHAVIOR_TEXT_LIMITS.description).optional(),
   xp: z.number().int().min(0).optional(),
   coins: z.number().int().min(0).optional(),
   mana: z.number().int().min(0).optional(),

@@ -23,6 +23,7 @@
       :disabled="disabled"
       :required="required"
       :autocomplete="autocomplete"
+      :maxlength="maxlength"
       :error="!!errorMessage"
       :aria-invalid="errorMessage ? 'true' : undefined"
       :aria-describedby="describedby"
@@ -62,6 +63,8 @@ interface Props {
   helpText?: string // Texto del enlace de ayuda (ej: "¿Olvidaste tu contraseña?")
   helpLink?: string // URL del enlace de ayuda
   autocomplete?: string
+  /** Largo máximo del texto, el mismo tope que la API. */
+  maxlength?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {

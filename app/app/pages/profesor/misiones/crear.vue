@@ -209,6 +209,7 @@
                   <input
                     v-model="customTitle"
                     type="text"
+                    :maxlength="MISSION_TEXT_LIMITS.title"
                     placeholder="O escribe tu propio título..."
                     class="onb-input mt-3"
                     @input="selectedTitle = ''"
@@ -856,6 +857,7 @@ import { resolveClassSettings } from '~/utils/class-settings'
 import { classMetaLine } from '~/utils/class-metadata'
 import { parseEnigmasJson as parseAiEnigmas } from '~/utils/ai-enigmas'
 import { canInClass } from '~/utils/class-access'
+import { MISSION_TEXT_LIMITS } from '~/utils/design-limits'
 import type { ClassSettings } from '~/types/class.types'
 import CoinIcon from '~/components/atoms/CoinIcon.vue'
 import ManaIcon from '~/components/atoms/ManaIcon.vue'

@@ -84,6 +84,7 @@ import {
 import { assertClassWritable } from '../../utils/class-writable.js'
 import { MISSION_ORDER, nextMissionOrderIndex } from '../../utils/mission-order.js'
 import { lockMissionPath, placeAfterPrerequisites } from '../../utils/mission-path.js'
+import { assertTextWithin, GUIDE_TEXT_LIMIT } from '../../utils/design-rules.js'
 import { classMatrix } from '../analytics/class-matrix.js'
 import { countsForProgress } from '../analytics/definitions.js'
 import {
@@ -1834,6 +1835,8 @@ export class TeachersService {
 
   async updateClassGuide(userId: string, classId: string, content: string) {
     await assertClassAccess(classId, userId, 'class.editContent')
+    // Con su tope (decisión 7 del bloque 7): pasarse es un 400 que lo dice.
+    assertTextWithin(content, GUIDE_TEXT_LIMIT, 'La guía de la clase')
 
     // Upsert guide (create if doesn't exist, update if it does)
     const guide = await prisma.$transaction(async tx => {

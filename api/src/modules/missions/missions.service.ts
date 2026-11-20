@@ -46,6 +46,7 @@ import {
   type PathRequirement,
 } from '../../utils/mission-path.js'
 import { ConflictError, NotFoundError, ValidationError } from '../../utils/errors.js'
+import { assertEnigmaTexts, assertMissionTexts } from '../../utils/design-rules.js'
 import { IMAGE_FORMAT_ERROR, parseImageDataUrl } from '../../utils/image-data-url.js'
 import { awaitingReview } from '../../utils/pending-review.js'
 import { enigmaTally } from '../analytics/definitions.js'
@@ -818,6 +819,9 @@ export class MissionsService {
   async createMission(userId: string, data: any) {
     if (!data.classId) throw new NotFoundError('Clase no encontrada')
     await assertClassAccess(data.classId, userId, 'mission.edit')
+    // Los textos, con su tope (decisión 7 del bloque 7), antes de guardar nada.
+    assertMissionTexts(data)
+    if (Array.isArray(data.enigmas)) data.enigmas.forEach(assertEnigmaTexts)
 
     // A mission without enigmas would be trivially "complete" on first check,
     // handing out a free bonus. Require at least one enigma up front.
@@ -882,6 +886,7 @@ export class MissionsService {
     // El permiso se mira en la clase en la que está ahora; dentro de la
     // transacción, con esa clase ya bloqueada, se comprueba que sigue ahí.
     const { classId } = await assertMissionAccess(missionId, userId, 'mission.edit')
+    assertMissionTexts(data)
     const targetClassId: string = data.classId ?? classId
     const moving = targetClassId !== classId
     // Moverla a otra clase es añadirle contenido a esa también: la misma
@@ -1250,6 +1255,7 @@ export class MissionsService {
     isOptional?: boolean
   }) {
     const { classId } = await assertMissionAccess(missionId, userId, 'mission.edit')
+    assertEnigmaTexts(data)
     const mission = await prisma.mission.findUnique({
       where: { id: missionId },
       select: { enigmas: { select: { id: true } } },
@@ -1309,6 +1315,7 @@ export class MissionsService {
     isOptional?: boolean
   }) {
     await assertEnigmaAccess(enigmaId, userId, 'mission.edit')
+    assertEnigmaTexts(data)
     const enigma = await prisma.missionEnigma.findUnique({
       where: { id: enigmaId },
       include: { mission: { include: { class: true } } },
