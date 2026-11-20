@@ -881,7 +881,17 @@
         },
         "title": "Les meves missions",
         "subtitle": "Gestiona les missions de les teves classes",
-        "new_mission": "Nova missió"
+        "new_mission": "Nova missió",
+        "empty": {
+          "title": "Sense missions",
+          "search": "No s'han trobat missions per a «{query}»",
+          "class_single": "No hi ha missions en aquesta classe",
+          "class_multiple": "No hi ha missions a les classes seleccionades",
+          "status": "No hi ha missions amb els estats seleccionats",
+          "rarity": "No hi ha missions amb les rareses seleccionades",
+          "default": "Encara no hi ha missions creades",
+          "create_first": "Crear la primera missió"
+        }
       },
       "create": {
         "meta": {

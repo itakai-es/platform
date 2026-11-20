@@ -130,8 +130,8 @@ const { search, filters, sort, page, activeFilterCount, hasActiveFilters, reset 
   })
 
 const sortOptions = computed(() => [
-  { value: 'name-asc', label: 'Nombre A-Z' },
-  { value: 'name-desc', label: 'Nombre Z-A' },
+  { value: 'name-asc', label: t('teacher.templates.sort.name_asc') },
+  { value: 'name-desc', label: t('teacher.templates.sort.name_desc') },
   { value: 'xp-desc', label: t('admin.missions.sort.xp_desc') },
   { value: 'enigmas-desc', label: t('admin.missions.sort.enigmas_desc') },
 ])

@@ -36,12 +36,10 @@
     </template>
 
     <template #empty-action>
-      <NuxtLink to="/profesor/clases/crear">
-        <Button variant="primary">
-          <PlusIcon class="w-4 h-4 mr-2" />
-          {{ t('teacher.classes.index.create_first') }}
-        </Button>
-      </NuxtLink>
+      <Button variant="primary" to="/profesor/clases/crear">
+        <PlusIcon class="w-4 h-4 mr-2" />
+        {{ t('teacher.classes.index.create_first') }}
+      </Button>
     </template>
   </ClassListTemplate>
 </template>

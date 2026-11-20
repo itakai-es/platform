@@ -881,7 +881,17 @@
         },
         "title": "Nire misioak",
         "subtitle": "Kudeatu zure klaseetako misioak",
-        "new_mission": "Misio berria"
+        "new_mission": "Misio berria",
+        "empty": {
+          "title": "Misiorik gabe",
+          "search": "Ez da misiorik aurkitu «{query}» bilaketarako",
+          "class_single": "Ez dago misiorik klase honetan",
+          "class_multiple": "Ez dago misiorik hautatutako klaseetan",
+          "status": "Ez dago hautatutako egoeretako misiorik",
+          "rarity": "Ez dago hautatutako bitxitasunekin misiorik",
+          "default": "Oraindik ez dago misiorik sortuta",
+          "create_first": "Lehen misioa sortu"
+        }
       },
       "create": {
         "meta": {

@@ -881,7 +881,17 @@
         },
         "title": "As miñas misións",
         "subtitle": "Xestiona as misións das túas clases",
-        "new_mission": "Nova misión"
+        "new_mission": "Nova misión",
+        "empty": {
+          "title": "Sen misións",
+          "search": "Non se atoparon misións para «{query}»",
+          "class_single": "Non hai misións nesta clase",
+          "class_multiple": "Non hai misións nas clases seleccionadas",
+          "status": "Non hai misións cos estados seleccionados",
+          "rarity": "Non hai misións coas rarezas seleccionadas",
+          "default": "Aínda non hai misións creadas",
+          "create_first": "Crear a primeira misión"
+        }
       },
       "create": {
         "meta": {

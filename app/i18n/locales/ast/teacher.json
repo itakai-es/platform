@@ -881,7 +881,17 @@
         },
         "title": "Les mios misiones",
         "subtitle": "Xestiona les misiones de les tos clases",
-        "new_mission": "Misión nueva"
+        "new_mission": "Misión nueva",
+        "empty": {
+          "title": "Ensin misiones",
+          "search": "Nun s'atoparon misiones pa «{query}»",
+          "class_single": "Nun hai misiones nesta clase",
+          "class_multiple": "Nun hai misiones nes clases escoyíes",
+          "status": "Nun hai misiones colos estaos escoyíos",
+          "rarity": "Nun hai misiones coles rareces escoyíes",
+          "default": "Entá nun hai misiones creaes",
+          "create_first": "Crear la primer misión"
+        }
       },
       "create": {
         "meta": {

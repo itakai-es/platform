@@ -881,7 +881,17 @@
         },
         "title": "Misiunile mele",
         "subtitle": "Administrează misiunile claselor tale",
-        "new_mission": "Misiune nouă"
+        "new_mission": "Misiune nouă",
+        "empty": {
+          "title": "Fără misiuni",
+          "search": "Nu s-au găsit misiuni pentru „{query}”",
+          "class_single": "Nu există misiuni în această clasă",
+          "class_multiple": "Nu există misiuni în clasele selectate",
+          "status": "Nu există misiuni cu stările selectate",
+          "rarity": "Nu există misiuni cu raritățile selectate",
+          "default": "Încă nu există misiuni create",
+          "create_first": "Creează prima misiune"
+        }
       },
       "create": {
         "meta": {

@@ -135,8 +135,8 @@ function switchTab(tab: string) {
 }
 
 const sortOptions = computed(() => [
-  { value: 'name-asc', label: 'Nombre A-Z' },
-  { value: 'name-desc', label: 'Nombre Z-A' },
+  { value: 'name-asc', label: t('teacher.templates.sort.name_asc') },
+  { value: 'name-desc', label: t('teacher.templates.sort.name_desc') },
   { value: 'students-desc', label: t('admin.classes.sort.students_desc') },
   { value: 'missions-desc', label: t('admin.classes.sort.missions_desc') },
 ])

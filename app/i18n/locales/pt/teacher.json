@@ -881,7 +881,17 @@
         },
         "title": "As minhas missões",
         "subtitle": "Faz a gestão das missões das tuas turmas",
-        "new_mission": "Nova missão"
+        "new_mission": "Nova missão",
+        "empty": {
+          "title": "Sem missões",
+          "search": "Não foram encontradas missões para «{query}»",
+          "class_single": "Não há missões nesta turma",
+          "class_multiple": "Não há missões nas turmas selecionadas",
+          "status": "Não há missões com os estados selecionados",
+          "rarity": "Não há missões com as raridades selecionadas",
+          "default": "Ainda não há missões criadas",
+          "create_first": "Criar a primeira missão"
+        }
       },
       "create": {
         "meta": {

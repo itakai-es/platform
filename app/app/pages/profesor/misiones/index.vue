@@ -10,12 +10,10 @@
           <ArrowDownTrayIcon class="w-4 h-4 mr-2" />
           {{ t('teacher.missions.import.button') }}
         </Button>
-        <NuxtLink to="/profesor/misiones/crear">
-          <Button variant="primary">
-            <PlusIcon class="w-4 h-4 mr-2" />
-            {{ t('teacher.missions.index.new_mission') }}
-          </Button>
-        </NuxtLink>
+        <Button variant="primary" to="/profesor/misiones/crear">
+          <PlusIcon class="w-4 h-4 mr-2" />
+          {{ t('teacher.missions.index.new_mission') }}
+        </Button>
       </template>
     </PageHeader>
 
@@ -48,20 +46,21 @@
     <EmptyState
       v-else-if="!displayedMissions.length"
       :icon="RocketLaunchIcon"
-      title="Sin misiones"
+      :title="t('teacher.missions.index.empty.title')"
       :description="getEmptyStateMessage()"
     >
       <template v-if="!searchQuery && canCreate" #action>
         <div class="flex flex-wrap justify-center gap-3">
-          <NuxtLink
+          <Button
+            variant="primary"
             :to="
               selectedClassIds?.length === 1
                 ? `/profesor/misiones/crear?classId=${selectedClassIds[0]}`
                 : '/profesor/misiones/crear'
             "
           >
-            <Button variant="primary"> Crear Primera Misión </Button>
-          </NuxtLink>
+            {{ t('teacher.missions.index.empty.create_first') }}
+          </Button>
           <Button v-if="canImport" variant="outline" @click="openImport">
             <ArrowDownTrayIcon class="w-4 h-4 mr-2" />
             {{ t('teacher.missions.import.button') }}
@@ -253,20 +252,20 @@ const displayedMissions = computed(() => {
 // Methods
 const getEmptyStateMessage = () => {
   if (searchQuery.value.trim()) {
-    return `No se encontraron misiones para "${searchQuery.value}"`
+    return t('teacher.missions.index.empty.search', { query: searchQuery.value.trim() })
   }
   if (selectedClassIds.value) {
     return selectedClassIds.value.length === 1
-      ? 'No hay misiones en esta clase'
-      : 'No hay misiones en las clases seleccionadas'
+      ? t('teacher.missions.index.empty.class_single')
+      : t('teacher.missions.index.empty.class_multiple')
   }
   if (selectedStatusFilters.value) {
-    return 'No hay misiones con los estados seleccionados'
+    return t('teacher.missions.index.empty.status')
   }
   if (selectedRarities.value) {
-    return 'No hay misiones con las rarezas seleccionadas'
+    return t('teacher.missions.index.empty.rarity')
   }
-  return 'No hay misiones creadas todavía'
+  return t('teacher.missions.index.empty.default')
 }
 
 const navigateToMission = (mission: TeacherMission) => {

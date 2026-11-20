@@ -427,8 +427,8 @@ const accountTypeOptions = computed(() => [
 ])
 
 const sortOptions = computed(() => [
-  { value: 'name-asc', label: 'Nombre A-Z' },
-  { value: 'name-desc', label: 'Nombre Z-A' },
+  { value: 'name-asc', label: t('teacher.templates.sort.name_asc') },
+  { value: 'name-desc', label: t('teacher.templates.sort.name_desc') },
   { value: 'recent', label: t('admin.users.sort.recent') },
 ])
 
