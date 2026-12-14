@@ -489,6 +489,17 @@ export async function saveUpload(
 }
 
 /**
+ * La URL que devolverá `saveUpload` con esta clave y el almacenamiento de
+ * ahora, sin guardar nada: para apuntar un fichero antes de escribirlo (las
+ * tareas de importar una clase, ver `recordWrittenKey`).
+ */
+export async function plannedUploadUrl(key: string): Promise<string> {
+  const cleanKey = key.replace(/^\/+/, '')
+  const storage = await getStorageSettings()
+  return useS3(storage) ? s3PublicUrl(storage.s3, cleanKey) : `/uploads/${cleanKey}`
+}
+
+/**
  * Borra un fichero previamente guardado (best-effort: nunca lanza).
  * Acepta la URL almacenada (relativa `/uploads/...` o absoluta del
  * almacenamiento externo), y solo borra dentro de la carpeta de subidas: una URL

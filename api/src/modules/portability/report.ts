@@ -364,6 +364,12 @@ export const REJECT_CODES = {
   HINT_LIMIT: 'EXPORT_HINT_LIMIT',
   /** Un fichero que se usa a la vez como documento (privado) y como imagen (pública). */
   FILE_USE_MIXED: 'EXPORT_FILE_USE_MIXED',
+  /**
+   * El ZIP no se puede abrir con seguridad (entrega 6). `detail.reason` (ver
+   * `ZIP_INVALID_REASONS`): roto, con demasiadas entradas, demasiado grande,
+   * con una entrada repetida, un enlace simbólico o una entrada cifrada.
+   */
+  ZIP_INVALID: 'EXPORT_ZIP_INVALID',
 
   // ---- Una copia de MyClassGame (C3) ----
 
@@ -381,6 +387,24 @@ export const REJECT_CODES = {
 } as const
 
 export type RejectCode = (typeof REJECT_CODES)[keyof typeof REJECT_CODES]
+
+/** Por qué un ZIP no se puede abrir (`EXPORT_ZIP_INVALID`, en `detail.reason`). */
+export const ZIP_INVALID_REASONS = {
+  /** No es un ZIP que se pueda leer: roto, truncado, un ZIP64 mal formado, una entrada que no cuadra. */
+  UNREADABLE: 'unreadable',
+  /** Más entradas de las que admite el formato. `detail.max`. */
+  TOO_MANY_ENTRIES: 'too_many_entries',
+  /** Descomprimido, pasaría del tope del archivo. `detail.max` (bytes). */
+  TOO_LARGE: 'too_large',
+  /** Dos entradas con el mismo nombre. `detail.entry`. */
+  DUPLICATE_ENTRY: 'duplicate_entry',
+  /** Un enlace simbólico (o algo que no es un fichero normal). `detail.entry`. */
+  SYMLINK: 'symlink',
+  /** Una entrada cifrada. `detail.entry`. */
+  ENCRYPTED: 'encrypted',
+} as const
+
+export type ZipInvalidReason = (typeof ZIP_INVALID_REASONS)[keyof typeof ZIP_INVALID_REASONS]
 
 /**
  * Un archivo que no se puede importar: un 400 con su código, el fichero de

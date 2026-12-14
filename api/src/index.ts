@@ -31,6 +31,8 @@ import { registerNotificationJobs } from './modules/notifications/notifications.
 import { registerClassTrashJobs } from './modules/teachers/class-trash.jobs.js'
 import { registerClassTransferJobs } from './modules/transfers/transfers.jobs.js'
 import { registerClassExportHandler } from './modules/portability/class-export.js'
+import { registerClassImportHandler } from './modules/portability/class-import.js'
+import { classImportRoutes } from './modules/transfers/class-import.routes.js'
 import { startScheduler, stopScheduler } from './utils/scheduler.js'
 import { HttpError } from './utils/errors.js'
 import { authenticate, sessionGate } from './utils/session-gate.js'
@@ -290,7 +292,11 @@ async function buildServer() {
   // El manejador de exportar va siempre: el ejecutor arranca al encolar, haya
   // planificador o no.
   registerClassExportHandler()
+  registerClassImportHandler()
   await fastify.register(transfersRoutes, { prefix: '/transfers' })
+  // Importar una clase desde un archivo: la subida por trozos, el análisis y
+  // empezar. Bajo `/teacher`, pero aparte: también para la administración.
+  await fastify.register(classImportRoutes, { prefix: '/teacher' })
   // Centro de ayuda: la parte pública no pide sesión (cuelga de la landing).
   await fastify.register(publicHelpRoutes, { prefix: '/public/help' })
   await fastify.register(adminHelpRoutes, { prefix: '/admin/help' })
