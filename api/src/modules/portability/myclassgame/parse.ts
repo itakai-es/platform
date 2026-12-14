@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { storableText } from '../../../utils/storable-text.js'
 import { MCG_LISTS, type McgDetected, type McgList } from './detect.js'
 
 /**
@@ -19,8 +20,6 @@ import { MCG_LISTS, type McgDetected, type McgList } from './detect.js'
 
 // ---- Valores tolerantes ----
 
-/** Caracteres de control, menos el tabulador y el salto de línea: no caben en Postgres (`\u0000`) ni pintan nada. */
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g
 
 /** Un valor como texto: el texto tal cual; un número o un sí/no, escrito; lo demás, vacío. */
 function asText(value: unknown): string {
@@ -30,18 +29,20 @@ function asText(value: unknown): string {
   return ''
 }
 
-/** Un texto de una línea (un nombre, un título): sin saltos ni caracteres de control, y sin espacios de más. */
+/**
+ * Un texto de una línea (un nombre, un título): sin saltos, sin espacios de más
+ * y sin nada que la base no pueda guardar (`storableText`: caracteres de
+ * control y medios caracteres sueltos).
+ */
 export function cleanLine(value: unknown): string {
-  return asText(value)
-    .replace(/[\r\n\t]+/g, ' ')
-    .replace(CONTROL_CHARS, '')
+  return storableText(asText(value).replace(/[\r\n\t]+/g, ' '))
     .replace(/ {2,}/g, ' ')
     .trim()
 }
 
-/** Un texto largo (una descripción): con sus saltos de línea (`\n`), sin caracteres de control. */
+/** Un texto largo (una descripción): con sus saltos de línea (`\n`) y sin lo que no se puede guardar. */
 export function cleanBlock(value: unknown): string {
-  return asText(value).replace(/\r\n?/g, '\n').replace(CONTROL_CHARS, '').trim()
+  return storableText(asText(value).replace(/\r\n?/g, '\n')).trim()
 }
 
 /** Un número escrito como número o como texto (`"200"`, `"1.2"`, `"1,2"`, `"12.00"`); si no, null. */

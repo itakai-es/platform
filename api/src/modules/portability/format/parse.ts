@@ -2,6 +2,7 @@ import type { z } from 'zod'
 import type { Prisma } from '../../../generated/prisma/client.js'
 import { resolveClassSettings } from '../../../utils/class-settings.js'
 import { clipChars, fitsChars } from '../../../utils/design-rules.js'
+import { storableJson, storableText } from '../../../utils/storable-text.js'
 import { resolveLevelConfig } from '../../../utils/level-config.js'
 import { HINT_LIMITS, normalizeHintCost } from '../../../utils/mission-hints.js'
 import {
@@ -81,7 +82,8 @@ import {
  *    normas, como al guardar; cada cambio, al informe.
  *
  * Además, ningún texto del archivo llega con caracteres de control (salvo el
- * tabulador y los saltos de línea): se quitan nada más validar la estructura.
+ * tabulador y los saltos de línea) ni medios caracteres sueltos: se quitan nada
+ * más validar la estructura (`storableText`).
  */
 
 /** Para qué usa la clase un fichero, que decide su carpeta al guardarlo. */
@@ -161,26 +163,24 @@ function pointsToPlatform(url: string, isPlatformUrl: (url: string) => boolean):
   return [...forms].some(form => isPlatformUrl(form))
 }
 
-/**
- * Caracteres de control que no llega a guardar ningún texto del archivo: todos
- * menos el tabulador y los saltos de línea (`\t`, `\n`, `\r`). El NUL, además,
- * no cabe en una columna de texto de Postgres: rompería la creación de la clase.
- */
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g
-/** Los mismos y los saltos: para lo que va de una línea (nombres de campo, caminos). */
+/** Caracteres de control, los saltos incluidos: para lo que va de una línea (nombres de campo, caminos). */
 const LINE_CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/g
 /** Largo de lo que el archivo pone en el informe o en un rechazo (un nombre de campo, un camino). */
 const REPORTED_TEXT_MAX = 200
 
 /** Un texto del archivo para el informe o un rechazo: en una línea, sin control y con tope. */
 function reportedText(value: string): string {
-  return clipChars(value.slice(0, REPORTED_TEXT_MAX * 4).replace(LINE_CONTROL_CHARS, ''), REPORTED_TEXT_MAX)
+  return clipChars(
+    storableText(value.slice(0, REPORTED_TEXT_MAX * 4)).replace(LINE_CONTROL_CHARS, ''),
+    REPORTED_TEXT_MAX
+  )
 }
 
 /**
- * `value` (lo que ha validado zod) con cada texto sin caracteres de control;
- * `changed` recibe el camino de cada uno que cambia. Objetos y listas nuevos,
- * con las claves de zod: ninguna es `__proto__`.
+ * `value` (lo que ha validado zod) con cada texto sin caracteres de control ni
+ * medios caracteres sueltos (`storableText`), también los de la configuración:
+ * nada que la base no pueda guardar. `changed` recibe el camino de cada uno que
+ * cambia. Objetos y listas nuevos, con las claves de zod: ninguna es `__proto__`.
  */
 function withoutControls<T>(
   value: T,
@@ -188,7 +188,7 @@ function withoutControls<T>(
   path: (string | number)[] = []
 ): T {
   if (typeof value === 'string') {
-    const clean = value.replace(CONTROL_CHARS, '')
+    const clean = storableText(value)
     if (clean !== value) changed(path)
     return clean as T
   }
@@ -665,12 +665,16 @@ export function parseExport(
     if (list.length > maxItems) report.add(REVIEW_CODES.TEXT_CLIPPED, entity, row, { field: listField, max: maxItems })
     return list.slice(0, maxItems).map(item => clip(entity, row, itemField, item, maxChars))
   }
-  /** La configuración corregida por sus normas: si cambia, al informe. */
+  /**
+   * La configuración corregida por sus normas: si cambia, al informe. Sus
+   * textos, otra vez por `storableJson`: una norma que recorta en unidades de
+   * UTF-16 (el título de un nivel) puede partir un emoji por la mitad.
+   */
   const adjusted = <T>(field: string, before: unknown, after: T): T => {
     if (canonical(before) !== canonical(after)) {
       report.add(REVIEW_CODES.SETTING_ADJUSTED, 'class', null, { field })
     }
-    return after
+    return storableJson(after)
   }
 
   // La clase

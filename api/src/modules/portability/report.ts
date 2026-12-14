@@ -1,5 +1,6 @@
 import { clipChars } from '../../utils/design-rules.js'
 import { ValidationError } from '../../utils/errors.js'
+import { LONE_SURROGATE } from '../../utils/storable-text.js'
 
 /**
  * Los códigos de importar una clase desde un archivo, en un solo sitio: los
@@ -226,10 +227,8 @@ export const REVIEW_ITEMS_LIMIT = 500
 /** Caracteres de cada texto de un aviso (`entity`, `ref` y los de `detail`). */
 export const REVIEW_TEXT_LIMIT = 200
 
-/** Caracteres de control, el NUL incluido: `jsonb` no admite `\u0000`. */
+/** Caracteres de control, el NUL y los saltos incluidos: un aviso va en una línea. */
 const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/g
-/** Medio carácter suelto (UTF-16 mal formado): `jsonb` tampoco lo admite. */
-const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
 
 /**
  * Un texto de un aviso listo para guardar: sin caracteres de control ni medios

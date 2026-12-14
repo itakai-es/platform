@@ -12,6 +12,7 @@ import {
   isKnownSubject,
 } from '../../utils/class-metadata.js'
 import { missionRewards } from '../../utils/mission-formatter.js'
+import { storableJson } from '../../utils/storable-text.js'
 import { pathOrder } from '../../utils/mission-path.js'
 import { createSystemLog } from '../admin/system-log.service.js'
 import { getAiSettings } from '../settings/settings.service.js'
@@ -562,7 +563,8 @@ async function createImportedClass({ snapshot, ownerId, mode, metadata }: Create
             action: 'class.imported',
             entityType: 'class',
             entityId: created.class.id,
-            metadata,
+            // Ya viene limpio del lector; por si acaso, nada que `jsonb` no admita.
+            metadata: storableJson(metadata),
           })
           return created.class.id
         },

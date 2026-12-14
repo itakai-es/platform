@@ -349,7 +349,8 @@ describeWithDatabase('importar una clase desde un archivo, por sus rutas', () =>
       })))
       const res = await send('POST', `/teacher/imports/${id}/analyze`)
       expect(res.statusCode).toBe(200)
-      expect(res.json().preview.template.missions[0].title).toBe('Primera \ufffd')
+      // El lector lo quita: lo que se ve es lo que se creará.
+      expect(res.json().preview.template.missions[0].title).toBe('Primera ')
       expect((await send('GET', `/teacher/imports/${id}`)).json().analysis).toEqual(res.json())
       // Y el nombre del fichero, que solo se guarda, en una línea.
       const named = await send('POST', '/teacher/imports', 'owner', { fileName: 'copia\u0000\n.zip', size: 10 })

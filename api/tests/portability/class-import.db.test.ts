@@ -515,6 +515,64 @@ describeWithDatabase('importar una clase desde un archivo, sin la cola', () => {
     })
   })
 
+  describe('medios emojis sueltos y caracteres de control', () => {
+    /** Lo que guarda la base de la clase creada, para compararlo con el análisis. */
+    const stored = (classId: string) =>
+      prisma.class.findUniqueOrThrow({
+        where: { id: classId },
+        include: { missions: { orderBy: { orderIndex: 'asc' } } },
+      })
+
+    it('se quitan al leer el archivo: el análisis y la clase creada dicen lo mismo', async () => {
+      const snap = cleanSnapshot()
+      // Un título de nivel que la norma de los niveles corta en unidades de UTF-16, por mitad de un emoji.
+      ;(snap.class.levelConfig as { tiers: { title: string }[] }).tiers.push({
+        ...(snap.class.levelConfig as { tiers: { title: string }[] }).tiers[0]!,
+        title: `${'x'.repeat(39)}😀`,
+      })
+      const zip = archiveOf(snap, {
+        files: filesOf(),
+        info: OTHER_INFO,
+        edit: json => ({
+          ...json,
+          'manifest.json': json['manifest.json']!.replace('"version": "0.9.0"', '"version": "0.9.0\\ud800"'),
+          'data/class.json': json['data/class.json']!
+            .replace('"title": "Aprendiz"', '"title": "Aprendiz \\ud83d"')
+            .replace('"name": "Clase de prueba"', '"name": "Clase\\u0000 de prueba \\udc00"'),
+          'data/missions.json': json['data/missions.json']!.replace('"Primera"', '"Primera \\ud83d\\u0000"'),
+        }),
+      })
+      const { id, analysis, result } = await importArchive(zip, 'restore')
+
+      expect(analysis.appVersion).toBe('0.9.0')
+      expect(analysis.preview.template.name).toBe('Clase de prueba ')
+      expect(analysis.preview.template.missions[0]!.title).toBe('Primera ')
+      const cls = await stored(result.classId!)
+      expect(cls.name).toBe(analysis.preview.template.name)
+      expect(cls.missions[0]!.title).toBe(analysis.preview.template.missions[0]!.title)
+      expect((cls.levelConfig as { tiers: { title: string }[] }).tiers.map(t => t.title)).toEqual([
+        'Aprendiz ',
+        'x'.repeat(39),
+      ])
+      const [log] = await prisma.classActionLog.findMany({ where: { classId: cls.id, action: 'class.imported' } })
+      expect(log!.metadata).toMatchObject({ appVersion: '0.9.0', transferId: id })
+    })
+
+    it('también en una copia de MyClassGame', async () => {
+      const content = (await fixture('como-el-real.json'))
+        .toString('utf8')
+        .replace(/"levelDescription":\s*"([^"]*)"/, '"levelDescription": "$1 \\ud83d\\u0000"')
+      expect(content).toContain('\\ud83d')
+      const id = await upload(Buffer.from(content))
+      const analysis = await analyzeImport(id)
+      const { ctx } = context(id, analysis, 'new')
+      const result = await importClassTask(ctx)
+      const cls = await stored(result.classId!)
+      const titles = (cls.levelConfig as { tiers: { title: string }[] }).tiers.map(t => t.title)
+      expect(titles.join('')).not.toMatch(/[\ud800-\udfff\u0000]/)
+    })
+  })
+
   describe('MyClassGame (C3)', () => {
     it('las copias inventadas se analizan y se importan como clase nueva, sin ficheros y sin registrar su contenido', async () => {
       for (const name of ['como-el-real.json', 'lo-que-no-trae.json']) {
