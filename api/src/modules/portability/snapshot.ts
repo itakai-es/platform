@@ -484,14 +484,26 @@ export async function createClassFromSnapshot(
       data: { ...pickFields(snapshot.guide, GUIDE_FIELDS), classId: cls.id },
     })
   }
+  // La tienda y los comportamientos se listan por su fecha de creación: en un
+  // lote todos tendrían la misma, y saldrían en cualquier orden. Un milisegundo
+  // más cada uno conserva el de la instantánea.
+  const createdAt = (i: number) => new Date(cls.createdAt.getTime() + i)
   if (snapshot.shopItems.length > 0) {
     await tx.shopItem.createMany({
-      data: snapshot.shopItems.map(s => ({ ...pickFields(s, SHOP_ITEM_FIELDS), classId: cls.id })),
+      data: snapshot.shopItems.map((s, i) => ({
+        ...pickFields(s, SHOP_ITEM_FIELDS),
+        classId: cls.id,
+        createdAt: createdAt(i),
+      })),
     })
   }
   if (snapshot.behaviors.length > 0) {
     await tx.behaviorTemplate.createMany({
-      data: snapshot.behaviors.map(b => ({ ...pickFields(b, BEHAVIOR_FIELDS), classId: cls.id })),
+      data: snapshot.behaviors.map((b, i) => ({
+        ...pickFields(b, BEHAVIOR_FIELDS),
+        classId: cls.id,
+        createdAt: createdAt(i),
+      })),
     })
   }
 
