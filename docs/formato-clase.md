@@ -65,8 +65,13 @@ files/<sha256>.<ext>        (uno por cada contenido distinto)
 - El orden de las entradas no importa. El exportador pone primero el
   manifiesto, luego los datos y al final los ficheros; comprime con *deflate*
   y guarda tal cual (*store*) lo que ya va comprimido (imágenes, vídeo, audio,
-  ZIP y documentos de Office).
+  ZIP y documentos de Office) y **cualquier fichero de 1 MB o más**: así
+  ninguno que escriba ITAKAI tropieza con la regla de compresión al importarlo
+  (apartado 8). Un conversor debería hacer lo mismo.
 - Un fichero de `files/` que el manifiesto no nombra se ignora.
+- Un `data/<nombre>.json` que no es de esta versión del formato **no se lee
+  nunca** (ni se descomprime). En la misma versión rechaza el archivo; en una
+  menor más nueva solo se avisa de su nombre (apartado 7).
 
 ## 3. El manifiesto (`manifest.json`)
 
@@ -260,7 +265,8 @@ qué carpeta se guarda al importar (nunca el archivo):
 | Documento | `documents[].fileUrl` | Lo que encaje con su extensión (`pdf`, imágenes, `mp4`, `mov`, `webm`, `mp3`, `ogg`, `wav`, `zip`, Office y OpenDocument, `epub`, `txt`, `csv`, `md`…). Con una extensión que no está en la lista, cualquier contenido: se guarda con el tipo de su firma o, si no tiene una conocida, para descargar. |
 
 Al importar, cada fichero se comprueba entero antes de guardarlo: que venga en
-el ZIP, su tamaño (hasta 50 MB), su huella (`sha256`) y su **firma**, que
+el ZIP, su tamaño (hasta 50 MB), que no comprima demasiado (apartado 8), su
+huella (`sha256`) y su **firma**, que
 tiene que encajar con su extensión y con su uso. El que no pasa no se guarda y
 va al informe; la clase llega igual. Además:
 
@@ -285,8 +291,8 @@ instalación (hoy, la 1.0):
 | El archivo es de… | Qué hace la importación |
 |---|---|
 | La misma mayor y una menor igual o más vieja | Lo lee en modo estricto: un campo, un fichero de datos o un valor que no son del formato lo rechazan. |
-| La misma mayor y una menor **más nueva** (una instalación más al día) | Lo importa. Los campos y los ficheros de datos que no conoce se quitan y van al informe (`newer_version_field`). Un valor fuera de una lista cerrada, en cambio, lo sigue rechazando. |
-| Una mayor **más vieja** | Lo actualiza paso a paso con los actualizadores de `version.ts` y lo importa (`format_upgraded`). Si falta un paso, lo rechaza (`EXPORT_VERSION_UNSUPPORTED`). |
+| La misma mayor y una menor **más nueva** (una instalación más al día) | Lo importa. Los campos que no conoce se quitan y van al informe (`newer_version_field`, con `field`); los ficheros de datos que no conoce ni se leen, y el informe solo dice su nombre (`newer_version_field`, con `entry`). Un valor fuera de una lista cerrada, en cambio, lo sigue rechazando. |
+| Una mayor **más vieja** | Lee todos sus ficheros de datos (el actualizador puede necesitarlos), lo actualiza paso a paso con los actualizadores de `version.ts` y lo importa (`format_upgraded`). Si falta un paso, lo rechaza (`EXPORT_VERSION_UNSUPPORTED`). |
 | Una mayor **más nueva** | Lo rechaza (`EXPORT_VERSION_TOO_NEW`, con `version` y `supported`): hay que actualizar ITAKAI. |
 
 Cómo evoluciona el formato:
@@ -310,20 +316,34 @@ Cómo evoluciona el formato:
 Cortan un archivo manipulado, no una clase de verdad: llevan mucho margen
 sobre una clase grande (50 misiones, 300 enigmas).
 
+Son los mismos al exportar y al importar: una clase que no se podría volver a
+importar no se exporta (la tarea falla con `EXPORT_TOO_LARGE`, apartado 10).
+
 **Del ZIP**, mirados antes de descomprimir nada y otra vez al descomprimir:
 
 | Tope | Valor | Si se pasa |
 |---|---|---|
 | Tamaño del ZIP y de todo lo que lleva descomprimido | 2 GB | Se rechaza (`EXPORT_ZIP_INVALID`, `too_large`). |
-| Entradas | 5000 | Se rechaza (`too_many_entries`). |
-| Cada JSON | 16 MB | Se rechaza (`EXPORT_JSON_TOO_LARGE`). |
+| Entradas | 5000: el manifiesto, los 9 ficheros de datos y hasta 4990 ficheros | Se rechaza (`too_many_entries`). |
+| Cada JSON que se lee | 16 MB | Se rechaza (`EXPORT_JSON_TOO_LARGE`, con `entry`). |
+| Todos los JSON que se leen, juntos | 32 MB, mirado antes de descomprimir ninguno más que el manifiesto | Se rechaza (`EXPORT_JSON_TOO_LARGE`, con `max`). |
+| Piezas de cada JSON, contadas antes de leerlo (`JSON.parse`) | 200 000 listas u objetos y 2 millones de valores | Se rechaza (`EXPORT_LIMIT_EXCEEDED`, con `entry` y `max`). |
 | Cada fichero de `files/` | 50 MB | Un `size` mayor en el manifiesto rechaza el archivo; una entrada del ZIP mayor, solo ese fichero (`file_too_large`). Al exportar, un fichero mayor va como ausente. |
+| Compresión de cada fichero de `files/` | De más de 1 MB descomprimido, no más de 100 veces lo que pesa en el ZIP | Ese fichero se deja fuera (`file_too_large`, con `reason: "compression"`). |
+| Compresión de todos los ficheros de `files/` juntos | De más de 16 MB descomprimidos, no más de 100 veces lo que pesan en el ZIP | Se rechaza el ZIP entero (`EXPORT_ZIP_INVALID`, `too_compressed`, con `max`). |
+
+Las piezas se cuentan porque lo que más memoria gasta al leer un JSON es la
+cantidad de listas, objetos y valores, no sus bytes (16 MB de `[[],[],…]` son
+millones de listas). La clase más grande que admite el formato se queda muy
+por debajo. La regla de compresión corta un ZIP de pocos MB que se volvería
+gigas en el disco; ni las imágenes, ni el vídeo, ni un texto o un PDF de
+verdad se acercan, y el exportador guarda sin comprimir lo de 1 MB o más.
 
 **De filas**, en el manifiesto y en los datos (más, `EXPORT_LIMIT_EXCEEDED`):
 
 | | Máximo |
 |---|---|
-| Ficheros (`manifest.files`) | 5000 |
+| Ficheros (`manifest.files`) | 4990 (las 5000 entradas del ZIP menos el manifiesto y los 9 ficheros de datos) |
 | Misiones | 1000 |
 | Enigmas | 20 000 |
 | Pistas | 10 000 (y 10 por misión) |
@@ -357,15 +377,24 @@ ITAKAI vuelve a entrar entero.
 | `badges.json` | `name` / `description` | 1000 / 50 000 |
 | `shop.json`, `behaviors.json` | `name` / `description` | 60 / 200 |
 
-Los textos tampoco llegan con caracteres de control (salvo el tabulador y los
-saltos de línea) ni con nada que la base no pueda guardar: se quitan nada más
-leer (`value_adjusted`).
+De **todo** texto del archivo, también los de dentro de la configuración, se
+quitan nada más leerlo los caracteres de control (salvo el tabulador y los
+saltos de línea) y los medios caracteres sueltos (medio emoji, un sustituto de
+UTF-16 sin su pareja), que PostgreSQL no puede guardar
+([`utils/storable-text.ts`](../api/src/utils/storable-text.ts)). Cada campo
+que cambia va al informe (`value_adjusted`). La configuración se vuelve a
+limpiar después de corregirla con sus normas, que recortan algunos textos (el
+título de un nivel).
 
 ## 9. Qué se comprueba, en orden
 
-1. Los nombres del ZIP, sus topes, entradas repetidas, enlaces y cifradas.
-2. El manifiesto y su versión (apartado 7).
-3. La estructura, con zod: tipos, listas cerradas y campos que sobran.
+1. Los nombres del ZIP, sus topes (entradas, bytes y compresión), entradas
+   repetidas, enlaces y cifradas.
+2. El manifiesto y su versión (apartado 7), que dicen qué ficheros de datos
+   se leen; después, el tope de todos los JSON juntos. Cada JSON se lee con su
+   tope de bytes y de piezas, se valida y se suelta antes del siguiente.
+3. La estructura, con zod: tipos, listas cerradas y campos que sobran. La
+   validación para en los primeros fallos y rechaza por el primero.
 4. Ids únicos y referencias que existen.
 5. Recuentos que cuadran con `manifest.counts`.
 6. El mapa de misiones: sin requisitos a sí mismas, repetidos, de más ni en
@@ -386,7 +415,7 @@ medias, se borra lo que se había escrito.
 Cada aviso es un objeto así:
 
 ```json
-{ "code": "deadline_past", "entity": "missions", "ref": "m3", "detail": { "deadline": "2020-05-20T10:00:00.000Z" } }
+{ "code": "deadline_past", "entity": "missions", "ref": "m3", "detail": { "deadline": "2020-05-20T10:00:00.000Z", "title": "La prueba" } }
 ```
 
 - `code`: qué pasa (abajo).
@@ -395,6 +424,12 @@ Cada aviso es un objeto así:
   `manifest`, `files` o `null`.
 - `ref`: el id local de la fila, o `null`.
 - `detail`: cifras, nombres de campo y fechas para el texto, nunca frases.
+  Todo aviso que habla de un elemento del diseño (con `entity` y `ref`) lleva
+  además **`detail.title`**, para que la pantalla diga de cuál habla: el título
+  de la misión o del enigma, el texto de la pista, el nombre del documento, de
+  la insignia, del artículo o poder de la tienda o del comportamiento, o el
+  nombre original del fichero. Nunca nada de personas. Lo pone el lector al
+  acabar el informe, con la misma limpieza y el mismo tope que el resto.
 
 La API solo da códigos: los textos, en los diez idiomas, los pone la
 aplicación (`teacher.classes.import.codes.<código>` en `app/i18n/locales`).
@@ -431,7 +466,7 @@ hubo de cada código.
 | `file_missing_in_archive` | El manifiesto lo nombra, pero no viene en el ZIP. |
 | `file_hash_mismatch` | No cuadra con su huella. |
 | `file_type_mismatch` | Su firma no es la de su extensión, o no se admite en ese uso. |
-| `file_too_large` | Pasa del tope de un fichero. |
+| `file_too_large` | Pasa del tope de un fichero. Con `reason: "compression"`, descomprimido ocuparía más de 100 veces lo que pesa en el ZIP (apartado 8). |
 | `file_external_removed` | Una dirección de fuera donde solo vale un fichero: se quita. |
 | `file_static_unknown` | Una ruta de la aplicación que no es de las conocidas: se quita. |
 | `document_link_to_source` | Un enlace a un fichero de la instalación de destino: se quita. |
@@ -440,8 +475,9 @@ hubo de cada código.
 | `ai_not_configured` | La instalación de destino no tiene la IA configurada. |
 
 Los de ficheros llevan `entity: "files"`, el id del fichero en `ref` y en
-`detail` el uso (`use`: `cover`, `document` o `badge`) y su nombre original
-(`fileName`).
+`detail` el uso (`use`: `cover`, `document` o `badge`), su nombre original
+(`fileName`, y también `title` si lo tiene) y, si hace falta, por qué
+(`reason`).
 
 ### Avisos de una copia de MyClassGame
 
@@ -454,16 +490,18 @@ cálculo (`mcg_completion_bonus`, `mcg_levels_curve`, `mcg_hp_scaled`,
 `mcg_coins_from_xp`…) y los que dicen qué no se ha traído y cuántos había
 (`mcg_students_not_imported`, `mcg_images_not_imported`,
 `mcg_badges_not_imported`…). La lista entera, con su `detail`, está en
-`report.ts`.
+`report.ts`. La copia es un solo JSON de hasta 16 MB, y también se cuentan
+sus piezas antes de leerla (hasta un millón de listas u objetos y 8 millones
+de valores; si no, `MCG_NOT_RECOGNIZED` con `reason: "too_large"`).
 
 ### Motivos de rechazo
 
 | Código | Qué quiere decir |
 |---|---|
-| `EXPORT_ZIP_INVALID` | El ZIP no se puede abrir con seguridad. `detail.reason`: `unreadable`, `too_many_entries`, `too_large`, `duplicate_entry`, `symlink` o `encrypted`. |
+| `EXPORT_ZIP_INVALID` | El ZIP no se puede abrir con seguridad. `detail.reason`: `unreadable`, `too_many_entries`, `too_large`, `too_compressed` (sus ficheros, juntos, ocuparían descomprimidos más de `detail.max` veces lo que pesan), `duplicate_entry`, `symlink` o `encrypted`. |
 | `EXPORT_ENTRY_UNEXPECTED` | Una entrada que no es del formato. |
 | `EXPORT_ENTRY_MISSING` | Falta el manifiesto o un fichero de datos. |
-| `EXPORT_JSON_TOO_LARGE` | Un JSON que pasa de 16 MB. |
+| `EXPORT_JSON_TOO_LARGE` | Un JSON que pasa de 16 MB (`detail.entry`), o todos los que se leen, juntos, de 32 MB (`detail.max`). |
 | `EXPORT_JSON_INVALID` | Un JSON que no se puede leer (o no es UTF-8). |
 | `EXPORT_NOT_ITAKAI` | No es un archivo de una clase de ITAKAI. |
 | `EXPORT_VERSION_INVALID` | La versión no se entiende. |
@@ -472,7 +510,7 @@ cálculo (`mcg_completion_bonus`, `mcg_levels_curve`, `mcg_hp_scaled`,
 | `EXPORT_STRUCTURE_INVALID` | Un campo con un tipo o una forma que no es la del formato. |
 | `EXPORT_FIELD_UNKNOWN` | Un campo que el formato no tiene. |
 | `EXPORT_ENUM_UNKNOWN` | Un valor fuera de su lista cerrada. |
-| `EXPORT_LIMIT_EXCEEDED` | Más filas o elementos de los que admite el formato. |
+| `EXPORT_LIMIT_EXCEEDED` | Más filas o elementos de los que admite el formato, o un JSON con más piezas de las que se leen (`detail.entry` y `detail.max`). |
 | `EXPORT_ID_DUPLICATE` | Dos filas con el mismo id en un fichero. |
 | `EXPORT_REFERENCE_BROKEN` | Una referencia a algo que no está. |
 | `EXPORT_COUNT_MISMATCH` | Los recuentos del manifiesto no cuadran. |
@@ -483,6 +521,21 @@ cálculo (`mcg_completion_bonus`, `mcg_levels_curve`, `mcg_hp_scaled`,
 
 Un rechazo lleva el fichero de datos (`entity`), la fila (`ref`) y dónde
 (`detail.path`, por ejemplo `missions[3].status`).
+
+### Códigos de las tareas
+
+Exportar e importar van en segundo plano, como tareas. Además de los rechazos
+de arriba, una tarea puede acabar con un código propio (el `error` de la tarea,
+en `GET /transfers/:id` y `GET /teacher/imports/:id`) o una ruta puede
+responder con él. Los que tocan al formato y a sus topes:
+
+| Código | Cuándo |
+|---|---|
+| `EXPORT_TOO_LARGE` | Al exportar: la clase pasa de lo que admite el formato (misiones, ficheros…), de las entradas o los bytes del ZIP, o de los topes de sus JSON (apartado 8). No se exporta lo que no se podría volver a importar. Se mira antes de escribir el ZIP y, el ZIP entero, al acabar. |
+| `IMPORT_ANALYSIS_IN_PROGRESS` | Se pide leer un archivo que ya se está leyendo (409). Nunca hay dos lecturas a la vez del mismo archivo. |
+| `IMPORT_ANALYSIS_INTERRUPTED` | La lectura anterior se cortó a mitad (el proceso se reinició, por ejemplo): la tarea se cierra con este código y se borra lo subido (409). Hay que subirlo otra vez. |
+| `IMPORT_ANALYSIS_FAILED` | Un fallo de la propia instalación al leerlo, que no es un rechazo del archivo: la tarea se cierra y se borra lo subido. |
+| `IMPORT_EXPIRED` | Un archivo ya leído que no se empezó a importar en dos horas: la tarea falla y se borra lo subido (una copia de MyClassGame lleva datos del alumnado). Una subida sin terminar falla a las 24 horas sin trozos nuevos, o a las 24 horas de abrirla (`UPLOAD_ABANDONED`). |
 
 ## 11. Si escribes un conversor
 
