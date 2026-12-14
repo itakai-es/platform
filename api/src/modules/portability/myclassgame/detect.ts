@@ -1,3 +1,4 @@
+import { jsonShapeOverflow } from '../../../utils/json-shape.js'
 import { FORMAT_LIMITS } from '../format/v1.js'
 
 /**
@@ -79,6 +80,12 @@ export const MCG_LIMITS = {
   documentsPerList: 50_000,
   /** Documentos de toda la copia. */
   documents: 200_000,
+  /**
+   * Listas y objetos, y valores, del JSON, antes de leerlo (`jsonShapeOverflow`):
+   * con los documentos de arriba, cada uno con sus listas y sus campos, y margen.
+   */
+  containers: 1_000_000,
+  values: 8_000_000,
 } as const
 
 /** Un id de Meteor: 17 caracteres de su alfabeto (sin 0, 1, I, O, U, V, l…). */
@@ -197,6 +204,9 @@ export function detectMyClassGame(content: string | Uint8Array): McgDetection {
   if (text.startsWith('﻿')) text = text.slice(1)
   if (text.startsWith('PK\u0003\u0004')) return notMcg(MCG_NOT_REASONS.ZIP)
   if (isStudentsCsv(text)) return notMcg(MCG_NOT_REASONS.STUDENTS_CSV)
+
+  // Lo que más memoria gasta al leerlo son sus piezas: se cuentan antes.
+  if (jsonShapeOverflow(text, MCG_LIMITS)) return notMcg(MCG_NOT_REASONS.TOO_LARGE)
 
   let root: unknown
   try {

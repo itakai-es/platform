@@ -96,6 +96,19 @@ export const COUNT_KEYS = {
 export const FORMAT_LIMITS = {
   /** Bytes de cada JSON. */
   jsonBytes: 16 * 1024 * 1024,
+  /**
+   * Bytes de todos los JSON de un archivo juntos: el más grande que admite, y
+   * otro tanto para el resto. Una clase grande de verdad no pasa de unos cientos de KB.
+   */
+  jsonTotalBytes: 32 * 1024 * 1024,
+  /**
+   * Listas y objetos de un JSON, y valores (por sus comas), antes de leerlo:
+   * lo que más memoria gasta al leer un JSON es la cantidad de piezas, no sus
+   * bytes. La clase más grande que admite el formato (20 000 enigmas con 50
+   * objetivos cada uno) da unos 40 000 objetos y listas y 1,2 millones de valores.
+   */
+  jsonContainers: 200_000,
+  jsonValues: 2_000_000,
   /** Bytes de cada fichero: el tope de una subida. */
   fileBytes: 50 * 1024 * 1024,
   files: 5000,

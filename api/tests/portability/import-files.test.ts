@@ -20,6 +20,7 @@ import {
 import { parseExport, type ImportFile } from '../../src/modules/portability/format/parse.js'
 import { fileEntry } from '../../src/modules/portability/format/v1.js'
 import { sniff } from '../../src/utils/file-signature.js'
+import { MCG_LIMITS, readMyClassGame } from '../../src/modules/portability/myclassgame/index.js'
 import { ImportRejectedError, REVIEW_CODES } from '../../src/modules/portability/report.js'
 import { archiveOf, brokenZip64, buildZip, sha256, type RawZipEntry } from '../helpers/zip-builder.js'
 import { entries as fixtureEntries, snapshot } from './format-fixture.js'
@@ -60,7 +61,8 @@ async function rejection(promise: Promise<unknown>): Promise<ImportRejectedError
 async function readAll(zip: Buffer) {
   const archive = await open(zip)
   try {
-    const parsed = parseExport(await archive.readJson(), { isPlatformUrl: () => false })
+    const json = await archive.readJson()
+    const parsed = parseExport(json.files, { isPlatformUrl: () => false, manifest: json.manifest, skipped: json.skipped })
     return { archive, parsed }
   } catch (error) {
     await archive.close()
@@ -150,13 +152,85 @@ describe('el ZIP entero se rechaza', () => {
 
   it('un JSON cuya cabecera miente sobre su tamaño: se corta al pasar de lo que dice', async () => {
     const lie = { name: 'data/missions.json', data: Buffer.alloc(2 * 1024 * 1024, 0x20), declaredSize: 100 }
-    const archive = await open(buildZip([json('manifest.json', {}), lie]))
+    const files = fixtureEntries()
+    const archive = await open(buildZip([{ name: 'manifest.json', data: Buffer.from(files['manifest.json']!) }, lie]))
     try {
       const error = await rejection(archive.readJson())
       expect(error).toMatchObject({ code: 'EXPORT_ZIP_INVALID', detail: { reason: 'unreadable', entry: 'data/missions.json' } })
     } finally {
       await archive.close()
     }
+  })
+
+  it('los ficheros de datos que esta versión no conoce ni se descomprimen: sobran o, en una menor más nueva, solo se avisa', async () => {
+    const files = fixtureEntries()
+    // Contenido roto que dice medir 16 MB: si se intentara leer, el ZIP no se podría leer.
+    const extras = Array.from({ length: 16 }, (_, i) => ({
+      name: `data/x${i}.json`,
+      data: Buffer.from('esto no es deflate'),
+      method: 8 as const,
+      raw: true,
+      declaredSize: 16 * 1024 * 1024,
+    }))
+    const zipOf = (version: string) =>
+      buildZip([
+        ...Object.entries(files).map(([name, text]) => ({
+          name,
+          data: Buffer.from(name === 'manifest.json' ? text.replace('"formatVersion": "1.0"', `"formatVersion": "${version}"`) : text),
+        })),
+        ...extras,
+      ])
+    const same = await rejection(readAll(zipOf('1.0')))
+    expect(same).toMatchObject({ code: 'EXPORT_ENTRY_UNEXPECTED', detail: { entry: 'data/x0.json' } })
+
+    const { archive, parsed } = await readAll(zipOf('1.4'))
+    await archive.close()
+    expect(parsed.report.filter(item => item.code === REVIEW_CODES.NEWER_VERSION_FIELD).map(item => item.detail?.entry)).toEqual(
+      extras.map(extra => extra.name)
+    )
+  })
+
+  it('todos los JSON juntos tienen su tope, y se mira antes de descomprimirlos', async () => {
+    const files = fixtureEntries()
+    const big = (name: string) => ({ name, data: Buffer.from('roto'), method: 8 as const, raw: true, declaredSize: IMPORT_LIMITS.jsonBytes })
+    const zip = buildZip([
+      ...Object.entries(files)
+        .filter(([name]) => name !== 'data/missions.json' && name !== 'data/enigmas.json')
+        .map(([name, text]) => ({ name, data: Buffer.from(text) })),
+      big('data/missions.json'),
+      big('data/enigmas.json'),
+    ])
+    const archive = await open(zip)
+    try {
+      const error = await rejection(archive.readJson())
+      expect(error).toMatchObject({ code: 'EXPORT_JSON_TOO_LARGE', entity: null, detail: { max: IMPORT_LIMITS.jsonTotalBytes } })
+    } finally {
+      await archive.close()
+    }
+  })
+
+  it('un JSON de 16 MB hecho para dar millones de fallos se rechaza en el primero, sin acumularlos', async () => {
+    const files = fixtureEntries()
+    // Unos 5,6 millones de filas vacías: cada una, un fallo para zod.
+    const rows = `[${'[],'.repeat(Math.floor(IMPORT_LIMITS.jsonBytes / 3) - 2)}[]]`
+    expect(rows.length).toBeLessThanOrEqual(IMPORT_LIMITS.jsonBytes)
+    const zip = buildZip(
+      Object.entries({ ...files, 'data/enigmas.json': rows }).map(([name, text]) => ({ name, data: Buffer.from(text) }))
+    )
+    const started = Date.now()
+    const error = await rejection(readAll(zip))
+    expect(error).toMatchObject({ code: 'EXPORT_LIMIT_EXCEEDED', entity: 'enigmas' })
+    expect(Date.now() - started).toBeLessThan(15_000)
+  })
+
+  it('una copia de MyClassGame con millones de piezas se rechaza sin leerla', () => {
+    const pieces = `{"classId":"x","classes":[${'[],'.repeat(5_000_000)}[]]}`
+    expect(pieces.length).toBeLessThan(MCG_LIMITS.bytes)
+    const started = Date.now()
+    expect(() => readMyClassGame(pieces)).toThrow(
+      expect.objectContaining({ code: 'MCG_NOT_RECOGNIZED', detail: { reason: 'too_large' } })
+    )
+    expect(Date.now() - started).toBeLessThan(2000)
   })
 
   it('un JSON con `__proto__`: un campo que el formato no tiene, sin tocar el prototipo de nada', async () => {

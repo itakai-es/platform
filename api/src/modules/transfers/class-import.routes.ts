@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
 import { open } from 'node:fs/promises'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
@@ -98,12 +99,19 @@ function rejectedReport(error: ImportRejectedError): Prisma.InputJsonValue {
   } as Prisma.InputJsonValue
 }
 
+/** Este proceso de la API, para saber de quién es la marca de «analizando» de una tarea. */
+const INSTANCE_ID = randomUUID()
+
+/** Las tareas que este proceso está analizando ahora mismo. */
+const analyzingHere = new Set<string>()
+
 export async function classImportRoutes(fastify: FastifyInstance, opts: ClassImportRoutesOptions) {
   const chunkSize = opts.chunkSize ?? IMPORT_CHUNK_BYTES
   const totalChunks = (size: bigint | null) => (size === null ? 0 : Math.ceil(Number(size) / chunkSize))
 
-  // Con sesión y como docente: importar crea una clase propia.
-  fastify.addHook('preHandler', async (request, reply) => {
+  // Con sesión y como docente: importar crea una clase propia. En `onRequest`,
+  // antes de leer el cuerpo: un trozo sin sesión no llega a leerse.
+  fastify.addHook('onRequest', async (request, reply) => {
     await fastify.authenticate(request, reply)
     if (reply.sent) return reply
     const { role } = request.user as ClassUser
@@ -124,6 +132,46 @@ export async function classImportRoutes(fastify: FastifyInstance, opts: ClassImp
 
   const notUploading = () =>
     new ConflictError('Esta importación ya no admite cambios en el archivo', 'IMPORT_NOT_UPLOADING')
+
+  /**
+   * `fn` con la fila de la tarea bloqueada hasta que acaba (`FOR UPDATE`): un
+   * trozo, el análisis y cancelar no se cruzan. Hay margen de tiempo para
+   * escribir un trozo entero en el disco.
+   */
+  function lockedUpload<T>(id: string, fn: (tx: Prisma.TransactionClient, row: ClassTransfer) => Promise<T>) {
+    return prisma.$transaction(
+      async tx => {
+        await tx.$executeRaw`SELECT id FROM class_transfers WHERE id = ${id} FOR UPDATE`
+        const row = await tx.classTransfer.findUnique({ where: { id } })
+        if (!row) throw new NotFoundError(NOT_FOUND)
+        return fn(tx, row)
+      },
+      { timeout: 60_000 }
+    )
+  }
+
+  /** ¿Están todos los trozos, y el fichero mide lo que se dijo al abrir la subida? */
+  async function uploadComplete(row: ClassTransfer) {
+    const total = totalChunks(row.uploadSize)
+    const received = new Set(row.uploadChunks)
+    if (received.size !== total || ![...received].every(i => i >= 0 && i < total)) return false
+    try {
+      const handle = await open(transferFilePath(row.id, 'upload'), constants.O_RDONLY | constants.O_NOFOLLOW)
+      try {
+        return (await handle.stat()).size === Number(row.uploadSize)
+      } finally {
+        await handle.close()
+      }
+    } catch {
+      return false
+    }
+  }
+
+  /** ¿Admite aún cambios en el archivo? En subida, sin analizar ni analizándose. */
+  const acceptsChunks = (row: ClassTransfer) => {
+    const options = importOptionsOf(row.options)
+    return row.status === 'uploading' && !options.analysis && !options.analyzing
+  }
 
   /** Una tarea en subida que se cierra: falla con `code` y se borra lo subido. */
   async function closeUpload(id: string, code: string, report?: Prisma.InputJsonValue) {
@@ -204,7 +252,7 @@ export async function classImportRoutes(fastify: FastifyInstance, opts: ClassImp
       { bodyLimit: chunkSize },
       async (request, reply) => {
         const row = await findMine(request)
-        if (row.status !== 'uploading' || importOptionsOf(row.options).analysis) throw notUploading()
+        if (!acceptsChunks(row)) throw notUploading()
 
         const total = totalChunks(row.uploadSize)
         const index = CHUNK_INDEX.test(request.params.index) ? Number(request.params.index) : -1
@@ -215,36 +263,32 @@ export async function classImportRoutes(fastify: FastifyInstance, opts: ClassImp
           throw new ValidationError('El trozo no tiene el tamaño o el número esperado', 'IMPORT_CHUNK_INVALID')
         }
 
-        // En su sitio del fichero de la tarea, que ya existe: si no está, se ha cancelado.
-        let handle
-        try {
-          handle = await open(transferFilePath(row.id, 'upload'), constants.O_WRONLY | constants.O_NOFOLLOW)
-        } catch {
-          throw notUploading()
-        }
-        try {
-          await handle.write(body, 0, body.length, index * chunkSize)
-        } finally {
-          await handle.close()
-        }
-
-        // Se apunta con la fila bloqueada: dos trozos a la vez no se pisan la lista.
-        const recorded = await prisma.$transaction(async tx => {
-          await tx.$executeRaw`SELECT id FROM class_transfers WHERE id = ${row.id} FOR UPDATE`
-          const current = await tx.classTransfer.findUnique({ where: { id: row.id } })
-          if (!current || current.status !== 'uploading' || importOptionsOf(current.options).analysis) return false
+        // Con la fila bloqueada, de principio a fin: el análisis no puede
+        // empezar con un trozo a medio escribir, ni un trozo cambiar el archivo
+        // ya analizado. Dos trozos a la vez tampoco se pisan la lista.
+        await lockedUpload(row.id, async (tx, current) => {
+          if (!acceptsChunks(current)) throw notUploading()
+          // En su sitio del fichero de la tarea, que ya existe: si no está, se ha cancelado.
+          let handle
+          try {
+            handle = await open(transferFilePath(row.id, 'upload'), constants.O_WRONLY | constants.O_NOFOLLOW)
+          } catch {
+            throw notUploading()
+          }
+          try {
+            await handle.write(body, 0, body.length, index * chunkSize)
+          } finally {
+            await handle.close()
+          }
+          // Solo un trozo nuevo cuenta como avance (y aleja el abandono de la
+          // subida); repetir uno que ya tenía no cambia nada.
           if (!current.uploadChunks.includes(index)) {
             await tx.classTransfer.update({
               where: { id: row.id },
               data: { uploadChunks: [...current.uploadChunks, index].sort((a, b) => a - b) },
             })
-          } else {
-            // Ya lo tenía: solo se toca, para que la subida no se dé por abandonada.
-            await tx.classTransfer.update({ where: { id: row.id }, data: { updatedAt: new Date() } })
           }
-          return true
         })
-        if (!recorded) throw notUploading()
         return reply.status(204).send()
       }
     )
@@ -275,28 +319,46 @@ export async function classImportRoutes(fastify: FastifyInstance, opts: ClassImp
   fastify.post<{ Params: { id: string } }>('/imports/:id/analyze', async (request, reply) => {
     const row = await findMine(request)
     if (row.status !== 'uploading') throw notUploading()
-    const options = importOptionsOf(row.options)
     // Ya analizado: lo mismo, sin volver a leerlo (el archivo ya no cambia).
-    if (options.analysis) return options.analysis
+    const known = importOptionsOf(row.options).analysis
+    if (known) return known
 
-    const total = totalChunks(row.uploadSize)
-    const received = new Set(row.uploadChunks)
-    let complete = received.size === total && [...received].every(i => i >= 0 && i < total)
-    if (complete) {
-      try {
-        const handle = await open(transferFilePath(row.id, 'upload'), constants.O_RDONLY | constants.O_NOFOLLOW)
-        try {
-          complete = (await handle.stat()).size === Number(row.uploadSize)
-        } finally {
-          await handle.close()
-        }
-      } catch {
-        complete = false
+    // Se marca como «analizando» antes de leer nada, con la fila bloqueada: no
+    // hay dos análisis a la vez ni un trozo a medias. Si el proceso se muere a
+    // mitad (un archivo que agota la memoria), la marca se queda, y el intento
+    // siguiente falla con su código en vez de repetirlo sin fin.
+    const claim = await lockedUpload(row.id, async (tx, current) => {
+      const options = importOptionsOf(current.options)
+      if (current.status !== 'uploading') return { kind: 'closed' as const }
+      if (options.analysis) return { kind: 'done' as const, analysis: options.analysis }
+      if (options.analyzing) {
+        const live = options.analyzing.by === INSTANCE_ID && analyzingHere.has(current.id)
+        return { kind: live ? ('busy' as const) : ('interrupted' as const) }
       }
+      if (!(await uploadComplete(current))) return { kind: 'incomplete' as const }
+      const analyzing = { at: new Date().toISOString(), by: INSTANCE_ID }
+      await tx.classTransfer.update({
+        where: { id: current.id },
+        data: { options: { ...options, analyzing } as unknown as Prisma.InputJsonValue },
+      })
+      return { kind: 'claimed' as const, options }
+    })
+    switch (claim.kind) {
+      case 'closed':
+        throw notUploading()
+      case 'done':
+        return claim.analysis
+      case 'busy':
+        throw new ConflictError('El archivo ya se está leyendo', 'IMPORT_ANALYSIS_IN_PROGRESS')
+      case 'interrupted':
+        await closeUpload(row.id, 'IMPORT_ANALYSIS_INTERRUPTED')
+        throw new ConflictError('La lectura del archivo se cortó a mitad', 'IMPORT_ANALYSIS_INTERRUPTED')
+      case 'incomplete':
+        throw new ConflictError('Aún faltan trozos del archivo', 'IMPORT_UPLOAD_INCOMPLETE')
     }
-    if (!complete) throw new ConflictError('Aún faltan trozos del archivo', 'IMPORT_UPLOAD_INCOMPLETE')
 
     let analysis
+    analyzingHere.add(row.id)
     try {
       analysis = await analyzeImport(row.id)
     } catch (error) {
@@ -316,11 +378,18 @@ export async function classImportRoutes(fastify: FastifyInstance, opts: ClassImp
         await closeUpload(row.id, error.code)
         throw new ConflictError('El archivo subido ya no está', error.code)
       }
+      // Un fallo nuestro: tampoco se queda el archivo (puede llevar datos del
+      // alumnado, como una copia de MyClassGame).
+      await closeUpload(row.id, 'IMPORT_ANALYSIS_FAILED')
       throw error
+    } finally {
+      analyzingHere.delete(row.id)
     }
 
-    // Sin nada que la base no admita: un archivo puede traer medios emojis sueltos.
-    const saved = cleanJson({ ...options, analysis } satisfies ImportTaskOptions) ?? {}
+    // Sin nada que la base no admita, y sin la marca de «analizando».
+    const { analyzing: _done, ...options } = claim.options
+    const saved =
+      cleanJson({ ...options, analysis, analyzedAt: new Date().toISOString() } satisfies ImportTaskOptions) ?? {}
     const { count } = await prisma.classTransfer.updateMany({
       where: { id: row.id, status: 'uploading' },
       data: { options: saved },

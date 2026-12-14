@@ -2,6 +2,7 @@ import type { z } from 'zod'
 import type { Prisma } from '../../../generated/prisma/client.js'
 import { resolveClassSettings } from '../../../utils/class-settings.js'
 import { clipChars, fitsChars } from '../../../utils/design-rules.js'
+import { jsonShapeOverflow } from '../../../utils/json-shape.js'
 import { storableJson, storableText } from '../../../utils/storable-text.js'
 import { resolveLevelConfig } from '../../../utils/level-config.js'
 import { HINT_LIMITS, normalizeHintCost } from '../../../utils/mission-hints.js'
@@ -54,8 +55,10 @@ import {
   parseFormatVersion,
   upgradeExport,
   versionPlan,
+  type FormatVersion,
   type RawExport,
   type Upgrader,
+  type VersionPlan,
 } from './version.js'
 
 /**
@@ -129,6 +132,10 @@ export interface ParseOptions {
    * enlace (ver `uploadMissionDocument`). Obligatorio: lo da `platformUrlCheck`.
    */
   isPlatformUrl: (url: string) => boolean
+  /** El manifiesto ya leído del JSON (`planExportRead`): así no se lee dos veces. */
+  manifest?: unknown
+  /** Ficheros de datos del archivo que no se han leído (`planExportRead`). */
+  skipped?: readonly string[]
 }
 
 /**
@@ -241,6 +248,12 @@ function readJson(content: unknown, entity: string, entry: string): unknown {
   } else {
     reject(REJECT_CODES.JSON_INVALID, entity, null, { entry })
   }
+  // Antes de leerlo, sus piezas (ver `jsonShapeOverflow`).
+  const over = jsonShapeOverflow(text, { containers: FORMAT_LIMITS.jsonContainers, values: FORMAT_LIMITS.jsonValues })
+  if (over) {
+    const max = over === 'containers' ? FORMAT_LIMITS.jsonContainers : FORMAT_LIMITS.jsonValues
+    reject(REJECT_CODES.LIMIT_EXCEEDED, entity, null, { entry, max })
+  }
   try {
     return JSON.parse(text)
   } catch {
@@ -312,35 +325,16 @@ function byMission<T extends { missionId: string; orderIndex?: number }>(rows: T
   return grouped
 }
 
-/**
- * El archivo `files` (sus JSON, por su nombre en el ZIP) como instantánea, con
- * el informe de lo que hay que revisar y la lista de ficheros que guardar; o
- * `ImportRejectedError` con el motivo, sin nada a medias.
- */
-export function parseExport(
-  files: Readonly<Record<string, string | Uint8Array>>,
-  options: ParseOptions
-): ParsedExport {
-  // Sin ella, un enlace podría abrir un fichero de la plataforma: no se lee nada.
-  if (typeof options?.isPlatformUrl !== 'function') {
-    throw new Error('parseExport necesita `isPlatformUrl` (ver `platformUrlCheck`)')
-  }
-  const now = options.now ?? new Date()
-  const report = new ReviewReport()
+/** Lo que dice el manifiesto de sí mismo, antes de validarlo: qué versión y cómo se lee. */
+interface ManifestHead {
+  manifest: Record<string, unknown>
+  version: FormatVersion
+  sourceVersion: string
+  plan: Exclude<VersionPlan, 'too-new'>
+}
 
-  // ---- 1. Los nombres, el manifiesto y la versión ----
-
-  const names = Object.keys(files)
-  for (const name of names) {
-    if (name !== MANIFEST_ENTRY && !DATA_ENTRY_PATTERN.test(name)) {
-      // El nombre lo pone el ZIP: en una línea y con tope.
-      reject(REJECT_CODES.ENTRY_UNEXPECTED, null, null, { entry: reportedText(name) })
-    }
-  }
-  if (!hasOwn(files, MANIFEST_ENTRY)) {
-    reject(REJECT_CODES.ENTRY_MISSING, 'manifest', null, { entry: MANIFEST_ENTRY })
-  }
-  const rawManifest = readJson(files[MANIFEST_ENTRY], 'manifest', MANIFEST_ENTRY)
+/** El manifiesto (ya leído del JSON), si es nuestro y de una versión que se puede leer. */
+function manifestPlan(rawManifest: unknown): ManifestHead {
   if (!isPlainObject(rawManifest) || rawManifest.format !== FORMAT_NAME) {
     reject(REJECT_CODES.NOT_AN_EXPORT, 'manifest')
   }
@@ -359,15 +353,140 @@ export function parseExport(
       supported: FORMAT_VERSION_STRING,
     })
   }
+  return { manifest: rawManifest, version, sourceVersion, plan }
+}
+
+/** Qué ficheros de datos de un archivo hay que leer, y el manifiesto ya leído. */
+export interface ExportReadPlan {
+  /** El manifiesto, leído del JSON (sin validar): para `ParseOptions.manifest`. */
+  manifest: unknown
+  /** Los ficheros de datos que hay que leer y dar a `parseExport`. */
+  read: string[]
+  /** Los que no hace falta leer (de una versión más nueva): para `ParseOptions.skipped`. */
+  skipped: string[]
+}
+
+/**
+ * Antes de leer los ficheros de datos de un archivo: su manifiesto (con su
+ * tope) y cuáles hay que leer. Los de esta versión, sí; uno que esta versión no
+ * conoce, no: en la misma versión rechaza el archivo y en una menor más nueva
+ * solo se avisa de su nombre, así que leerlo no sirve de nada (y un ZIP de unos
+ * KB podía traer decenas de JSON de 16 MB). De una mayor más vieja, todos: el
+ * actualizador puede necesitarlos. Lo que no tiene arreglo (no es un archivo
+ * nuestro, una versión más nueva) se rechaza ya, sin leer nada más.
+ */
+export function planExportRead(manifestContent: string | Uint8Array, names: readonly string[]): ExportReadPlan {
+  const manifest = readJson(manifestContent, 'manifest', MANIFEST_ENTRY)
+  const { plan } = manifestPlan(manifest)
+  const dataNames = names.filter(name => DATA_ENTRY_PATTERN.test(name))
+  if (plan === 'upgrade') return { manifest, read: dataNames, skipped: [] }
+  const known = (name: string) => (DATA_ENTITIES as readonly string[]).includes(DATA_ENTRY_PATTERN.exec(name)![1]!)
+  return { manifest, read: dataNames.filter(known), skipped: dataNames.filter(name => !known(name)) }
+}
+
+/** Fallos que se apuntan al validar un JSON, como mucho; con más, se para (salvo campos de más). */
+const ISSUE_LIMIT = 100
+/** Campos de más que se apuntan como mucho (una menor más nueva: uno por fila, con margen). */
+const UNKNOWN_KEYS_ISSUE_LIMIT = 50_000
+
+class IssueLimitReached extends Error {
+  constructor(readonly issue: z.ZodIssue) {
+    super('Demasiados fallos al validar')
+  }
+}
+
+/**
+ * `schema.safeParse(value)` sin acumular fallos sin fin: zod sigue validando
+ * después del primero (y de un `max`), y un JSON de 16 MB hecho para eso daba
+ * millones, con gigas de memoria. Se para al pasar de `ISSUE_LIMIT` fallos (o
+ * de `UNKNOWN_KEYS_ISSUE_LIMIT` campos de más) y devuelve el primero. Un
+ * archivo bueno no se acerca: solo da algún fallo de prueba en las uniones.
+ */
+function boundedSafeParse<S extends z.ZodTypeAny>(
+  schema: S,
+  value: unknown
+): { success: true; data: z.infer<S> } | { success: false; issues: z.ZodIssue[] } {
+  let issues = 0
+  let unknownKeys = 0
+  let first: z.ZodIssue | null = null
+  const errorMap: z.ZodErrorMap = (issue, ctx) => {
+    const full = { ...issue, message: ctx.defaultError } as z.ZodIssue
+    if (issue.code === 'unrecognized_keys') {
+      if (++unknownKeys > UNKNOWN_KEYS_ISSUE_LIMIT) throw new IssueLimitReached(first ?? full)
+    } else {
+      first ??= full
+      if (++issues > ISSUE_LIMIT) throw new IssueLimitReached(first)
+    }
+    return { message: ctx.defaultError }
+  }
+  try {
+    const result = schema.safeParse(value, { errorMap })
+    return result.success ? { success: true, data: result.data } : { success: false, issues: result.error.issues }
+  } catch (error) {
+    if (error instanceof IssueLimitReached) return { success: false, issues: [error.issue] }
+    throw error
+  }
+}
+
+/**
+ * El archivo `files` (sus JSON, por su nombre en el ZIP) como instantánea, con
+ * el informe de lo que hay que revisar y la lista de ficheros que guardar; o
+ * `ImportRejectedError` con el motivo, sin nada a medias.
+ */
+export function parseExport(
+  files: Readonly<Record<string, string | Uint8Array>>,
+  options: ParseOptions
+): ParsedExport {
+  // Sin ella, un enlace podría abrir un fichero de la plataforma: no se lee nada.
+  if (typeof options?.isPlatformUrl !== 'function') {
+    throw new Error('parseExport necesita `isPlatformUrl` (ver `platformUrlCheck`)')
+  }
+  const now = options.now ?? new Date()
+  const report = new ReviewReport()
+
+  // ---- 1. Los nombres, el manifiesto y la versión ----
+
+  // Con los ficheros de datos que no se han leído (ver `planExportRead`).
+  const names = [...Object.keys(files), ...(options.skipped ?? [])]
+  for (const name of names) {
+    if (name !== MANIFEST_ENTRY && !DATA_ENTRY_PATTERN.test(name)) {
+      // El nombre lo pone el ZIP: en una línea y con tope.
+      reject(REJECT_CODES.ENTRY_UNEXPECTED, null, null, { entry: reportedText(name) })
+    }
+  }
+  if (!hasOwn(files, MANIFEST_ENTRY)) {
+    reject(REJECT_CODES.ENTRY_MISSING, 'manifest', null, { entry: MANIFEST_ENTRY })
+  }
+  // Entre todos, con su tope (antes de leer ninguno).
+  let jsonBytes = 0
+  for (const content of Object.values(files)) {
+    jsonBytes += typeof content === 'string' ? Buffer.byteLength(content, 'utf8') : content.byteLength
+  }
+  if (jsonBytes > FORMAT_LIMITS.jsonTotalBytes) {
+    reject(REJECT_CODES.JSON_TOO_LARGE, null, null, { max: FORMAT_LIMITS.jsonTotalBytes })
+  }
+  const head = manifestPlan(
+    options.manifest !== undefined ? options.manifest : readJson(files[MANIFEST_ENTRY], 'manifest', MANIFEST_ENTRY)
+  )
+  const { version, sourceVersion, plan } = head
+  const newerMinor = plan === 'newer-minor'
 
   // Los ficheros de datos, por su entidad. Sus nombres ya son de la forma
-  // `data/<a-z…>.json`: ninguno puede ser `__proto__`.
-  let raw: RawExport = { manifest: rawManifest, data: {} }
-  for (const name of names) {
-    const entity = DATA_ENTRY_PATTERN.exec(name)?.[1]
-    if (entity) raw.data[entity] = readJson(files[name], entity, name)
-  }
+  // `data/<a-z…>.json`: ninguno puede ser `__proto__`. Solo se leen los de esta
+  // versión (los demás, ni se leen: ver `planExportRead`), y de uno en uno: cada
+  // uno se valida nada más leerlo y lo leído se suelta antes del siguiente. Una
+  // versión mayor más vieja, en cambio, se lee entera para actualizarla.
+  const isKnown = (entity: string) => (DATA_ENTITIES as readonly string[]).includes(entity)
+  const dataNames = names.filter(name => DATA_ENTRY_PATTERN.test(name))
+  let raw: RawExport | null = null
+  const unknown: string[] = []
   if (plan === 'upgrade') {
+    raw = { manifest: head.manifest, data: {} }
+    for (const name of dataNames) {
+      const entity = DATA_ENTRY_PATTERN.exec(name)![1]!
+      if (!hasOwn(files, name)) reject(REJECT_CODES.VERSION_UNSUPPORTED, 'manifest', null, { version: sourceVersion })
+      raw.data[entity] = readJson(files[name], entity, name)
+    }
     const upgraded = upgradeExport(raw, version, options.upgraders)
     const reached = upgraded && parseFormatVersion(upgraded.manifest.formatVersion)
     if (!upgraded || !reached || versionPlan(reached) !== 'strict') {
@@ -375,18 +494,21 @@ export function parseExport(
     }
     raw = upgraded
     report.add(REVIEW_CODES.FORMAT_UPGRADED, 'manifest', null, { from: sourceVersion })
+    unknown.push(...Object.keys(raw.data).filter(entity => !isKnown(entity)))
+  } else {
+    for (const name of dataNames) {
+      const entity = DATA_ENTRY_PATTERN.exec(name)![1]!
+      if (!isKnown(entity)) unknown.push(entity)
+    }
   }
-  const newerMinor = plan === 'newer-minor'
-  for (const entity of Object.keys(raw.data)) {
-    if ((DATA_ENTITIES as readonly string[]).includes(entity)) continue
+  for (const entity of unknown) {
     // Un fichero de datos de una versión más nueva se ignora; en esta, sobra.
     if (!newerMinor) reject(REJECT_CODES.ENTRY_UNEXPECTED, null, null, { entry: dataEntry(entity) })
     report.add(REVIEW_CODES.NEWER_VERSION_FIELD, null, null, { entry: dataEntry(entity) })
   }
   for (const entity of DATA_ENTITIES) {
-    if (!hasOwn(raw.data, entity)) {
-      reject(REJECT_CODES.ENTRY_MISSING, entity, null, { entry: dataEntry(entity) })
-    }
+    const present = raw ? hasOwn(raw.data, entity) : hasOwn(files, dataEntry(entity))
+    if (!present) reject(REJECT_CODES.ENTRY_MISSING, entity, null, { entry: dataEntry(entity) })
   }
 
   // ---- 2. La estructura ----
@@ -394,6 +516,8 @@ export function parseExport(
   /**
    * `value` validado con el esquema estricto. En una menor más nueva, si solo
    * sobran campos, se vuelve a validar quitándolos y se apuntan en el informe.
+   * Con un tope de fallos (`boundedSafeParse`): un JSON hecho para dar
+   * millones no los acumula.
    */
   const validate = <S extends z.ZodTypeAny>(
     entity: string,
@@ -401,9 +525,9 @@ export function parseExport(
     lenient: z.ZodTypeAny,
     value: unknown
   ): z.infer<S> => {
-    const result = strict.safeParse(value)
+    const result = boundedSafeParse(strict, value)
     if (result.success) return result.data
-    const issues = result.error.issues
+    const issues = result.issues
     const other = issues.find(issue => issue.code !== 'unrecognized_keys')
     if (!newerMinor || other) rejectIssue(entity, value, other ?? issues[0]!)
     for (const issue of issues) {
@@ -416,8 +540,8 @@ export function parseExport(
         })
       }
     }
-    const stripped = lenient.safeParse(value)
-    if (!stripped.success) rejectIssue(entity, value, stripped.error.issues[0]!)
+    const stripped = boundedSafeParse(lenient, value)
+    if (!stripped.success) rejectIssue(entity, value, stripped.issues[0]!)
     return stripped.data as z.infer<S>
   }
 
@@ -437,10 +561,15 @@ export function parseExport(
 
   const manifest = clean(
     'manifest',
-    validate('manifest', STRICT_SCHEMAS.manifest, LENIENT_SCHEMAS.manifest, raw.manifest)
+    validate('manifest', STRICT_SCHEMAS.manifest, LENIENT_SCHEMAS.manifest, raw ? raw.manifest : head.manifest)
   )
-  const dataOf = <E extends DataEntity>(entity: E) =>
-    clean(entity, validate(entity, STRICT_SCHEMAS.data[entity], LENIENT_SCHEMAS.data[entity], raw.data[entity]))
+  const dataOf = <E extends DataEntity>(entity: E) => {
+    const name = dataEntry(entity)
+    const value = raw ? raw.data[entity] : readJson(files[name], entity, name)
+    // Lo leído de la versión vieja, fuera en cuanto se valida.
+    if (raw) delete raw.data[entity]
+    return clean(entity, validate(entity, STRICT_SCHEMAS.data[entity], LENIENT_SCHEMAS.data[entity], value))
+  }
   const data: ExportData = {
     class: dataOf('class'),
     missions: dataOf('missions'),

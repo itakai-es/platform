@@ -23,6 +23,8 @@ export interface RawZipEntry {
   flags?: number
   /** Permisos Unix (`0o120777`, un enlace simbólico): el ZIP lo hizo un Unix. */
   mode?: number
+  /** `data` va tal cual, sin comprimir aunque el método diga *deflate* (un contenido roto). */
+  raw?: boolean
 }
 
 export function buildZip(entries: RawZipEntry[]): Buffer {
@@ -32,7 +34,7 @@ export function buildZip(entries: RawZipEntry[]): Buffer {
   for (const entry of entries) {
     const name = Buffer.isBuffer(entry.name) ? entry.name : Buffer.from(entry.name, 'utf8')
     const method = entry.method ?? 8
-    const body = method === 8 ? deflateRawSync(entry.data) : entry.data
+    const body = method === 8 && !entry.raw ? deflateRawSync(entry.data) : entry.data
     const crc = crc32(entry.data)
     const size = entry.declaredSize ?? entry.data.length
     const flags = entry.flags ?? 0

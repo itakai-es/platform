@@ -40,10 +40,18 @@ vi.mock('../../src/modules/storage/storage.service.js', async importOriginal => 
   return { ...original, saveUpload: vi.fn(original.saveUpload) }
 })
 
+// El análisis, el de verdad, pero espiado: para dejarlo a medias o hacerlo fallar.
+vi.mock('../../src/modules/portability/class-import.js', async importOriginal => {
+  const original = await importOriginal<typeof import('../../src/modules/portability/class-import.js')>()
+  return { ...original, analyzeImport: vi.fn(original.analyzeImport) }
+})
+
 import { buildApp, createClassFixture, prisma, type Actor, type ClassFixture } from '../helpers/class-fixture.js'
 import { archiveOf, sha256 } from '../helpers/zip-builder.js'
 import { classImportRoutes } from '../../src/modules/transfers/class-import.routes.js'
-import { registerClassImportHandler } from '../../src/modules/portability/class-import.js'
+import { analyzeImport, registerClassImportHandler } from '../../src/modules/portability/class-import.js'
+import { runTransferCleanup } from '../../src/modules/transfers/transfers.jobs.js'
+import { Readable } from 'node:stream'
 import { exportClassTask } from '../../src/modules/portability/class-export.js'
 import {
   createClassFromSnapshot,
@@ -263,6 +271,151 @@ describeWithDatabase('importar una clase desde un archivo, por sus rutas', () =>
       const sixth = await send('POST', '/teacher/imports', 'owner', { fileName: 'a.zip', size: 10 })
       expect(sixth.statusCode).toBe(429)
       expect(sixth.json()).toMatchObject({ code: 'TRANSFER_DAILY_LIMIT' })
+    })
+  })
+
+  describe('la revisión de seguridad', () => {
+    /** Una puerta que el análisis espera y la prueba abre. */
+    function gate() {
+      let open!: () => void
+      const wait = new Promise<void>(resolve => {
+        open = resolve
+      })
+      return { wait, open }
+    }
+
+    it('un trozo sin sesión da 401 sin leer el cuerpo', async () => {
+      const id = await upload(smallZip())
+      let reads = 0
+      // Un cuerpo que nunca acaba: si se leyera, la petición no terminaría.
+      const body = new Readable({
+        read() {
+          reads++
+        },
+      })
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/teacher/imports/${id}/chunks/0`,
+        headers: { 'content-type': 'application/octet-stream' },
+        payload: body,
+      })
+      expect(res.statusCode).toBe(401)
+      expect(reads).toBeLessThanOrEqual(1)
+      body.destroy()
+      const student = await app.inject({
+        method: 'PUT',
+        url: `/teacher/imports/${id}/chunks/0`,
+        headers: { ...auth('student'), 'content-type': 'application/octet-stream' },
+        payload: new Readable({ read() {} }),
+      })
+      expect(student.statusCode).toBe(403)
+    })
+
+    it('mientras se analiza, ni otro análisis ni un trozo: el archivo no cambia a medias', async () => {
+      const content = smallZip()
+      const id = await upload(content)
+      const door = gate()
+      vi.mocked(analyzeImport).mockImplementationOnce(async (...args) => {
+        await door.wait
+        return (await vi.importActual<typeof import('../../src/modules/portability/class-import.js')>(
+          '../../src/modules/portability/class-import.js'
+        )).analyzeImport(...args)
+      })
+      const first = send('POST', `/teacher/imports/${id}/analyze`)
+      // Hasta que la primera tiene la marca puesta.
+      for (let i = 0; i < 50 && vi.mocked(analyzeImport).mock.calls.length === 0; i++) await new Promise(r => setTimeout(r, 20))
+      const second = await send('POST', `/teacher/imports/${id}/analyze`)
+      expect(second.statusCode).toBe(409)
+      expect(second.json()).toMatchObject({ code: 'IMPORT_ANALYSIS_IN_PROGRESS' })
+      const chunk = await putChunk(id, 0, content.subarray(0, CHUNK))
+      expect(chunk.statusCode).toBe(409)
+      expect(chunk.json()).toMatchObject({ code: 'IMPORT_NOT_UPLOADING' })
+      door.open()
+      expect((await first).statusCode).toBe(200)
+      const row = await prisma.classTransfer.findUniqueOrThrow({ where: { id } })
+      expect(row.options).not.toHaveProperty('analyzing')
+      expect(row.options).toHaveProperty('analyzedAt')
+    })
+
+    it('si el proceso se murió a mitad del análisis, el intento siguiente falla con su código y no lo repite', async () => {
+      const id = await upload(smallZip())
+      const row = await prisma.classTransfer.findUniqueOrThrow({ where: { id } })
+      await prisma.classTransfer.update({
+        where: { id },
+        data: {
+          options: { ...(row.options as object), analyzing: { at: new Date().toISOString(), by: 'un-proceso-que-ya-no-esta' } },
+        },
+      })
+      vi.mocked(analyzeImport).mockClear()
+      const res = await send('POST', `/teacher/imports/${id}/analyze`)
+      expect(res.statusCode).toBe(409)
+      expect(res.json()).toMatchObject({ code: 'IMPORT_ANALYSIS_INTERRUPTED' })
+      expect(analyzeImport).not.toHaveBeenCalled()
+      expect((await send('GET', `/teacher/imports/${id}`)).json()).toMatchObject({
+        status: 'failed',
+        error: { code: 'IMPORT_ANALYSIS_INTERRUPTED' },
+      })
+      expect(await exists(transferFilePath(id, 'upload'))).toBe(false)
+    })
+
+    it('un fallo inesperado al analizar también cierra la tarea y borra lo subido', async () => {
+      const id = await upload(smallZip())
+      vi.mocked(analyzeImport).mockRejectedValueOnce(new Error('se ha roto algo nuestro'))
+      const res = await send('POST', `/teacher/imports/${id}/analyze`)
+      expect(res.statusCode).toBe(500)
+      expect((await send('GET', `/teacher/imports/${id}`)).json()).toMatchObject({
+        status: 'failed',
+        error: { code: 'IMPORT_ANALYSIS_FAILED' },
+      })
+      expect(await exists(transferFilePath(id, 'upload'))).toBe(false)
+    })
+
+    it('repetir un trozo ya recibido no cuenta como avance; uno nuevo, sí', async () => {
+      const content = Buffer.from(Array.from({ length: CHUNK * 2 }, (_, i) => i % 256))
+      const { id } = (await send('POST', '/teacher/imports', 'owner', { fileName: 'a.zip', size: content.length })).json()
+      expect((await putChunk(id, 0, content.subarray(0, CHUNK))).statusCode).toBe(204)
+      const old = new Date(Date.now() - 3 * 60 * 60 * 1000)
+      await prisma.$executeRaw`UPDATE class_transfers SET updated_at = ${old}::timestamp WHERE id = ${id}`
+      const before = (await prisma.classTransfer.findUniqueOrThrow({ where: { id } })).updatedAt
+      expect((await putChunk(id, 0, content.subarray(0, CHUNK))).statusCode).toBe(204)
+      expect((await prisma.classTransfer.findUniqueOrThrow({ where: { id } })).updatedAt).toEqual(before)
+      expect((await putChunk(id, 1, content.subarray(CHUNK))).statusCode).toBe(204)
+      expect((await prisma.classTransfer.findUniqueOrThrow({ where: { id } })).updatedAt.getTime()).toBeGreaterThan(
+        before.getTime()
+      )
+    })
+
+    it('la limpieza acaba con las subidas de más de un día y con lo analizado y sin empezar de más de dos horas', async () => {
+      const now = new Date()
+      const at = (hours: number) => new Date(now.getTime() - hours * 60 * 60 * 1000)
+      const make = async (createdHours: number, updatedHours: number, analyzed: boolean) => {
+        const row = await prisma.classTransfer.create({
+          data: {
+            kind: 'import',
+            requestedById: f.users.owner.id,
+            status: 'uploading',
+            uploadSize: BigInt(10),
+            createdAt: at(createdHours),
+            options: analyzed ? { fileName: 'a.zip', analysis: { source: 'myclassgame' } } : { fileName: 'a.zip' },
+          },
+        })
+        await prisma.$executeRaw`UPDATE class_transfers SET updated_at = ${at(updatedHours)}::timestamp WHERE id = ${row.id}`
+        return row.id
+      }
+      const oldButActive = await make(25, 0, false)
+      const analyzedLongAgo = await make(3, 3, true)
+      const analyzedRecently = await make(1, 1, true)
+      const fresh = await make(1, 0, false)
+
+      await runTransferCleanup({ now })
+      const status = async (id: string) => {
+        const row = await prisma.classTransfer.findUniqueOrThrow({ where: { id } })
+        return [row.status, row.error]
+      }
+      expect(await status(oldButActive)).toEqual(['failed', 'UPLOAD_ABANDONED'])
+      expect(await status(analyzedLongAgo)).toEqual(['failed', 'IMPORT_EXPIRED'])
+      expect(await status(analyzedRecently)).toEqual(['uploading', null])
+      expect(await status(fresh)).toEqual(['uploading', null])
     })
   })
 

@@ -24,8 +24,8 @@ import {
  *    (el ejecutor ya arranca al encolar; esto es por si el proceso se reinició
  *    o se encoló en otro) y da por muertas las que lleven demasiado en marcha;
  *  - `class-transfers-cleanup`, cada hora: borra los ZIP caducados (así ninguno
- *    pasa más de una hora de sus 48 en el disco), las subidas abandonadas y los
- *    ficheros que ninguna tarea explica.
+ *    pasa más de una hora de sus 48 en el disco), las subidas abandonadas o
+ *    analizadas y sin empezar, y los ficheros que ninguna tarea explica.
  * Las dos son idempotentes, como pide el planificador.
  */
 
@@ -75,20 +75,49 @@ async function expireOldExports(now: Date) {
   return ids.length
 }
 
-/** Subidas por trozos sin trozos nuevos desde hace un día: fallan y se borra lo subido. */
+/**
+ * Lo más que vive una subida por trozos desde que se abre, vaya como vaya: ni
+ * repitiendo trozos (que no cuentan como avance) se queda para siempre.
+ */
+export const UPLOAD_MAX_AGE_MS = 24 * HOUR
+
+/**
+ * Lo que vive un archivo ya analizado que no se empieza a importar: el ZIP o
+ * la copia de MyClassGame (que lleva datos del alumnado) no se queda en el
+ * disco más de lo que se tarda en mirar la vista previa.
+ */
+export const ANALYZED_UPLOAD_MAX_AGE_MS = 2 * HOUR
+
+/**
+ * Subidas que se acaban: sin trozos nuevos desde hace un día, abiertas hace
+ * más de un día o analizadas y sin empezar desde hace dos horas. Fallan
+ * (`UPLOAD_ABANDONED` o, las analizadas, `IMPORT_EXPIRED`) y se borra lo subido.
+ * Desde que se analiza no admite trozos, así que su `updatedAt` es el del análisis.
+ */
 async function abandonStaleUploads(now: Date) {
-  const cutoff = new Date(now.getTime() - UPLOAD_ABANDONED_AFTER_MS)
-  const rows = await prisma.classTransfer.findMany({
-    where: { status: 'uploading', updatedAt: { lt: cutoff } },
-    select: { id: true },
-    take: CLEANUP_BATCH,
-  })
+  const idle = new Date(now.getTime() - UPLOAD_ABANDONED_AFTER_MS)
+  const born = new Date(now.getTime() - UPLOAD_MAX_AGE_MS)
+  const analyzed = new Date(now.getTime() - ANALYZED_UPLOAD_MAX_AGE_MS)
+  const rows = await prisma.$queryRaw<{ id: string; analyzed: boolean }[]>`
+    SELECT id, (options -> 'analysis') IS NOT NULL AS analyzed
+      FROM class_transfers
+     WHERE status = 'uploading'
+       AND (updated_at < ${idle}::timestamp
+            OR created_at < ${born}::timestamp
+            OR ((options -> 'analysis') IS NOT NULL AND updated_at < ${analyzed}::timestamp))
+     LIMIT ${CLEANUP_BATCH}`
   if (rows.length === 0) return 0
+  for (const [error, group] of [
+    ['IMPORT_EXPIRED', rows.filter(row => row.analyzed)],
+    ['UPLOAD_ABANDONED', rows.filter(row => !row.analyzed)],
+  ] as const) {
+    if (group.length === 0) continue
+    await prisma.classTransfer.updateMany({
+      where: { id: { in: group.map(row => row.id) }, status: 'uploading' },
+      data: { status: 'failed', error, finishedAt: now },
+    })
+  }
   const ids = rows.map(row => row.id)
-  await prisma.classTransfer.updateMany({
-    where: { id: { in: ids }, status: 'uploading' },
-    data: { status: 'failed', error: 'UPLOAD_ABANDONED', finishedAt: now },
-  })
   await discardTransferLeftovers({ ids, keys: [] })
   return ids.length
 }

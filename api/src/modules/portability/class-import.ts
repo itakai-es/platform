@@ -150,6 +150,13 @@ export interface ImportTaskOptions {
   mode?: ImportMode
   /** Cuándo cerró quien importó el informe de la clase. */
   dismissedAt?: string
+  /**
+   * Se está analizando: desde cuándo y en qué proceso de la API. Si se queda
+   * (el proceso se murió a mitad), el intento siguiente falla.
+   */
+  analyzing?: { at: string; by: string }
+  /** Cuándo se analizó: lo analizado y no empezado caduca pronto (puede llevar datos del alumnado). */
+  analyzedAt?: string
 }
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
@@ -348,10 +355,13 @@ async function uploadSource(taskId: string): Promise<{ path: string; source: Imp
 async function readItakai(path: string, now: Date) {
   const archive = await openImportArchive(path)
   try {
-    const parsed = parseExport(await archive.readJson(), {
+    const json = await archive.readJson()
+    const parsed = parseExport(json.files, {
       now,
       isPlatformUrl: await platformUrlCheck(),
       upgraders: UPGRADERS,
+      manifest: json.manifest,
+      skipped: json.skipped,
     })
     return { archive, parsed }
   } catch (error) {

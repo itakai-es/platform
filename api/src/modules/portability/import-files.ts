@@ -4,8 +4,9 @@ import { promisify } from 'node:util'
 import yauzl, { type Entry, type ZipFile } from 'yauzl'
 import { SNIFF_BYTES, sniff, type SniffedType } from '../../utils/file-signature.js'
 import { checkBadgeSvg } from '../../utils/svg-filter.js'
-import type { FileUse, ImportFile } from './format/parse.js'
+import { planExportRead, type FileUse, type ImportFile } from './format/parse.js'
 import {
+  DATA_ENTITIES,
   DATA_ENTRY_PATTERN,
   FORMAT_LIMITS,
   MANIFEST_ENTRY,
@@ -55,6 +56,8 @@ export const IMPORT_LIMITS = {
   entries: 5000,
   /** Bytes de cada JSON (`manifest.json` y `data/*.json`). */
   jsonBytes: FORMAT_LIMITS.jsonBytes,
+  /** Bytes de todos los JSON que se leen, juntos. */
+  jsonTotalBytes: FORMAT_LIMITS.jsonTotalBytes,
   /** Bytes de cada fichero de `files/`: el tope de una subida. */
   fileBytes: FORMAT_LIMITS.fileBytes,
   /** Bytes del ZIP, y de todo lo que lleva descomprimido. */
@@ -100,14 +103,38 @@ class EntryUnreadable extends Error {}
 /** Una entrada que pasa de su tope al descomprimirla. */
 class EntryTooLarge extends Error {}
 
+/** Los JSON leídos del ZIP, listos para `parseExport`. */
+export interface ArchiveJson {
+  files: Record<string, Buffer>
+  /** El manifiesto ya leído (`ParseOptions.manifest`), si lo hay. */
+  manifest?: unknown
+  /** Los ficheros de datos que no se han leído (`ParseOptions.skipped`). */
+  skipped: string[]
+}
+
+/** ¿Es un fichero de datos de esta versión del formato (o el manifiesto)? */
+function isKnownJson(name: string): boolean {
+  if (name === MANIFEST_ENTRY) return true
+  const entity = DATA_ENTRY_PATTERN.exec(name)?.[1]
+  return entity !== undefined && (DATA_ENTITIES as readonly string[]).includes(entity)
+}
+
+/** La entidad de un JSON del archivo, para los avisos (`manifest`, `missions`…). */
+const entityOf = (name: string) => (name === MANIFEST_ENTRY ? 'manifest' : DATA_ENTRY_PATTERN.exec(name)![1]!)
+
 /** El ZIP subido, abierto y con sus entradas ya revisadas por su nombre. */
 export interface ImportArchive {
   /** `manifest.json` y `data/*.json`, por su nombre. */
   readonly jsonEntries: ReadonlyMap<string, Entry>
   /** `files/<sha256>.<ext>`, por su nombre. */
   readonly fileEntries: ReadonlyMap<string, Entry>
-  /** Los JSON del archivo, leídos con su tope, para `parseExport`. */
-  readJson(): Promise<Record<string, Buffer>>
+  /**
+   * Los JSON del archivo que hacen falta, leídos con sus topes, para
+   * `parseExport` (con `manifest` y `skipped` en sus opciones): primero el
+   * manifiesto, que dice cuáles hay que leer (`planExportRead`); los de una
+   * versión más nueva, ni se descomprimen.
+   */
+  readJson(): Promise<ArchiveJson>
   /** Un fichero del archivo, entero y comprobado (ver `readImportFile`). */
   readFile(file: ImportFile, signal?: AbortSignal): Promise<ReadFileResult>
   close(): Promise<void>
@@ -166,9 +193,9 @@ export async function openImportArchive(path: string): Promise<ImportArchive> {
         }
         total += entry.uncompressedSize
         if (total > IMPORT_LIMITS.totalBytes) rejectZip(ZIP_INVALID_REASONS.TOO_LARGE, { max: IMPORT_LIMITS.totalBytes })
-        if (isJson && entry.uncompressedSize > IMPORT_LIMITS.jsonBytes) {
-          const entity = name === MANIFEST_ENTRY ? 'manifest' : DATA_ENTRY_PATTERN.exec(name)![1]!
-          throw new ImportRejectedError(REJECT_CODES.JSON_TOO_LARGE, entity, null, { entry: name })
+        // Los de una versión más nueva no se leen (ver `readJson`): su tamaño no importa.
+        if (isJson && isKnownJson(name) && entry.uncompressedSize > IMPORT_LIMITS.jsonBytes) {
+          throw new ImportRejectedError(REJECT_CODES.JSON_TOO_LARGE, entityOf(name), null, { entry: name })
         }
         ;(isJson ? jsonEntries : fileEntries).set(name, entry)
       }
@@ -195,20 +222,34 @@ class OpenArchive implements ImportArchive {
     readonly fileEntries: ReadonlyMap<string, Entry>
   ) {}
 
-  async readJson(): Promise<Record<string, Buffer>> {
-    const out: Record<string, Buffer> = {}
-    for (const [name, entry] of this.jsonEntries) {
-      try {
-        out[name] = await readEntry(this.zip, entry, IMPORT_LIMITS.jsonBytes)
-      } catch (error) {
-        if (error instanceof EntryTooLarge) {
-          const entity = name === MANIFEST_ENTRY ? 'manifest' : DATA_ENTRY_PATTERN.exec(name)![1]!
-          throw new ImportRejectedError(REJECT_CODES.JSON_TOO_LARGE, entity, null, { entry: name })
-        }
-        rejectZip(ZIP_INVALID_REASONS.UNREADABLE, { entry: name })
-      }
+  async readJson(): Promise<ArchiveJson> {
+    const manifestEntry = this.jsonEntries.get(MANIFEST_ENTRY)
+    // Sin manifiesto, el lector lo rechaza: no hace falta leer nada.
+    if (!manifestEntry) return { files: {}, skipped: [...this.jsonEntries.keys()] }
+    const manifestBytes = await this.readJsonEntry(MANIFEST_ENTRY, manifestEntry)
+    const plan = planExportRead(manifestBytes, [...this.jsonEntries.keys()])
+
+    // Entre todos, con su tope, antes de descomprimir ninguno más.
+    let total = manifestBytes.length
+    for (const name of plan.read) total += this.jsonEntries.get(name)!.uncompressedSize
+    if (total > IMPORT_LIMITS.jsonTotalBytes) {
+      throw new ImportRejectedError(REJECT_CODES.JSON_TOO_LARGE, null, null, { max: IMPORT_LIMITS.jsonTotalBytes })
     }
-    return out
+    const files: Record<string, Buffer> = { [MANIFEST_ENTRY]: manifestBytes }
+    for (const name of plan.read) files[name] = await this.readJsonEntry(name, this.jsonEntries.get(name)!)
+    return { files, manifest: plan.manifest, skipped: plan.skipped }
+  }
+
+  /** Un JSON del archivo, entero y con su tope. */
+  private async readJsonEntry(name: string, entry: Entry): Promise<Buffer> {
+    try {
+      return await readEntry(this.zip, entry, IMPORT_LIMITS.jsonBytes)
+    } catch (error) {
+      if (error instanceof EntryTooLarge) {
+        throw new ImportRejectedError(REJECT_CODES.JSON_TOO_LARGE, entityOf(name), null, { entry: name })
+      }
+      return rejectZip(ZIP_INVALID_REASONS.UNREADABLE, { entry: name })
+    }
   }
 
   async readFile(file: ImportFile, signal?: AbortSignal): Promise<ReadFileResult> {
