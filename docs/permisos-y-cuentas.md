@@ -29,7 +29,7 @@ para saber quién es quién. Además, cada clase tiene **un único propietario**
 
 | Nivel | Qué permite, en resumen |
 |---|---|
-| **Lectura** | Ver la clase: misiones, entregas, tienda, comportamientos, alumnado (nombre y correo, sin exportar), equipos, asistencia, analítica, profesorado e historial. Duplicar la clase. |
+| **Lectura** | Ver la clase: misiones, entregas, tienda, comportamientos, alumnado (nombre y correo, sin exportar), equipos, asistencia, analítica, profesorado e historial. Duplicar la clase y exportar su diseño a un archivo. |
 | **Edición** | Lo de lectura y, además, tocar el contenido: misiones, enigmas, documentos, tienda y comportamientos; aplicar comportamientos, dar recompensas a mano, aprobar entregas, pasar lista, formar y premiar equipos, generar avatares del alumnado y descargar la asistencia. |
 | **Administración** | Lo de edición y, además, los ajustes de la clase, el código de invitación, el alumnado (altas, contraseñas, alias, quitar de la clase), archivar la clase y gestionar el profesorado. |
 | **Propietario** | Todo lo anterior y, en exclusiva, publicar la clase como plantilla, traspasar su propiedad, enviarla a la papelera, sacarla de ella y borrarla para siempre. |
@@ -110,6 +110,12 @@ Algunos detalles del comportamiento:
   persona deja de tener acceso. De momento no hay pantalla para ponerla.
 - Los avisos de entregas nuevas llegan a quien tiene edición o más. Quien solo
   tiene lectura no recibe avisos.
+- **Importar una clase desde un archivo** (el de `class.export` o la copia de
+  MyClassGame) no es una acción sobre una clase y no está en la tabla: basta con
+  una cuenta de profesorado (rutas `/teacher/imports`). Siempre crea una clase
+  nueva, de quien la importa y con esa persona como única docente; nunca toca una
+  que exista. La administración de la plataforma no importa clases, porque no
+  tiene clases. Cada tarea de importar o exportar solo la ve quien la pidió.
 
 ### Añadir, cambiar y quitar profesorado
 
@@ -148,7 +154,11 @@ Algunos detalles del comportamiento:
 
 Las acciones relevantes del profesorado quedan registradas con su autor:
 entregas aprobadas, comportamientos, misiones, enigmas y sus recompensas,
-documentos, tienda, ajustes, alumnado y profesorado. Se consultan en la pestaña
+documentos, tienda, ajustes, alumnado y profesorado, y lo que se hace con la
+clase entera: archivarla, duplicarla, exportarla (`class.exported`, con el id
+del archivo), importarla desde un archivo (`class.imported`, en la clase nueva,
+con cuántos avisos tuvo de cada tipo y sin nombres), la papelera y los cambios
+de propiedad. Se consultan en la pestaña
 «Historial» de la clase, con filtros por profesor y por tipo.
 
 - El registro guarda el nombre de quien actuó copiado, así que sobrevive al
@@ -359,12 +369,13 @@ La variable está documentada, comentada, en `.env.selfhost.example`,
 
 ## 7. Ficheros privados y almacenamiento externo
 
-Los ficheros subidos se guardan por carpetas. Dos de ellas son **privadas**:
+Los ficheros subidos se guardan por carpetas. Tres de ellas son **privadas**:
 
 | Carpeta | Contenido | Quién puede descargarlo |
 |---|---|---|
 | `submissions/` | Ficheros de las entregas del alumnado | Su autor y el profesorado de la clase (lectura o más). |
 | `documents/` | Documentos de las misiones | El profesorado de la clase y el alumnado matriculado (el alumno no, si la clase está archivada o la misión bloqueada). |
+| `transfers/` | El archivo de una clase exportada y el que se sube para importar | Solo quien pidió la copia, durante 48 horas y mientras siga pudiendo exportar la clase. El que se sube no se descarga nunca. |
 
 El resto (portadas, insignias, avatares, imágenes de la ayuda e imágenes
 generadas con IA) es **público a propósito**.
@@ -374,7 +385,12 @@ generadas con IA) es **público a propósito**.
   que si el fichero no existiera.
 - Para lo que el navegador abre por su cuenta (un vídeo en otra pestaña, un
   fichero incrustado), la API emite un **enlace firmado de un solo fichero que
-  caduca a los 5 minutos**. No sirve como sesión ni para nada más.
+  caduca a los 5 minutos**. No sirve como sesión ni para nada más. La copia de
+  una clase se descarga igual.
+- `transfers/` va **siempre en el disco de la API**, en el volumen de subidas,
+  aunque haya un almacenamiento externo configurado: nunca en el bucket. Sus
+  ficheros se borran solos al caducar (ver
+  [SELF_HOSTING.md](../SELF_HOSTING.md#4-llevar-tus-clases-a-otra-instalación)).
 - Las direcciones `/uploads/submissions/…` y `/uploads/documents/…` guardadas
   en la base de datos se resuelven por esas rutas con sesión, sin migrar nada, y
   los ficheros se leen de donde se guardaron aunque después cambie el
