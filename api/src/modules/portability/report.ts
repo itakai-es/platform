@@ -1,3 +1,4 @@
+import { clipChars } from '../../utils/design-rules.js'
 import { ValidationError } from '../../utils/errors.js'
 
 /**
@@ -66,6 +67,16 @@ export const REVIEW_CODES = {
   CLASS_METADATA_UNKNOWN: 'class_metadata_unknown',
   /** Esta instalación no tiene la IA configurada. */
   AI_NOT_CONFIGURED: 'ai_not_configured',
+
+  // ---- El propio informe ----
+
+  /**
+   * El informe ha llegado a su tope (`REVIEW_ITEMS_LIMIT`) y el resto de avisos
+   * no se guarda con su detalle, solo se cuenta. Va siempre el último.
+   * `detail.omitted`, cuántos se han omitido en total, y por cada código
+   * omitido (`detail.text_clipped`…), cuántos de ese.
+   */
+  REPORT_TRUNCATED: 'report_truncated',
 } as const
 
 export type ReviewCode = (typeof REVIEW_CODES)[keyof typeof REVIEW_CODES]
@@ -85,10 +96,54 @@ export interface ReviewItem {
   detail: ReviewDetail | null
 }
 
-/** Un informe que se va llenando: cada aviso, una vez. */
+/**
+ * Cuántos avisos guarda un informe con su detalle. Los de más solo se cuentan
+ * (`REPORT_TRUNCATED`): un archivo con 12 000 enigmas recortados daba 24 000
+ * avisos, 2,3 MB guardados en la tarea y enviados al navegador.
+ */
+export const REVIEW_ITEMS_LIMIT = 500
+
+/** Caracteres de cada texto de un aviso (`entity`, `ref` y los de `detail`). */
+export const REVIEW_TEXT_LIMIT = 200
+
+/** Caracteres de control, el NUL incluido: `jsonb` no admite `\u0000`. */
+const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/g
+/** Medio carácter suelto (UTF-16 mal formado): `jsonb` tampoco lo admite. */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
+
+/**
+ * Un texto de un aviso listo para guardar: sin caracteres de control ni medios
+ * caracteres sueltos, y con `REVIEW_TEXT_LIMIT` caracteres como mucho. Puede
+ * venir del archivo (un nombre de campo, una ruta, un id), así que no se fía.
+ */
+export function cleanReviewText(value: string): string {
+  // Primero, un trozo con margen: no se limpia un texto enorme entero para quedarse con 200.
+  const head = value.length > REVIEW_TEXT_LIMIT * 2 ? value.slice(0, REVIEW_TEXT_LIMIT * 2) : value
+  return clipChars(head.replace(LONE_SURROGATE, '').replace(CONTROL_CHARS, ''), REVIEW_TEXT_LIMIT)
+}
+
+const cleanOrNull = (value: string | null) => (value === null ? null : cleanReviewText(value))
+
+function cleanDetail(detail: ReviewDetail | null): ReviewDetail | null {
+  if (!detail) return null
+  const clean: ReviewDetail = {}
+  for (const [key, value] of Object.entries(detail)) {
+    clean[cleanReviewText(key)] = typeof value === 'string' ? cleanReviewText(value) : value
+  }
+  return clean
+}
+
+/**
+ * Un informe que se va llenando: cada aviso, una vez, con sus textos limpios
+ * (`cleanReviewText`). Guarda como mucho `REVIEW_ITEMS_LIMIT` con su detalle;
+ * del resto solo cuenta cuántos hay de cada código, en un último aviso
+ * `REPORT_TRUNCATED`.
+ */
 export class ReviewReport {
   readonly items: ReviewItem[] = []
   private readonly seen = new Set<string>()
+  /** El detalle del aviso `REPORT_TRUNCATED`, una vez pasado el tope. */
+  private omitted: ReviewDetail & { omitted: number } | null = null
 
   add(
     code: ReviewCode,
@@ -96,11 +151,26 @@ export class ReviewReport {
     ref: string | null = null,
     detail: ReviewDetail | null = null
   ): void {
-    const item: ReviewItem = { code, entity, ref, detail }
+    const item: ReviewItem = {
+      code,
+      entity: cleanOrNull(entity),
+      ref: cleanOrNull(ref),
+      detail: cleanDetail(detail),
+    }
     const key = JSON.stringify(item)
     if (this.seen.has(key)) return
     this.seen.add(key)
-    this.items.push(item)
+    if (this.items.length < REVIEW_ITEMS_LIMIT) {
+      this.items.push(item)
+      return
+    }
+    if (!this.omitted) {
+      this.omitted = { omitted: 0 }
+      this.items.push({ code: REVIEW_CODES.REPORT_TRUNCATED, entity: null, ref: null, detail: this.omitted })
+    }
+    this.omitted.omitted += 1
+    const byCode = this.omitted[code]
+    this.omitted[code] = (typeof byCode === 'number' ? byCode : 0) + 1
   }
 }
 
@@ -171,6 +241,10 @@ export class ImportRejectedError extends ValidationError {
     ref: string | null = null,
     detail: ReviewDetail | null = null
   ) {
+    // Limpios como los avisos: pueden venir del archivo y acabar en los registros o en la tarea.
+    entity = cleanOrNull(entity)
+    ref = cleanOrNull(ref)
+    detail = cleanDetail(detail)
     const where = [entity, ref, detail?.path].filter(Boolean).join(' · ')
     super(`El archivo no se puede importar (${code}${where ? `: ${where}` : ''})`, code)
     this.name = 'ImportRejectedError'
