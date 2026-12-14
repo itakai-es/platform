@@ -181,9 +181,14 @@ interface Props {
   classId: string
   invitationCode: string
   canCreateAccounts?: boolean
+  /**
+   * Abrir directamente en «Crear cuentas → Importar una lista»: desde el aviso
+   * del alumnado de MyClassGame, que no se trae al importar la clase.
+   */
+  startWithList?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { canCreateAccounts: false })
+const props = withDefaults(defineProps<Props>(), { canCreateAccounts: false, startWithList: false })
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
@@ -261,14 +266,14 @@ const modeHints = computed<Record<Mode, string>>(() => ({
   import: t('teacher.classes.detail.accounts.mode_import_hint'),
 }))
 
-// Cada vez que se abre, empieza por el código.
+// Cada vez que se abre, empieza por el código; o por la lista, si se pide.
 watch(
   () => props.modelValue,
   open => {
-    if (open) {
-      activeTab.value = 'code'
-      mode.value = 'rows'
-    }
+    if (!open) return
+    const toList = props.startWithList && props.canCreateAccounts
+    activeTab.value = toList ? 'accounts' : 'code'
+    mode.value = toList ? 'import' : 'rows'
   }
 )
 

@@ -16,10 +16,15 @@
     <template #header-action>
       <!-- `Button` con `to` es ya el enlace: una sola parada de tabulador, sin
            anidar un botón dentro de un enlace. -->
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <Button variant="outline" to="/profesor/plantillas">
           <RectangleStackIcon class="w-4 h-4 mr-2" />
           {{ t('teacher.classes.index.templates') }}
+        </Button>
+        <!-- Un ZIP de ITAKAI o la copia de MyClassGame: el importador los distingue -->
+        <Button variant="outline" @click="importOpen = true">
+          <ArrowDownTrayIcon class="w-4 h-4 mr-2" aria-hidden="true" />
+          {{ t('teacher.classes.import.cta') }}
         </Button>
         <Button variant="primary" to="/profesor/clases/crear">
           <PlusIcon class="w-4 h-4 mr-2" />
@@ -35,17 +40,31 @@
       </Button>
     </template>
 
+    <!-- Quien llega de otra instalación o de MyClassGame empieza aquí -->
     <template #empty-action>
-      <Button variant="primary" to="/profesor/clases/crear">
-        <PlusIcon class="w-4 h-4 mr-2" />
-        {{ t('teacher.classes.index.create_first') }}
-      </Button>
+      <div class="flex flex-col items-center justify-center gap-2 sm:flex-row">
+        <Button variant="primary" to="/profesor/clases/crear">
+          <PlusIcon class="w-4 h-4 mr-2" />
+          {{ t('teacher.classes.index.create_first') }}
+        </Button>
+        <Button variant="outline" @click="importOpen = true">
+          <ArrowDownTrayIcon class="w-4 h-4 mr-2" aria-hidden="true" />
+          {{ t('teacher.classes.import.cta') }}
+        </Button>
+      </div>
     </template>
+
+    <ClassImportModal v-model="importOpen" @imported="onImported" />
   </ClassListTemplate>
 </template>
 
 <script setup lang="ts">
-import { PlusIcon, RectangleStackIcon, TrashIcon } from '@heroicons/vue/24/outline'
+import {
+  ArrowDownTrayIcon,
+  PlusIcon,
+  RectangleStackIcon,
+  TrashIcon,
+} from '@heroicons/vue/24/outline'
 
 const { t } = useI18n()
 
@@ -84,6 +103,12 @@ async function loadTrashCount() {
   } catch {
     trashCount.value = 0
   }
+}
+
+// Importar una clase desde un archivo: la nueva sale en la lista en cuanto está.
+const importOpen = ref(false)
+function onImported() {
+  void classesStore.ensureTeacherClasses(true)
 }
 
 const navigateToClass = (classId: string) => {
