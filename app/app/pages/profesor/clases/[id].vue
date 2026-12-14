@@ -29,6 +29,7 @@
     <!-- En la papelera: no se abre como una clase normal (solo lectura por interfaz) -->
     <ClassInTrashNotice
       v-else-if="state.classData.deletedAt"
+      :class-id="classId"
       :name="state.classData.name"
       :deleted-at="state.classData.deletedAt"
       :can-restore="can('class.restore')"

@@ -41,12 +41,14 @@ export async function notifyTransferFinished(task: ClassTransfer) {
     if (task.kind === 'export' && task.status === 'done') {
       const cls = await classOf(task.classId)
       if (!cls) return
+      const inTrash = cls.deletedAt !== null
       await notify({
         userId: task.requestedById,
         type: 'class_export_ready',
-        copy: 'class_export_ready',
+        // El texto dice dónde se baja: en Gestión o, con la clase en la papelera, allí.
+        copy: inTrash ? 'class_export_ready_trash' : 'class_export_ready',
         params: { class: cls.name, hours: EXPORT_TTL_HOURS },
-        actionUrl: exportReadyActionUrl(task.classId!, cls.deletedAt !== null),
+        actionUrl: exportReadyActionUrl(task.classId!, inTrash),
         metadata: { classId: task.classId, transferId: task.id },
         dedupeKey: dedupeKey(task.id),
         expiresAt: task.expiresAt ?? undefined,

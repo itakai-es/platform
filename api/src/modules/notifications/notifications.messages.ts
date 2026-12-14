@@ -264,6 +264,35 @@ export const NOTIFICATION_COPY = {
       ro: 'Acum poți descărca copia clasei «{class}» din setările ei, secțiunea «Administrare». Va fi disponibilă timp de {hours} ore.',
     },
   },
+  // La misma copia, pedida con la clase en la papelera: se baja desde la
+  // papelera («Descargar copia»), porque la clase no se abre mientras esté en ella.
+  // El nombre del botón es el de la app (`teacher.classes.export.trash_cta`).
+  class_export_ready_trash: {
+    title: {
+      es: 'La copia de tu clase está lista',
+      en: 'Your class export is ready',
+      ca: 'La còpia de la teva classe ja està a punt',
+      val: 'La còpia de la teua classe ja està a punt',
+      eu: 'Zure klasearen kopia prest dago',
+      gl: 'A copia da túa clase xa está lista',
+      ast: 'La copia de la to clase yá ta lista',
+      pt: 'A cópia da tua turma está pronta',
+      el: 'Το αντίγραφο της τάξης σου είναι έτοιμο',
+      ro: 'Copia clasei tale este gata',
+    },
+    message: {
+      es: 'Ya puedes descargar la copia de «{class}» desde la papelera, con «Descargar copia». Estará disponible durante {hours} horas.',
+      en: 'You can now download the export of "{class}" from the trash, with "Download copy". It will be available for {hours} hours.',
+      ca: 'Ja pots baixar la còpia de «{class}» des de la paperera, amb «Baixa una còpia». Estarà disponible durant {hours} hores.',
+      val: 'Ja pots descarregar la còpia de «{class}» des de la paperera, amb «Descarregar còpia». Estarà disponible durant {hours} hores.',
+      eu: '«{class}» klasearen kopia zakarrontzitik deskarga dezakezu orain, «Deskargatu kopia» sakatuta. {hours} orduz egongo da eskuragarri.',
+      gl: 'Xa podes descargar a copia de «{class}» desde a papeleira, con «Descargar copia». Estará dispoñible durante {hours} horas.',
+      ast: 'Yá pues descargar la copia de «{class}» dende la papelera, con «Descargar copia». Va tar disponible {hours} hores.',
+      pt: 'Já podes descarregar a cópia de «{class}» a partir do lixo, com «Descarregar cópia». Vai estar disponível durante {hours} horas.',
+      el: 'Μπορείς πλέον να κατεβάσεις το αντίγραφο της τάξης «{class}» από τον κάδο, με το «Λήψη αντιγράφου». Θα είναι διαθέσιμο για {hours} ώρες.',
+      ro: 'Acum poți descărca copia clasei «{class}» din coșul de gunoi, cu «Descarcă o copie». Va fi disponibilă timp de {hours} ore.',
+    },
+  },
   class_import_done: {
     title: {
       es: 'Clase importada',
