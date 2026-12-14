@@ -43,8 +43,10 @@ import {
   REJECT_CODES,
   REVIEW_CODES,
   ReviewReport,
+  withTitles,
   type ReviewDetail,
   type ReviewItem,
+  type ReviewTitles,
 } from './report.js'
 import { createClassFromSnapshot, type ClassSnapshot, type FileRef, type SnapshotFile } from './snapshot.js'
 
@@ -394,7 +396,7 @@ export async function analyzeImport(taskId: string, { now = new Date() } = {}): 
       source: 'myclassgame',
       modes: IMPORT_MODES.myclassgame,
       preview: previewOf(review.snapshot, 0),
-      report: report.items,
+      report: withTitles(report.items, converted.titles),
     }
   }
 
@@ -415,7 +417,7 @@ export async function analyzeImport(taskId: string, { now = new Date() } = {}): 
       appVersion: parsed.manifest.app.version,
       modes: IMPORT_MODES.itakai,
       preview: previewOf(review.snapshot, parsed.files.length),
-      report: report.items,
+      report: withTitles(report.items, parsed.titles),
     }
   } finally {
     await archive.close()
@@ -627,6 +629,7 @@ export async function importClassTask(ctx: TransferContext): Promise<TransferRes
   let formatVersion: string | undefined
   const history: Prisma.InputJsonObject = { source: upload.source, mode, transferId: task.id }
   let files = { stored: 0, skipped: 0 }
+  let titles: ReviewTitles = new Map()
 
   if (upload.source === 'myclassgame') {
     const converted = readMyClassGame(await readUpload(upload.path), { now })
@@ -635,6 +638,7 @@ export async function importClassTask(ctx: TransferContext): Promise<TransferRes
     // Siempre «como clase nueva»: sin fechas límite que avisar.
     report.addAll(withoutCode(converted.report, REVIEW_CODES.DEADLINE_PAST))
     snapshot = review.snapshot
+    titles = converted.titles
     Object.assign(history, { profile: converted.profile })
   } else {
     const { archive, parsed } = await readItakai(upload.path, now)
@@ -652,6 +656,7 @@ export async function importClassTask(ctx: TransferContext): Promise<TransferRes
         result.documents
       )
       formatVersion = parsed.sourceVersion
+      titles = parsed.titles
       files = {
         stored: result.saved.size,
         skipped: parsed.files.reduce((sum, file) => sum + file.uses.length, 0) - result.saved.size,
@@ -670,7 +675,8 @@ export async function importClassTask(ctx: TransferContext): Promise<TransferRes
 
   throwIfAborted(signal)
   void ctx.setProgress(PROGRESS_SAVING).catch(() => {})
-  const items = report.items
+  // Cada aviso, con el nombre de lo que habla (en un solo sitio, al acabar).
+  const items = withTitles(report.items, titles)
   const warnings = countByCode(items)
   const classId = await createImportedClass({
     snapshot,

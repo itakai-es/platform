@@ -13,6 +13,7 @@ import {
   type ReviewCode,
   type ReviewDetail,
   type ReviewItem,
+  type ReviewTitles,
 } from '../report.js'
 import type {
   ClassSnapshot,
@@ -72,6 +73,8 @@ export interface ConvertedMyClassGame {
   /** Lista para `createClassFromSnapshot`, sin ficheros. */
   snapshot: ClassSnapshot
   report: ReviewItem[]
+  /** El título de cada misión, enigma, artículo y comportamiento, por su id (ver `withTitles`). Nada del alumnado. */
+  titles: ReviewTitles
   /** Lo que llega, para la vista previa. */
   counts: {
     missions: number
@@ -477,6 +480,7 @@ export function convertMyClassGame(design: McgDesign, options: ConvertOptions = 
     profile: design.profile,
     snapshot: read,
     report: report.items,
+    titles: parsed.titles,
     counts: {
       missions: read.missions.length,
       enigmas: read.missions.reduce((sum, m) => sum + m.enigmas.length, 0),

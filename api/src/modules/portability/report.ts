@@ -320,6 +320,33 @@ export class ReviewReport {
 }
 
 /**
+ * El título o el nombre de cada elemento del diseño que puede nombrar un aviso
+ * (`entity` y `ref`): el de la misión, el enigma, la pista, el documento, la
+ * insignia, el artículo o el poder de la tienda, el comportamiento, o el nombre
+ * original de un fichero. Nunca nada de personas. Lo da el lector del formato
+ * (`ParsedExport.titles`), que es por donde pasan los ZIP y MyClassGame.
+ */
+export type ReviewTitles = ReadonlyMap<string, string>
+
+/** La clave de `ReviewTitles` de una fila: su fichero de datos y su id local. */
+export const titleKey = (entity: string, ref: string) => `${entity}/${ref}`
+
+/**
+ * `items` con `detail.title` en cada aviso que habla de un elemento del
+ * diseño (con `entity` y `ref`), para que la pantalla diga de cuál: el id local
+ * del archivo no le dice nada a nadie. Con la misma limpieza y el mismo tope que
+ * el resto del aviso. Se hace en un solo sitio, al acabar el informe.
+ */
+export function withTitles(items: readonly ReviewItem[], titles: ReviewTitles): ReviewItem[] {
+  return items.map(item => {
+    if (!item.entity || !item.ref || item.detail?.title !== undefined) return item
+    const title = titles.get(titleKey(item.entity, item.ref))
+    if (!title) return item
+    return { ...item, detail: { ...(item.detail ?? {}), title: cleanReviewText(title) } }
+  })
+}
+
+/**
  * Por qué no se puede importar un archivo. Lo que no tiene arreglo nunca
  * entra: no se crea nada y se dice el motivo.
  */

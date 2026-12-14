@@ -260,7 +260,7 @@ describeWithDatabase('importar una clase desde un archivo, sin la cola', () => {
     expect(report.items).toEqual(
       expect.arrayContaining([
         { code: REVIEW_CODES.FILE_TYPE_MISMATCH, entity: 'files', ref: 'f1', detail: { use: 'cover', fileName: null } },
-        { code: REVIEW_CODES.FILE_TYPE_MISMATCH, entity: 'files', ref: 'f2', detail: { use: 'document', fileName: 'apuntes.pdf' } },
+        { code: REVIEW_CODES.FILE_TYPE_MISMATCH, entity: 'files', ref: 'f2', detail: { use: 'document', fileName: 'apuntes.pdf', title: 'apuntes.pdf' } },
         { code: REVIEW_CODES.BADGE_IMAGE_REJECTED, entity: 'files', ref: 'f3', detail: { use: 'badge', fileName: null } },
       ])
     )
@@ -315,8 +315,8 @@ describeWithDatabase('importar una clase desde un archivo, sin la cola', () => {
       expect(report.items).toEqual(
         expect.arrayContaining([
           { code: REVIEW_CODES.FILE_EXTERNAL_REMOVED, entity: 'class', ref: null, detail: { field: 'backgroundImage' } },
-          { code: REVIEW_CODES.FILE_EXTERNAL_REMOVED, entity: 'missions', ref: 'm1', detail: { field: 'backgroundImage' } },
-          { code: REVIEW_CODES.FILE_EXTERNAL_REMOVED, entity: 'badges', ref: expect.any(String), detail: { field: 'imageUrl' } },
+          { code: REVIEW_CODES.FILE_EXTERNAL_REMOVED, entity: 'missions', ref: 'm1', detail: { field: 'backgroundImage', title: 'Primera' } },
+          { code: REVIEW_CODES.FILE_EXTERNAL_REMOVED, entity: 'badges', ref: expect.any(String), detail: { field: 'imageUrl', title: 'Cartógrafa' } },
         ])
       )
       expect(created.class.backgroundImage).toBeNull()
@@ -479,7 +479,7 @@ describeWithDatabase('importar una clase desde un archivo, sin la cola', () => {
       const { report, snap: created } = await importArchive(withPastDeadline(), 'restore')
       expect(report.items).toEqual(
         expect.arrayContaining([
-          { code: REVIEW_CODES.DEADLINE_PAST, entity: 'missions', ref: 'm1', detail: { deadline: '2020-03-01T10:00:00.000Z' } },
+          { code: REVIEW_CODES.DEADLINE_PAST, entity: 'missions', ref: 'm1', detail: { deadline: '2020-03-01T10:00:00.000Z', title: 'Primera' } },
         ])
       )
       expect(created.missions.map(m => m.deadline?.toISOString() ?? null)).toEqual([
@@ -519,6 +519,60 @@ describeWithDatabase('importar una clase desde un archivo, sin la cola', () => {
       expect(JSON.stringify(system)).not.toMatch(/Clase de prueba|Primera|apuntes/)
       // El fichero subido ya no está.
       expect(await exists(transferFilePath(id, 'upload'))).toBe(false)
+    })
+  })
+
+  describe('cada aviso dice de qué habla (detail.title)', () => {
+    it('en un ZIP de Itakai: la misión, el enigma, la pista, el artículo, el comportamiento o el fichero', async () => {
+      const snap = cleanSnapshot()
+      const longTitle = `El enigma de ${'muy '.repeat(80)}largo`
+      snap.missions[0]!.enigmas[0]!.title = longTitle
+      const longHint = `La respuesta ${'empieza por A y '.repeat(80)}sigue`
+      snap.missions[0]!.hints[2]!.content = longHint
+      snap.shopItems[1]!.name = `Poder de ${'mucho '.repeat(12)}alcance`
+      snap.behaviors[0]!.name = `Interrumpe ${'una y otra vez '.repeat(5)}`
+      snap.missions[0]!.deadline = new Date('2020-03-01T10:00:00.000Z')
+      const zip = archiveOf(snap, {
+        files: filesOf({ document: Buffer.from('<html>No soy un PDF</html>') }),
+        info: OTHER_INFO,
+      })
+      const id = await upload(zip)
+      const analysis = await analyzeImport(id)
+      const find = (code: string, entity: string) => analysis.report.find(i => i.code === code && i.entity === entity)
+      expect(find(REVIEW_CODES.TEXT_CLIPPED, 'enigmas')!.detail!.title).toBe(Array.from(longTitle).slice(0, 200).join(''))
+      expect(find(REVIEW_CODES.TEXT_CLIPPED, 'hints')!.detail).toMatchObject({ title: longHint.slice(0, 200) })
+      expect(find(REVIEW_CODES.TEXT_CLIPPED, 'shop')!.detail).toMatchObject({ title: snap.shopItems[1]!.name })
+      expect(find(REVIEW_CODES.TEXT_CLIPPED, 'behaviors')!.detail).toMatchObject({ title: snap.behaviors[0]!.name })
+      expect(find(REVIEW_CODES.DEADLINE_PAST, 'missions')!.detail).toMatchObject({ title: 'Primera' })
+      // Lo que no habla de una fila (la clase entera) no lleva título.
+      expect(analysis.report.filter(i => !i.ref).every(i => i.detail?.title === undefined)).toBe(true)
+
+      // Y el informe que queda en la clase, igual.
+      const { ctx } = context(id, analysis, 'restore')
+      const report = (await importClassTask(ctx)).report as unknown as ImportReport
+      expect(report.items.find(i => i.code === REVIEW_CODES.TEXT_CLIPPED && i.entity === 'enigmas')!.detail!.title).toBe(
+        Array.from(longTitle).slice(0, 200).join('')
+      )
+      // El fichero que no ha pasado sus comprobaciones (eso se ve al importarlo), por su nombre original.
+      expect(report.items.find(i => i.code === REVIEW_CODES.FILE_TYPE_MISMATCH)!.detail).toMatchObject({ title: 'apuntes.pdf' })
+    })
+
+    it('en una copia de MyClassGame: misiones, tareas y comportamientos; nada del alumnado', async () => {
+      const content = await fixture('lo-que-no-trae.json')
+      const analysis = await analyzeImport(await upload(content))
+      const titled = analysis.report.filter(i => i.detail?.title !== undefined)
+      expect(titled.map(i => [i.code, i.entity, i.detail!.title])).toEqual(
+        expect.arrayContaining([
+          [REVIEW_CODES.MCG_TASK_HIDDEN, 'enigmas', 'Pieza escondida'],
+          [REVIEW_CODES.TEAM_MISSION, 'missions', 'Un invento entre todos'],
+        ])
+      )
+      const students = (JSON.parse(content.toString('utf8')).students as { studentName?: string; alias?: string }[])
+        .flatMap(student => [student.studentName, student.alias])
+        .filter((name): name is string => Boolean(name))
+      expect(students.length).toBeGreaterThan(0)
+      const text = JSON.stringify(analysis.report)
+      for (const name of students) expect(text).not.toContain(name)
     })
   })
 

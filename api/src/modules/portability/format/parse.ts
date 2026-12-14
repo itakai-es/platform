@@ -20,9 +20,11 @@ import {
   REJECT_CODES,
   REVIEW_CODES,
   ReviewReport,
+  titleKey,
   type RejectCode,
   type ReviewDetail,
   type ReviewItem,
+  type ReviewTitles,
 } from '../report.js'
 import type {
   ClassSnapshot,
@@ -117,6 +119,8 @@ export interface ParsedExport {
   /** Los ficheros del archivo que usa la clase, para guardarlos. */
   files: ImportFile[]
   report: ReviewItem[]
+  /** El título de cada fila que puede nombrar un aviso (ver `withTitles`). */
+  titles: ReviewTitles
 }
 
 export interface ParseOptions {
@@ -954,7 +958,24 @@ export function parseExport(
       : []
   )
 
-  return { manifest, sourceVersion, snapshot, files: importFiles, report: report.items }
+  // El título de cada fila, para los avisos que hablan de ella (`withTitles`).
+  const titles = new Map<string, string>()
+  const name = <R extends { id: string }>(entity: RowEntity | 'files', rows: readonly R[], pick: (row: R) => string | null) => {
+    for (const row of rows) {
+      const title = pick(row)
+      if (title) titles.set(titleKey(entity, row.id), title)
+    }
+  }
+  name('missions', data.missions, m => m.title)
+  name('enigmas', data.enigmas, e => e.title)
+  name('hints', data.hints, h => h.content)
+  name('documents', data.documents, d => d.name)
+  name('badges', data.badges, b => b.name)
+  name('shop', data.shop, s => s.name)
+  name('behaviors', data.behaviors, b => b.name)
+  name('files', manifest.files, f => (f.kind === 'file' ? f.originalName : null))
+
+  return { manifest, sourceVersion, snapshot, files: importFiles, report: report.items, titles }
 }
 
 /** ¿Una dirección de fuera que el navegador puede abrir (`http` o `https`), sin espacios? */

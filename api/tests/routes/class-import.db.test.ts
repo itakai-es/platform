@@ -756,7 +756,7 @@ describeWithDatabase('importar una clase desde un archivo, por sus rutas', () =>
       })
       // La misión por equipos llega individual, y el informe lo dice.
       expect(state.report).toEqual(
-        expect.arrayContaining([{ code: REVIEW_CODES.TEAM_MISSION, entity: 'missions', ref: 'm2', detail: null }])
+        expect.arrayContaining([{ code: REVIEW_CODES.TEAM_MISSION, entity: 'missions', ref: 'm2', detail: { title: 'Segunda' } }])
       )
       const cls = await prisma.class.findUniqueOrThrow({ where: { id: state.classId } })
       expect(cls.invitationCode).not.toBe((await prisma.class.findUniqueOrThrow({ where: { id: original } })).invitationCode)
