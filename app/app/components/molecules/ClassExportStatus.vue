@@ -37,18 +37,19 @@
       <span class="text-navy-700/80">{{ untilText }}</span>
     </div>
 
-    <!-- No se ha podido: dicho al momento y, aquí, con «Reintentar» al lado -->
+    <!-- No se ha podido: dicho al momento y, aquí, con «Reintentar» al lado.
+         Una clase demasiado grande no se arregla reintentando: sin el botón. -->
     <div
       v-if="state === 'failed'"
       role="alert"
       class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-red-700"
     >
-      <span class="flex items-center gap-2">
-        <ExclamationTriangleIcon class="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-        {{ t('teacher.classes.export.failed') }}
+      <span class="flex items-start gap-2">
+        <ExclamationTriangleIcon class="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+        {{ tooLarge ? t('teacher.classes.export.too_large') : t('teacher.classes.export.failed') }}
       </span>
       <Button
-        v-if="withActions"
+        v-if="withActions && !tooLarge"
         type="button"
         variant="outline"
         size="sm"
@@ -106,6 +107,9 @@ const { t, locale } = useI18n()
 const { transfer, state, requesting, downloading, error, request, download } = useClassExport(
   props.classId
 )
+
+/** La copia no se ha hecho porque la clase trae más de lo que se podría volver a importar. */
+const tooLarge = computed(() => transfer.value?.error === 'EXPORT_TOO_LARGE')
 
 /** Por qué no se ha podido pedir o bajar la copia, si es el caso. */
 const errorText = computed(() => (error.value ? t(`teacher.classes.export.errors.${error.value}`) : ''))
