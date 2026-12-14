@@ -904,6 +904,7 @@
           "done": "hecho"
         },
         "intro": "Crea una clase nueva a partir de una copia de ITAKAI o de MyClassGame. El archivo no cambia y ninguna clase tuya se toca.",
+        "limit_note": "Cada importación cuenta para tu límite diario de copias e importaciones.",
         "file_label": "Archivo de la clase",
         "file_types": ".zip exportado desde ITAKAI o .json con la copia de MyClassGame · hasta {max}",
         "json_too_large": "Una copia de MyClassGame no puede pesar más de {max}.",
@@ -915,7 +916,7 @@
         "paused": "La subida está en pausa.",
         "reading": "Leyendo el archivo…",
         "resume": "Continuar la subida",
-        "retry": "Reintentar",
+        "retry_read": "Reintentar la lectura",
         "review_heading": "Lo que trae el archivo",
         "source": {
           "itakai": "Copia de ITAKAI {app} · formato {format}",
@@ -962,8 +963,8 @@
         },
         "errors": {
           "interrupted": "Se ha cortado la subida. Comprueba la conexión y continúa: no hace falta empezar de cero.",
-          "analyze": "No se ha podido leer el archivo. Inténtalo de nuevo.",
-          "create": "Algo ha fallado al crearla. Puedes volver a intentarlo."
+          "analyze": "No se ha podido leer el archivo, pero ya está subido: vuelve a intentar la lectura sin subirlo otra vez.",
+          "create": "Algo ha fallado al crearla. Elige el archivo otra vez para volver a intentarlo."
         },
         "report": {
           "title": "Nada por revisar | Requiere revisión (1) | Requiere revisión ({count})",
@@ -1088,8 +1089,8 @@
           "mcg_custom_words_not_imported": "Los nombres propios de la moneda, la XP o la vida no se traen: ITAKAI usa los suyos.",
           "mcg_class_was_archived": "La clase estaba archivada en MyClassGame: llega sin archivar.",
           "mcg_tasks_orphaned": "1 tarea de un reto que no está en la copia no llega. | {count} tareas de retos que no están en la copia no llegan.",
-          "mcg_list_missing": "La copia no trae la lista «{list}»: cuenta como vacía.",
-          "mcg_unknown_key": "La copia trae «{key}», que no conocemos (quizá de una versión más nueva de MyClassGame): se ha dejado fuera.",
+          "mcg_list_missing": "A la copia le falta una de sus listas: cuenta como vacía.",
+          "mcg_unknown_key": "La copia trae datos que no conocemos (quizá de una versión más nueva de MyClassGame): se han dejado fuera.",
           "report_truncated": "Y 1 aviso más, que no cabe en el informe. | Y {omitted} avisos más, que no caben en el informe."
         },
         "codes_extra": {

@@ -16,7 +16,10 @@
 
     <!-- Paso 1: elegir el archivo y subirlo -->
     <div v-if="step === 'choose'" class="space-y-5">
-      <p class="text-sm">{{ t(`teacher.classes.import.intro`) }}</p>
+      <p class="text-sm">
+        {{ t(`teacher.classes.import.intro`) }}
+        {{ t(`teacher.classes.import.limit_note`) }}
+      </p>
 
       <FileDropField
         ref="fileFieldRef"
@@ -52,34 +55,17 @@
       </div>
       <p class="sr-only" aria-live="polite">{{ announcement }}</p>
 
-      <!-- Lo que no ha ido bien, junto al botón y anunciado -->
+      <!-- Lo que no ha ido bien, anunciado. Lo que se puede hacer (seguir la
+           subida, volver a leer) es el botón principal del pie. -->
       <div
         v-if="choiceProblem"
+        ref="choiceAlertRef"
         role="alert"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700"
+        tabindex="-1"
+        class="flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 focus:outline-none"
       >
-        <span class="flex min-w-0 items-start gap-2">
-          <ExclamationTriangleIcon class="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
-          <span>{{ choiceProblem }}</span>
-        </span>
-        <Button
-          v-if="phase === 'interrupted'"
-          variant="outline"
-          size="sm"
-          class="flex-shrink-0"
-          @click="importer.resume()"
-        >
-          {{ t(`teacher.classes.import.resume`) }}
-        </Button>
-        <Button
-          v-else-if="phase === 'analyze_failed'"
-          variant="outline"
-          size="sm"
-          class="flex-shrink-0"
-          @click="importer.analyze()"
-        >
-          {{ t(`teacher.classes.import.retry`) }}
-        </Button>
+        <ExclamationTriangleIcon class="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+        <span>{{ choiceProblem }}</span>
       </div>
 
       <!-- La lista del alumnado no es una clase: dónde va -->
@@ -114,7 +100,8 @@
     </div>
 
     <!-- Paso 2: lo que trae, cómo llega y lo que hay que revisar -->
-    <div v-else-if="step === 'review' && analysis" class="space-y-6">
+    <div v-else-if="step === 'review' && analysis">
+     <div class="space-y-6">
       <div>
         <h3
           ref="reviewHeadingRef"
@@ -163,6 +150,33 @@
       </div>
 
       <ImportReport :items="visibleReport" :heading-level="3" />
+
+      <!-- Crear la clase: por qué no ha empezado, al final del cuerpo (junto al
+           botón) y a la vista. -->
+      <div
+        v-if="createProblem"
+        ref="createAlertRef"
+        role="alert"
+        class="flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700"
+      >
+        <ExclamationTriangleIcon class="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+        <span>{{ createProblem }}</span>
+      </div>
+     </div>
+      <!-- Cómo va la creación. La región viva está siempre (fuera del v-if de su
+           contenido) para que se anuncie al empezar; vacía, no ocupa sitio. -->
+      <div ref="creatingRef" role="status" aria-live="polite">
+        <p
+          v-if="phase === 'creating'"
+          class="mt-6 flex items-start gap-2 rounded-2xl bg-navy-700/5 px-4 py-3 text-sm text-navy-700"
+        >
+          <ArrowPathIcon
+            class="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          <span>{{ t(`teacher.classes.import.creating_status`) }}</span>
+        </p>
+      </div>
     </div>
 
     <!-- Paso 3: hecho, o por qué no. Recibe el foco: el botón de crear ya no está. -->
@@ -196,81 +210,61 @@
     </div>
 
     <template #footer>
-      <div class="flex w-full flex-wrap items-center justify-between gap-3">
-        <!-- Crear la clase: cómo va o por qué no ha empezado, junto al botón y
-             siempre a la vista (el pie no se va con el scroll del informe). La
-             región viva está siempre; vacía, no ocupa sitio. -->
-        <p
-          v-if="step === 'review'"
-          role="status"
-          class="flex basis-full items-start gap-2 text-sm text-navy-700 empty:hidden"
-        >
-          <template v-if="phase === 'creating'">
-            <ArrowPathIcon
-              class="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-            <span>{{ t(`teacher.classes.import.creating_status`) }}</span>
-          </template>
-        </p>
-        <div
-          v-if="createProblem"
-          role="alert"
-          class="flex basis-full items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          <ExclamationTriangleIcon class="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
-          <span>{{ createProblem }}</span>
-        </div>
+      <!-- Solo botones, en una fila si caben (si no, se parten de uno en uno):
+           los mensajes van en el cuerpo, que en el móvil tiene más sitio. -->
+      <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:gap-3">
         <!-- Paso 2: volver a elegir, a la izquierda -->
         <Button
           v-if="step === 'review'"
           variant="outline"
           size="md"
+          class="mr-auto"
           :disabled="phase === 'creating'"
           @click="backToChoose"
         >
           {{ t(`teacher.classes.import.back`) }}
         </Button>
-        <div class="ml-auto flex flex-wrap justify-end gap-3">
-          <template v-if="step === 'done'">
-            <Button variant="outline" size="md" @click="close">
-              {{ t('common.actions.close') }}
-            </Button>
-            <Button v-if="phase === 'done'" variant="primary" size="md" @click="openClass">
-              {{ t(`teacher.classes.import.go_class`) }}
-            </Button>
-            <Button v-else variant="primary" size="md" @click="startOver">
-              {{ t(`teacher.classes.import.choose_another`) }}
-            </Button>
-          </template>
-          <template v-else>
-            <!-- Mientras se crea, cerrar no cancela nada: la clase se termina igual -->
-            <Button variant="outline" size="md" @click="close">
-              {{ phase === 'creating' ? t('common.actions.close') : t('common.actions.cancel') }}
-            </Button>
-            <Button
-              v-if="step === 'choose'"
-              variant="primary"
-              size="md"
-              :icon-left="ArrowUpTrayIcon"
-              :loading="importer.busy.value"
-              :disabled="!canUpload"
-              @click="upload"
-            >
-              {{ t(`teacher.classes.import.upload`) }}
-            </Button>
-            <Button
-              v-else
-              variant="primary"
-              size="md"
-              :loading="phase === 'creating'"
-              :disabled="phase !== 'ready'"
-              @click="importer.create()"
-            >
-              {{ phase === 'creating' ? t(`teacher.classes.import.creating`) : t(`teacher.classes.import.create`) }}
-            </Button>
-          </template>
-        </div>
+        <template v-if="step === 'done'">
+          <Button variant="outline" size="md" @click="close">
+            {{ t('common.actions.close') }}
+          </Button>
+          <Button v-if="phase === 'done'" variant="primary" size="md" @click="openClass">
+            {{ t(`teacher.classes.import.go_class`) }}
+          </Button>
+          <Button v-else variant="primary" size="md" @click="startOver">
+            {{ t(`teacher.classes.import.choose_another`) }}
+          </Button>
+        </template>
+        <template v-else>
+          <!-- Mientras se crea, cerrar no cancela nada: la clase se termina igual -->
+          <Button variant="outline" size="md" @click="close">
+            {{ phase === 'creating' ? t('common.actions.close') : t('common.actions.cancel') }}
+          </Button>
+          <!-- Paso 1: subir; con la subida cortada, seguirla; con la lectura
+               fallida, volver a leer el mismo archivo ya subido (sin gastar
+               otra importación del día). El mismo botón: el foco se queda. -->
+          <Button
+            v-if="step === 'choose'"
+            variant="primary"
+            size="md"
+            :icon-left="primaryAction.icon"
+            :loading="importer.busy.value"
+            :disabled="!primaryAction.enabled"
+            @click="primaryAction.run"
+          >
+            {{ primaryAction.label }}
+          </Button>
+          <Button
+            v-else
+            variant="primary"
+            size="md"
+            :loading="phase === 'creating'"
+            :disabled="phase !== 'ready' && phase !== 'creating'"
+            @click="importer.create()"
+          >
+            {{ phase === 'creating' ? t(`teacher.classes.import.creating`) : t(`teacher.classes.import.create`) }}
+          </Button>
+        </template>
       </div>
     </template>
   </Modal>
@@ -343,6 +337,12 @@ const accountsClassId = ref<string | number>('')
 const fileFieldRef = ref<{ reset: () => void; focus: () => void } | null>(null)
 const reviewHeadingRef = ref<HTMLElement | null>(null)
 const resultRef = ref<HTMLElement | null>(null)
+const choiceAlertRef = ref<HTMLElement | null>(null)
+const createAlertRef = ref<HTMLElement | null>(null)
+const creatingRef = ref<HTMLElement | null>(null)
+
+/** La importación que se estaba creando al cerrar la ventana: Mis clases la espera. */
+const pendingImport = useState<string | null>('class-import:pending', () => null)
 
 const progressLabelId = `import-progress-${useId()}`.replace(/[^\w-]/g, '-')
 const studentsTitleId = `import-students-${useId()}`.replace(/[^\w-]/g, '-')
@@ -408,14 +408,41 @@ const rejectedContent = computed(() => {
   )
 })
 
+/** Se puede subir el elegido: no es un CSV ni el que ya se ha rechazado por lo que trae. */
 const canUpload = computed(
-  () =>
-    !!chosen.value &&
-    chosenKind.value !== 'csv' &&
-    !importer.busy.value &&
-    phase.value !== 'interrupted' &&
-    !rejectedContent.value
+  () => !!chosen.value && chosenKind.value !== 'csv' && !rejectedContent.value
 )
+
+/**
+ * El botón principal del paso 1. Subir el archivo; con la subida cortada,
+ * seguirla donde se quedó; con la lectura fallida por la red o la API, volver
+ * a leer el archivo que ya está subido. Seguir o volver a leer usan la misma
+ * importación: no gastan otra de las del día.
+ */
+const primaryAction = computed(() => {
+  if (phase.value === 'interrupted') {
+    return {
+      label: t(`teacher.classes.import.resume`),
+      icon: ArrowPathIcon,
+      enabled: true,
+      run: () => void importer.resume(),
+    }
+  }
+  if (phase.value === 'analyze_failed') {
+    return {
+      label: t(`teacher.classes.import.retry_read`),
+      icon: ArrowPathIcon,
+      enabled: true,
+      run: () => void importer.analyze(),
+    }
+  }
+  return {
+    label: t(`teacher.classes.import.upload`),
+    icon: ArrowUpTrayIcon,
+    enabled: canUpload.value,
+    run: upload,
+  }
+})
 
 /** Clases donde se pueden crear cuentas: activas y con administración. */
 const accountTargets = computed(() =>
@@ -444,8 +471,11 @@ const progressText = computed(() => {
   return t(`teacher.classes.import.uploading`)
 })
 
-/** Lo que oye el lector de pantalla: el avance de 10 en 10, la lectura y la creación. */
+/** Lo que oye el lector de pantalla: el avance de 10 en 10, los reintentos y la lectura. */
 const announcement = computed(() => {
+  if (phase.value === 'uploading' && importer.retrying.value) {
+    return t(`teacher.classes.import.retrying`)
+  }
   if (phase.value === 'uploading') {
     const percent = announcedPercent(importer.percent.value)
     return t(`teacher.classes.import.uploading_announce`, { percent: formatNumber(percent, locale.value) })
@@ -537,6 +567,7 @@ const failedReason = computed(() =>
 watch(phase, value => {
   const classId = importer.task.value?.classId
   if (value === 'done' && classId) emit('imported', classId)
+  if (value === 'done' || value === 'failed') pendingImport.value = null
 })
 
 // ---- Foco: cada paso, su encabezado o su resultado ----
@@ -546,6 +577,20 @@ watch(step, async (value, previous) => {
   if (value === 'review' && previous === 'choose') reviewHeadingRef.value?.focus()
   else if (value === 'done') resultRef.value?.focus()
   else if (value === 'choose' && previous) fileFieldRef.value?.focus()
+})
+
+// Un rechazo por lo que trae deja el botón principal desactivado: el foco va al
+// motivo, no a la página. Creando, o con un error al crear, se ve lo que pasa
+// aunque el informe sea largo.
+watch(phase, async value => {
+  await nextTick()
+  if (value === 'rejected' && rejectedContent.value) choiceAlertRef.value?.focus()
+  if (value === 'creating') creatingRef.value?.scrollIntoView({ block: 'nearest' })
+})
+watch(createProblem, async problem => {
+  if (!problem) return
+  await nextTick()
+  createAlertRef.value?.scrollIntoView({ block: 'nearest' })
 })
 
 // ---- Acciones ----
@@ -571,6 +616,8 @@ function openClass() {
 }
 
 function close() {
+  // Cerrada mientras se crea: la clase llegará igual, y Mis clases se pone al día.
+  if (phase.value === 'creating') pendingImport.value = importer.upload.value?.id ?? null
   importer.cancel()
   emit('update:modelValue', false)
 }

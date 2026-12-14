@@ -904,6 +904,7 @@
           "done": "eginda"
         },
         "intro": "Sortu klase berri bat ITAKAIren edo MyClassGameren kopia batetik. Fitxategia ez da aldatzen, eta zure klaseak ez dira ukitzen.",
+        "limit_note": "Inportazio bakoitza zure eguneko kopia eta inportazioen mugan zenbatzen da.",
         "file_label": "Klasearen fitxategia",
         "file_types": "ITAKAItik esportatutako .zip-a edo MyClassGameren kopia duen .json-a · gehienez {max}",
         "json_too_large": "MyClassGameren kopia batek ezin du {max} baino gehiago izan.",
@@ -915,7 +916,7 @@
         "paused": "Igoera pausatuta dago.",
         "reading": "Fitxategia irakurtzen…",
         "resume": "Jarraitu igotzen",
-        "retry": "Saiatu berriro",
+        "retry_read": "Saiatu berriro irakurtzen",
         "review_heading": "Fitxategiak dakarrena",
         "source": {
           "itakai": "ITAKAI {app} bertsioaren kopia · {format} formatua",
@@ -962,8 +963,8 @@
         },
         "errors": {
           "interrupted": "Igoera eten egin da. Egiaztatu konexioa eta jarraitu: ez da hasieratik hasi behar.",
-          "analyze": "Ezin izan da fitxategia irakurri. Saiatu berriro.",
-          "create": "Zerbaitek huts egin du sortzean. Berriro saia zaitezke."
+          "analyze": "Ezin izan da fitxategia irakurri, baina igota dago jada: saiatu berriro irakurtzen, berriro igo gabe.",
+          "create": "Zerbaitek huts egin du sortzean. Aukeratu fitxategia berriro, berriro saiatzeko."
         },
         "report": {
           "title": "Ez dago ezer berrikusteko | Berrikusi behar da (1) | Berrikusi behar da ({count})",
@@ -1088,8 +1089,8 @@
           "mcg_custom_words_not_imported": "Txanponaren, XParen edo bizitzaren izen bereziak ez dira ekartzen: ITAKAIk bereak erabiltzen ditu.",
           "mcg_class_was_archived": "Klasea artxibatuta zegoen MyClassGamen: artxibatu gabe iristen da.",
           "mcg_tasks_orphaned": "Kopian ez dagoen erronka bateko zeregin 1 ez da iristen. | Kopian ez dauden erronketako {count} zeregin ez dira iristen.",
-          "mcg_list_missing": "Kopiak ez dakar «{list}» zerrenda: hutsik dagoela jotzen da.",
-          "mcg_unknown_key": "Kopiak «{key}» dakar, eta ez dugu ezagutzen (agian MyClassGameren bertsio berriago batekoa da): kanpoan utzi da.",
+          "mcg_list_missing": "Kopiari bere zerrendetako bat falta zaio: hutsik dagoela jotzen da.",
+          "mcg_unknown_key": "Kopiak ezagutzen ez ditugun datuak dakartza (agian MyClassGameren bertsio berriago batekoak): kanpoan utzi dira.",
           "report_truncated": "Eta abisu 1 gehiago, txostenean sartzen ez dena. | Eta {omitted} abisu gehiago, txostenean sartzen ez direnak."
         },
         "codes_extra": {

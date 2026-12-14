@@ -19,6 +19,7 @@ const {
 
 const {
   groupReport,
+  noticeCount,
   omittedCount,
   reportForMode,
   reviewCount,
@@ -109,9 +110,21 @@ test('el recuento suma los avisos que no han cabido en el informe', () => {
     item('report_truncated', { omitted: 37, text_clipped: 37 }),
   ]
   assert.equal(omittedCount(report), 37)
+  assert.equal(noticeCount(report), 39)
   assert.equal(reviewCount(report), 39)
   assert.equal(reviewCount([]), 0)
   assert.equal(omittedCount([item('report_truncated', { omitted: 'x' })]), 0)
+})
+
+test('por revisar cuenta solo el grupo «Para revisar», también entre los omitidos', () => {
+  const report = [
+    item('mcg_completion_bonus', { xp: 50, missions: 3, total: 150 }),
+    item('mcg_hp_scaled', { points: 1, iniHP: 12, lives: 8 }),
+    item('mcg_students_not_imported', { count: 45 }),
+    item('report_truncated', { omitted: 12, mcg_hp_scaled: 10, deadline_past: 2 }),
+  ]
+  assert.equal(noticeCount(report), 15)
+  assert.equal(reviewCount(report), 3)
 })
 
 test('se agrupa en orden y se juntan los avisos que solo cambian de fila', () => {

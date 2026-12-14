@@ -904,6 +904,7 @@
           "done": "fet"
         },
         "intro": "Crea una classe nova a partir d’una còpia d’ITAKAI o de MyClassGame. El fitxer no canvia i no es toca cap de les teues classes.",
+        "limit_note": "Cada importació compta per al teu límit diari de còpies i importacions.",
         "file_label": "Fitxer de la classe",
         "file_types": ".zip exportat des d’ITAKAI o .json amb la còpia de MyClassGame · fins a {max}",
         "json_too_large": "Una còpia de MyClassGame no pot pesar més de {max}.",
@@ -915,7 +916,7 @@
         "paused": "La pujada està en pausa.",
         "reading": "S’està llegint el fitxer…",
         "resume": "Continuar la pujada",
-        "retry": "Torna-ho a intentar",
+        "retry_read": "Tornar a intentar la lectura",
         "review_heading": "El que porta el fitxer",
         "source": {
           "itakai": "Còpia d’ITAKAI {app} · format {format}",
@@ -962,8 +963,8 @@
         },
         "errors": {
           "interrupted": "S’ha tallat la pujada. Comprova la connexió i continua: no cal començar de zero.",
-          "analyze": "No s’ha pogut llegir el fitxer. Torna-ho a intentar.",
-          "create": "Alguna cosa ha fallat en crear-la. Pots tornar-ho a intentar."
+          "analyze": "No s’ha pogut llegir el fitxer, però ja està pujat: torna a intentar la lectura sense pujar-lo una altra vegada.",
+          "create": "Alguna cosa ha fallat en crear-la. Tria el fitxer una altra vegada per a tornar-ho a intentar."
         },
         "report": {
           "title": "Res per revisar | Cal revisar (1) | Cal revisar ({count})",
@@ -1088,8 +1089,8 @@
           "mcg_custom_words_not_imported": "Els noms propis de la moneda, l’XP o la vida no es porten: ITAKAI usa els seus.",
           "mcg_class_was_archived": "La classe estava arxivada en MyClassGame: arriba sense arxivar.",
           "mcg_tasks_orphaned": "1 tasca d’un repte que no està en la còpia no arriba. | {count} tasques de reptes que no estan en la còpia no arriben.",
-          "mcg_list_missing": "La còpia no porta la llista «{list}»: compta com a buida.",
-          "mcg_unknown_key": "La còpia porta «{key}», que no coneixem (potser d’una versió més nova de MyClassGame): s’ha deixat fora.",
+          "mcg_list_missing": "A la còpia li falta una de les seues llistes: compta com a buida.",
+          "mcg_unknown_key": "La còpia porta dades que no coneixem (potser d’una versió més nova de MyClassGame): s’han deixat fora.",
           "report_truncated": "I 1 avís més, que no cap en l’informe. | I {omitted} avisos més, que no caben en l’informe."
         },
         "codes_extra": {

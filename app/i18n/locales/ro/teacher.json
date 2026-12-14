@@ -904,6 +904,7 @@
           "done": "gata"
         },
         "intro": "Creează o clasă nouă dintr-o copie ITAKAI sau MyClassGame. Fișierul nu se schimbă și niciuna dintre clasele tale nu este atinsă.",
+        "limit_note": "Fiecare import se socotește în limita ta zilnică de copii și importuri.",
         "file_label": "Fișierul clasei",
         "file_types": ".zip exportat din ITAKAI sau .json cu copia din MyClassGame · până la {max}",
         "json_too_large": "O copie MyClassGame nu poate avea peste {max}.",
@@ -915,7 +916,7 @@
         "paused": "Încărcarea este în pauză.",
         "reading": "Se citește fișierul…",
         "resume": "Continuă încărcarea",
-        "retry": "Încearcă din nou",
+        "retry_read": "Încearcă din nou citirea",
         "review_heading": "Ce aduce fișierul",
         "source": {
           "itakai": "Copie ITAKAI {app} · format {format}",
@@ -962,8 +963,8 @@
         },
         "errors": {
           "interrupted": "Încărcarea s-a întrerupt. Verifică conexiunea și continuă: nu trebuie să o iei de la capăt.",
-          "analyze": "Fișierul nu a putut fi citit. Încearcă din nou.",
-          "create": "Ceva n-a mers la crearea ei. Poți încerca din nou."
+          "analyze": "Fișierul nu a putut fi citit, dar este deja încărcat: încearcă din nou citirea fără să-l încarci iar.",
+          "create": "Ceva n-a mers la crearea ei. Alege din nou fișierul ca să încerci iar."
         },
         "report": {
           "title": "Nimic de verificat | De verificat (1) | De verificat ({count})",
@@ -1088,8 +1089,8 @@
           "mcg_custom_words_not_imported": "Numele proprii pentru monede, XP sau viață nu sunt aduse: ITAKAI le folosește pe ale sale.",
           "mcg_class_was_archived": "Clasa era arhivată în MyClassGame: ajunge nearhivată.",
           "mcg_tasks_orphaned": "1 sarcină a unei provocări care nu e în copie nu ajunge. | Sarcini ale unor provocări care nu sunt în copie: {count}. Nu ajung.",
-          "mcg_list_missing": "Copia nu aduce lista „{list}”: se consideră goală.",
-          "mcg_unknown_key": "Copia aduce „{key}”, pe care nu-l cunoaștem (poate dintr-o versiune MyClassGame mai nouă): a fost lăsat deoparte.",
+          "mcg_list_missing": "Copiei îi lipsește una dintre liste: se consideră goală.",
+          "mcg_unknown_key": "Copia aduce date pe care nu le cunoaștem (poate dintr-o versiune MyClassGame mai nouă): au fost lăsate deoparte.",
           "report_truncated": "Și încă 1 anunț, care nu încape în raport. | Și alte anunțuri care nu încap în raport: {omitted}."
         },
         "codes_extra": {

@@ -105,11 +105,34 @@ async function loadTrashCount() {
   }
 }
 
-// Importar una clase desde un archivo: la nueva sale en la lista en cuanto está.
+// Importar una clase desde un archivo: la nueva sale en la lista en cuanto está,
+// también si se cerró la ventana mientras se creaba: al llegar su aviso («Clase
+// importada») o al volver aquí con una importación pendiente.
 const importOpen = ref(false)
+const notificationsStore = useNotificationsStore()
+const pendingImport = useState<string | null>('class-import:pending', () => null)
+
 function onImported() {
   void classesStore.ensureTeacherClasses(true)
 }
+
+const importNotices = computed(() =>
+  notificationsStore.notifications.filter(
+    n => n.type === 'class_import_done' || n.type === 'class_import_failed'
+  )
+)
+watch(
+  () => importNotices.value.map(n => n.id),
+  (_ids, before) => {
+    const fresh = importNotices.value.filter(n => !before.includes(n.id))
+    if (fresh.length === 0) return
+    if (fresh.some(n => n.type === 'class_import_done')) onImported()
+    const pendingId = pendingImport.value
+    if (pendingId && fresh.some(n => n.metadata?.transferId === pendingId)) {
+      pendingImport.value = null
+    }
+  }
+)
 
 const navigateToClass = (classId: string) => {
   router.push(`/profesor/clases/${classId}`)
@@ -136,10 +159,15 @@ const archiveClass = (classId: string) => setArchived(classId, true)
 const unarchiveClass = (classId: string) => setArchived(classId, false)
 
 onMounted(async () => {
+  // Si su aviso ya ha llegado, la lista que se pide ahora ya la trae: ya no está pendiente.
+  const pendingId = pendingImport.value
+  const arrived = importNotices.value.some(n => n.metadata?.transferId === pendingId)
   await Promise.all([
-    classesStore.ensureTeacherClasses(),
+    // Con una importación pendiente, la lista de antes puede no tener la clase nueva.
+    classesStore.ensureTeacherClasses(!!pendingImport.value),
     teacherStore.ensureArchivedClasses(),
     loadTrashCount(),
   ])
+  if (pendingId && arrived) pendingImport.value = null
 })
 </script>

@@ -44,9 +44,6 @@ const FILE_USE_KEYS: Record<string, string> = {
   badge: 'teacher.classes.import.entities.badges',
 }
 
-/** Los avisos que nombran un dato del propio archivo, tal cual: no tiene traducción. */
-const RAW_FIELD_CODES = new Set(['newer_version_field'])
-
 const GROUP_LOOK: Record<ReviewGroupKey, { tone: StatusTone; icon: Component }> = {
   review: { tone: 'warning', icon: ExclamationTriangleIcon },
   adjusted: { tone: 'info', icon: ArrowPathIcon },
@@ -114,47 +111,76 @@ export function useImportReport() {
     return te(key) ? t(key) : undefined
   }
 
-  /** Dónde está el aviso (en un enigma, su título…) y cuántas veces sale, en una línea. */
-  function itemContext(item: ReviewItem, times = 1): string | undefined {
+  const quoted = (value: unknown) =>
+    typeof value === 'string' && value.trim() ? `«${value.trim()}»` : undefined
+
+  /**
+   * Dónde está el aviso, en una línea: en qué (misión, enigma, tienda…), su
+   * título si la API lo da (`detail.title`: el de la misión, el enigma, el
+   * comportamiento, el artículo o el fichero, nunca de personas), el campo y,
+   * de un fichero, para qué se usaba. Nunca un nombre técnico tal cual: un
+   * campo que no conocemos (de una versión más nueva, por ejemplo) no sale.
+   */
+  function itemContext(item: ReviewItem): string | undefined {
+    const detail = item.detail ?? {}
     const parts: string[] = []
     const entityKey = `teacher.classes.import.entities.${item.entity ?? ''}`
     if (item.entity && te(entityKey)) parts.push(t(entityKey))
-    const field = item.detail?.field ?? item.detail?.entry
-    if (RAW_FIELD_CODES.has(item.code)) {
-      if (typeof field === 'string' && field) parts.push(`«${field}»`)
-    } else {
-      const label = fieldLabel(field)
-      if (label) parts.push(label)
-    }
-    // Un fichero del archivo: para qué se usaba (portada, documento, insignia) y su nombre.
-    const use = item.detail?.use
+    const title = quoted(detail.title)
+    if (title) parts.push(title)
+    const label = fieldLabel(detail.field ?? detail.entry)
+    if (label) parts.push(label)
+    // Un fichero del archivo: para qué se usaba (portada, documento, insignia) y,
+    // sin título, el nombre con el que se subió.
+    const use = detail.use
     if (typeof use === 'string' && use in FILE_USE_KEYS) parts.push(t(FILE_USE_KEYS[use]!))
-    const fileName = item.detail?.fileName
-    if (typeof fileName === 'string' && fileName) parts.push(`«${fileName}»`)
+    const fileName = title ? undefined : quoted(detail.fileName)
+    if (fileName) parts.push(fileName)
     // El valor que no está en las listas (una asignatura de otra instalación), tal cual.
-    const value = item.detail?.value
-    if (item.code === 'class_metadata_unknown' && typeof value === 'string' && value) {
-      parts.push(`«${value}»`)
-    }
-    if (times > 1)
-      parts.push(t(`teacher.classes.import.report.times`, { count: num(times) }, times))
+    const value = item.code === 'class_metadata_unknown' ? quoted(detail.value) : undefined
+    if (value) parts.push(value)
     return parts.length ? parts.join(' · ') : undefined
   }
 
-  /** El informe en sus grupos, con sus textos, para `ImportReviewList`. */
+  /** «… · 3 veces» detrás del contexto, si el aviso sale más de una vez igual. */
+  function withTimes(context: string | undefined, times: number): string | undefined {
+    if (times <= 1) return context
+    const many = t(`teacher.classes.import.report.times`, { count: num(times) }, times)
+    return context ? `${context} · ${many}` : many
+  }
+
+  /**
+   * El informe en sus grupos, con sus textos, para `ImportReviewList`. Los
+   * avisos que se leen igual (mismo texto y mismo sitio) van en una línea con
+   * cuántas veces salen: dos listas que faltan en una copia, por ejemplo.
+   */
   function groupsOf(items: readonly ReviewItem[]): ReviewListGroup[] {
-    return groupReport(items).map(group => ({
-      key: group.key,
-      label: t(`teacher.classes.import.report.groups.${group.key}`),
-      ...GROUP_LOOK[group.key],
-      count: group.count,
-      items: group.items.map(({ item, times }, index) => ({
-        key: `${group.key}-${index}`,
-        code: item.code,
-        text: itemText(item),
-        context: itemContext(item, times),
-      })),
-    }))
+    return groupReport(items).map(group => {
+      const lines = new Map<
+        string,
+        { code: string; text: string; context?: string; times: number }
+      >()
+      for (const { item, times } of group.items) {
+        const text = itemText(item)
+        const context = itemContext(item)
+        const key = `${text}\u0000${context ?? ''}`
+        const seen = lines.get(key)
+        if (seen) seen.times += times
+        else lines.set(key, { code: item.code, text, context, times })
+      }
+      return {
+        key: group.key,
+        label: t(`teacher.classes.import.report.groups.${group.key}`),
+        ...GROUP_LOOK[group.key],
+        count: group.count,
+        items: [...lines.values()].map((line, index) => ({
+          key: `${group.key}-${index}`,
+          code: line.code,
+          text: line.text,
+          context: withTimes(line.context, line.times),
+        })),
+      }
+    })
   }
 
   /** «Para revisar: 3 · Adaptado a ITAKAI: 8 · No se ha traído: 12». */

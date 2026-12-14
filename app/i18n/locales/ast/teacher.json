@@ -904,6 +904,7 @@
           "done": "fecho"
         },
         "intro": "Crea una clase nueva a partir d'una copia d'ITAKAI o de MyClassGame. El ficheru nun camuda y nun se toca denguna de les tos clases.",
+        "limit_note": "Cada importación cuenta pal to llímite diariu de copies ya importaciones.",
         "file_label": "Ficheru de la clase",
         "file_types": ".zip esportáu dende ITAKAI o .json cola copia de MyClassGame · hasta {max}",
         "json_too_large": "Una copia de MyClassGame nun pue pesar más de {max}.",
@@ -915,7 +916,7 @@
         "paused": "La xubida ta en posa.",
         "reading": "Lleendo'l ficheru…",
         "resume": "Siguir cola xubida",
-        "retry": "Tornar a intentalo",
+        "retry_read": "Tornar a intentar la llectura",
         "review_heading": "Lo que trai el ficheru",
         "source": {
           "itakai": "Copia d'ITAKAI {app} · formatu {format}",
@@ -962,8 +963,8 @@
         },
         "errors": {
           "interrupted": "Cortóse la xubida. Comprueba la conexón y sigui: nun fai falta entamar de cero.",
-          "analyze": "Nun se pudo lleer el ficheru. Vuelvi intentalo.",
-          "create": "Daqué falló al creala. Pues volver a intentalo."
+          "analyze": "Nun se pudo lleer el ficheru, pero yá ta xubíu: vuelvi intentar la llectura ensin xubilu otra vegada.",
+          "create": "Daqué falló al creala. Escueyi'l ficheru otra vegada pa volver a intentalo."
         },
         "report": {
           "title": "Nada por revisar | Rique revisión (1) | Rique revisión ({count})",
@@ -1088,8 +1089,8 @@
           "mcg_custom_words_not_imported": "Los nomes propios de la moneda, la XP o la vida nun se traen: ITAKAI usa los sos.",
           "mcg_class_was_archived": "La clase taba archivada en MyClassGame: llega ensin archivar.",
           "mcg_tasks_orphaned": "1 xera d'un retu que nun ta na copia nun llega. | {count} xeres de retos que nun tán na copia nun lleguen.",
-          "mcg_list_missing": "La copia nun trai la llista «{list}»: cuenta como balera.",
-          "mcg_unknown_key": "La copia trai «{key}», que nun conocemos (quiciabes d'una versión más nueva de MyClassGame): dexóse fuera.",
+          "mcg_list_missing": "A la copia fáltai una de les sos llistes: cuenta como balera.",
+          "mcg_unknown_key": "La copia trai datos que nun conocemos (quiciabes d'una versión más nueva de MyClassGame): dexáronse fuera.",
           "report_truncated": "Y 1 avisu más, que nun cabe nel informe. | Y {omitted} avisos más, que nun caben nel informe."
         },
         "codes_extra": {

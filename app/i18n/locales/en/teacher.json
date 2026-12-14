@@ -904,6 +904,7 @@
           "done": "done"
         },
         "intro": "Create a new class from an ITAKAI or MyClassGame copy. The file doesn’t change and none of your classes are touched.",
+        "limit_note": "Each import counts towards your daily limit of copies and imports.",
         "file_label": "Class file",
         "file_types": ".zip exported from ITAKAI or .json with the MyClassGame copy · up to {max}",
         "json_too_large": "A MyClassGame copy can’t be larger than {max}.",
@@ -915,7 +916,7 @@
         "paused": "The upload is paused.",
         "reading": "Reading the file…",
         "resume": "Continue the upload",
-        "retry": "Try again",
+        "retry_read": "Try reading again",
         "review_heading": "What the file contains",
         "source": {
           "itakai": "ITAKAI {app} copy · format {format}",
@@ -962,8 +963,8 @@
         },
         "errors": {
           "interrupted": "The upload was cut off. Check your connection and continue: there’s no need to start over.",
-          "analyze": "The file could not be read. Please try again.",
-          "create": "Something went wrong while creating it. You can try again."
+          "analyze": "The file could not be read, but it is already uploaded: try reading it again without uploading it again.",
+          "create": "Something went wrong while creating it. Choose the file again to try again."
         },
         "report": {
           "title": "Nothing to review | Needs review (1) | Needs review ({count})",
@@ -1088,8 +1089,8 @@
           "mcg_custom_words_not_imported": "The custom names for coins, XP or health aren’t brought over: ITAKAI uses its own.",
           "mcg_class_was_archived": "The class was archived in MyClassGame: it arrives unarchived.",
           "mcg_tasks_orphaned": "1 task from a challenge that isn’t in the copy doesn’t arrive. | {count} tasks from challenges that aren’t in the copy don’t arrive.",
-          "mcg_list_missing": "The copy doesn’t include the “{list}” list: it counts as empty.",
-          "mcg_unknown_key": "The copy includes “{key}”, which we don’t recognize (maybe from a newer version of MyClassGame): it has been left out.",
+          "mcg_list_missing": "The copy is missing one of its lists: it counts as empty.",
+          "mcg_unknown_key": "The copy includes data we don’t recognize (maybe from a newer version of MyClassGame): it has been left out.",
           "report_truncated": "And 1 more notice that doesn’t fit in the report. | And {omitted} more notices that don’t fit in the report."
         },
         "codes_extra": {

@@ -24,7 +24,7 @@
           type="file"
           :accept="accept"
           :disabled="disabled"
-          :aria-describedby="describedby"
+          :aria-describedby="[typesText ? typesId : '', describedby].filter(Boolean).join(' ') || undefined"
           :aria-invalid="shownError ? 'true' : undefined"
           class="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
           @change="onChange"
@@ -48,8 +48,17 @@
           <p class="text-sm font-medium text-navy-700">
             {{ dropText ?? t('common.file_drop.drop') }}
           </p>
-          <p v-if="typesText" class="mt-1 text-xs text-navy-700/70">{{ typesText }}</p>
         </div>
+        <!-- Los tipos y el tope describen el campo siempre; con un archivo ya
+             elegido, solo para el lector de pantalla -->
+        <p
+          v-if="typesText"
+          :id="typesId"
+          class="pointer-events-none"
+          :class="model ? 'sr-only' : 'mt-1 text-xs text-navy-700/70'"
+        >
+          {{ typesText }}
+        </p>
       </div>
       <!-- El archivo elegido, dicho al lector de pantalla al elegirlo -->
       <p class="sr-only" aria-live="polite">{{ chosenText }}</p>
@@ -107,6 +116,8 @@ const model = defineModel<File | null>({ default: null })
 const { t, locale } = useI18n()
 
 const inputRef = ref<HTMLInputElement | null>(null)
+/** Los tipos y el tope, también para el lector de pantalla (`aria-describedby`). */
+const typesId = `file-types-${useId()}`.replace(/[^\w-]/g, '-')
 const dragging = ref(false)
 /** Por qué no vale el último archivo elegido, si no vale. */
 const ownError = ref('')

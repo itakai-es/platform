@@ -90,9 +90,33 @@ export function omittedCount(items: readonly ReviewItem[]): number {
   return Number.isFinite(omitted) && omitted > 0 ? Math.floor(omitted) : 0
 }
 
-/** Cuántas cosas hay por revisar: cada aviso, más los que no han cabido en el informe. */
-export function reviewCount(items: readonly ReviewItem[]): number {
+/** Cuántos avisos hay en total: cada uno, más los que no han cabido en el informe. */
+export function noticeCount(items: readonly ReviewItem[]): number {
   return items.filter(item => item.code !== REPORT_TRUNCATED).length + omittedCount(items)
+}
+
+/**
+ * Cuántas cosas hay por revisar: solo las del grupo «Para revisar», también
+ * las que no han cabido en el informe (que se cuentan por código). Lo adaptado
+ * y lo que no se ha traído se cuenta en el informe, pero no es trabajo
+ * pendiente: el paso 3, el aviso de la clase y «Requiere revisión (N)» dicen
+ * lo mismo.
+ */
+export function reviewCount(items: readonly ReviewItem[]): number {
+  let count = 0
+  for (const item of items) {
+    if (item.code !== REPORT_TRUNCATED) {
+      if (reviewGroupOf(item.code) === 'review') count++
+      continue
+    }
+    for (const [code, value] of Object.entries(item.detail ?? {})) {
+      const omitted = Number(value)
+      if (code !== 'omitted' && Number.isFinite(omitted) && reviewGroupOf(code) === 'review') {
+        count += Math.max(0, Math.floor(omitted))
+      }
+    }
+  }
+  return count
 }
 
 /** Un aviso, con cuántas veces sale igual (mismo código, sitio y datos, en otra fila). */

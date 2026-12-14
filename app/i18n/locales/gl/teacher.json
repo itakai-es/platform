@@ -904,6 +904,7 @@
           "done": "feito"
         },
         "intro": "Crea unha clase nova a partir dunha copia de ITAKAI ou de MyClassGame. O ficheiro non cambia e non se toca ningunha das túas clases.",
+        "limit_note": "Cada importación conta para o teu límite diario de copias e importacións.",
         "file_label": "Ficheiro da clase",
         "file_types": ".zip exportado desde ITAKAI ou .json coa copia de MyClassGame · ata {max}",
         "json_too_large": "Unha copia de MyClassGame non pode pesar máis de {max}.",
@@ -915,7 +916,7 @@
         "paused": "A subida está en pausa.",
         "reading": "Lendo o ficheiro…",
         "resume": "Continuar a subida",
-        "retry": "Tentar de novo",
+        "retry_read": "Tentar ler de novo",
         "review_heading": "O que trae o ficheiro",
         "source": {
           "itakai": "Copia de ITAKAI {app} · formato {format}",
@@ -962,8 +963,8 @@
         },
         "errors": {
           "interrupted": "Cortouse a subida. Comproba a conexión e continúa: non fai falta comezar de cero.",
-          "analyze": "Non se puido ler o ficheiro. Téntao de novo.",
-          "create": "Algo fallou ao creala. Podes tentalo de novo."
+          "analyze": "Non se puido ler o ficheiro, pero xa está subido: tenta lelo de novo sen subilo outra vez.",
+          "create": "Algo fallou ao creala. Escolle o ficheiro outra vez para tentalo de novo."
         },
         "report": {
           "title": "Nada por revisar | Require revisión (1) | Require revisión ({count})",
@@ -1088,8 +1089,8 @@
           "mcg_custom_words_not_imported": "Os nomes propios da moeda, a XP ou a vida non se traen: ITAKAI usa os seus.",
           "mcg_class_was_archived": "A clase estaba arquivada en MyClassGame: chega sen arquivar.",
           "mcg_tasks_orphaned": "1 tarefa dun reto que non está na copia non chega. | {count} tarefas de retos que non están na copia non chegan.",
-          "mcg_list_missing": "A copia non trae a lista «{list}»: conta como baleira.",
-          "mcg_unknown_key": "A copia trae «{key}», que non coñecemos (quizais dunha versión máis nova de MyClassGame): deixouse fóra.",
+          "mcg_list_missing": "Á copia fáltalle unha das súas listas: conta como baleira.",
+          "mcg_unknown_key": "A copia trae datos que non coñecemos (quizais dunha versión máis nova de MyClassGame): deixáronse fóra.",
           "report_truncated": "E 1 aviso máis, que non cabe no informe. | E {omitted} avisos máis, que non caben no informe."
         },
         "codes_extra": {
