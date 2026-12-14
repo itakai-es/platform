@@ -111,6 +111,38 @@ describe('tope de avisos', () => {
   })
 })
 
+describe('juntar informes', () => {
+  it('addAll añade los avisos de otro informe con el tope de este, y sigue contando sus omitidos', () => {
+    const other = new ReviewReport()
+    for (let i = 0; i < REVIEW_ITEMS_LIMIT + 40; i++) other.add(REVIEW_CODES.TEXT_CLIPPED, 'enigmas', `e${i}`)
+    const report = new ReviewReport()
+    for (let i = 0; i < 10; i++) report.add(REVIEW_CODES.VALUE_ADJUSTED, 'shop', `s${i}`, { field: 'price' })
+    report.addAll(other.items)
+    // Uno más después de juntar: va delante del aviso de omitidos, si aún cabe; si no, se cuenta.
+    report.add(REVIEW_CODES.BADGE_EXTRA, 'badges', 'b1')
+
+    expect(report.items).toHaveLength(REVIEW_ITEMS_LIMIT + 1)
+    expect(report.items.slice(0, 10).every(i => i.code === REVIEW_CODES.VALUE_ADJUSTED)).toBe(true)
+    expect(report.items.at(-1)).toEqual({
+      code: REVIEW_CODES.REPORT_TRUNCATED,
+      entity: null,
+      ref: null,
+      // 10 del primero + 500 del otro no caben en 500: 10 del otro se omiten aquí, y 40 ya venían omitidos.
+      detail: { omitted: 10 + 40 + 1, text_clipped: 50, badge_extra: 1 },
+    })
+  })
+
+  it('con sitio de sobra, lo que se añade después sigue delante del aviso de omitidos', () => {
+    const other = new ReviewReport()
+    for (let i = 0; i < REVIEW_ITEMS_LIMIT + 3; i++) other.add(REVIEW_CODES.TEXT_CLIPPED, 'enigmas', `e${i}`)
+    const report = new ReviewReport()
+    report.addAll(other.items.slice(-1))
+    report.add(REVIEW_CODES.BADGE_EXTRA, 'badges', 'b1')
+    expect(report.items.map(i => i.code)).toEqual([REVIEW_CODES.BADGE_EXTRA, REVIEW_CODES.REPORT_TRUNCATED])
+    expect(report.items[1]!.detail).toEqual({ omitted: 3, text_clipped: 3 })
+  })
+})
+
 describe('tope de avisos al leer un archivo', () => {
   it('un archivo con cientos de enigmas recortados da un informe con tope', () => {
     const enigmas = Array.from({ length: 400 }, (_, i) => ({
@@ -149,7 +181,7 @@ describe('tope de avisos al leer un archivo', () => {
       files: [],
     }
     const files = exportEntries(serializeSnapshot(snapshot, { locale: 'es', files: new Map() }))
-    const { report, snapshot: read } = parseExport(files)
+    const { report, snapshot: read } = parseExport(files, { isPlatformUrl: () => false })
     expect(read.missions.flatMap(m => m.enigmas)).toHaveLength(800)
     expect(report).toHaveLength(REVIEW_ITEMS_LIMIT + 1)
     expect(report.at(-1)).toEqual({

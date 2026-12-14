@@ -68,6 +68,126 @@ export const REVIEW_CODES = {
   /** Esta instalación no tiene la IA configurada. */
   AI_NOT_CONFIGURED: 'ai_not_configured',
 
+  // ---- MyClassGame: convertido con una regla (decisión 14), con su cálculo en `detail` ----
+  // Las misiones `Grupal` usan `team_mission`, como las de un archivo de Itakai.
+
+  /**
+   * Itakai da XP al completar cada misión común y MyClassGame no: no se puede
+   * quitar misión a misión. `detail.xp` (por misión), `detail.missions` y
+   * `detail.total` (lo más que puede sumar cada estudiante).
+   */
+  MCG_COMPLETION_BONUS: 'mcg_completion_bonus',
+  /**
+   * Los niveles, con la curva de MyClassGame como niveles a medida: para pasar
+   * del nivel n al siguiente, `round(baseXp × ratio^(n−1))`. `detail.baseXp`
+   * (`levelXP`), `detail.ratio` (`levelXPRatio`), `detail.cap` (el nivel
+   * máximo) y `detail.tiers` (cuántos títulos de nivel llegan).
+   */
+  MCG_LEVELS_CURVE: 'mcg_levels_curve',
+  /** La curva de niveles no se puede leer (`levelXP` o `levelXPRatio`): llega la de serie de Itakai. */
+  MCG_LEVELS_DEFAULT: 'mcg_levels_default',
+  /** En MyClassGame el nivel se ponía a mano (`xpChangeLevel` apagado); en Itakai sale siempre de la XP. */
+  MCG_LEVELS_MANUAL: 'mcg_levels_manual',
+  /**
+   * Títulos de nivel que no llegan: de un nivel por encima del máximo, con el
+   * número ilegible o repetido. `detail.count` y `detail.cap`.
+   */
+  MCG_LEVELS_DROPPED: 'mcg_levels_dropped',
+  /**
+   * La vida que resta un comportamiento negativo, escalada a las 100 vidas de
+   * Itakai: `round(points × 100 / iniHP)`. `detail.points` (en MyClassGame),
+   * `detail.iniHP` (su vida inicial) y `detail.lives` (lo que resta en Itakai).
+   */
+  MCG_HP_SCALED: 'mcg_hp_scaled',
+  /**
+   * La vida inicial de MyClassGame (`iniHP`) no se puede leer: lo que restan
+   * los comportamientos llega sin escalar. `detail.behaviors`, cuántos.
+   */
+  MCG_HP_SCALE_INVALID: 'mcg_hp_scale_invalid',
+  /**
+   * Monedas por XP (`CoinXP`): cada recompensa de XP da también
+   * `round(xp × coins / xp)` monedas. `detail.coins` (`CoinsRel`), `detail.xp`
+   * (`XPsRel`), `detail.enigmas` y `detail.behaviors` (a cuántos se ha puesto).
+   */
+  MCG_COINS_FROM_XP: 'mcg_coins_from_xp',
+  /** Monedas por XP encendido, pero la relación no se puede leer: no se ponen monedas. */
+  MCG_COINS_RATIO_INVALID: 'mcg_coins_ratio_invalid',
+  /**
+   * XP de enigmas que no está entre las del formulario (20, 40, 60, 80, 100):
+   * llega tal cual. `detail.enigmas`, cuántos.
+   */
+  MCG_XP_OFF_SCALE: 'mcg_xp_off_scale',
+  /**
+   * La rúbrica de una tarea (`r1`…`r6`) llega como objetivos del enigma: en
+   * Itakai se aprueba con un porcentaje. `detail.enigmas`, cuántos.
+   */
+  MCG_RUBRIC_AS_OBJECTIVES: 'mcg_rubric_as_objectives',
+  /** Una tarea oculta: en Itakai los enigmas no se ocultan y llega visible. `detail.missionId`. */
+  MCG_TASK_HIDDEN: 'mcg_task_hidden',
+  /** Misiones que no veía el alumnado (`missionVisible` apagado): llegan bloqueadas. `detail.missions`. */
+  MCG_MISSIONS_LOCKED: 'mcg_missions_locked',
+  /** La energía de las cartas pasa a ser el maná de los poderes, y el maná llega encendido. `detail.powers`. */
+  MCG_ENERGY_AS_MANA: 'mcg_energy_as_mana',
+  /** Artículos y cartas que pedían un nivel mínimo: en Itakai no se pide. `detail.items`. */
+  MCG_MIN_LEVEL_DROPPED: 'mcg_min_level_dropped',
+  /** La categoría de cada comportamiento (`behaviourType`) va delante de su descripción. `detail.behaviors`. */
+  MCG_BEHAVIOR_CATEGORY: 'mcg_behavior_category',
+  /** Un nombre o un título vacío en MyClassGame: llega vacío y hay que ponérselo. `detail.field`. */
+  MCG_NAME_EMPTY: 'mcg_name_empty',
+
+  // ---- MyClassGame: no convertido, con cuántos había ----
+
+  /** El alumnado no se trae (decisión 15): se crea en «Crear cuentas». `detail.count`, cuántas personas. */
+  MCG_STUDENTS_NOT_IMPORTED: 'mcg_students_not_imported',
+  /**
+   * Las imágenes (Cloudinary) no se traen ni se descargan (decisión 16).
+   * `detail.count` (las de la lista de imágenes), `detail.cover` (si la clase
+   * tenía portada) y `detail.missions` (misiones con imagen).
+   */
+  MCG_IMAGES_NOT_IMPORTED: 'mcg_images_not_imported',
+  /** Las insignias de la clase: en Itakai son de cada misión y no se dan a mano. `detail.count`. */
+  MCG_BADGES_NOT_IMPORTED: 'mcg_badges_not_imported',
+  /** Los equipos (`groups`) no viajan. `detail.count`. */
+  MCG_TEAMS_NOT_IMPORTED: 'mcg_teams_not_imported',
+  /** Los eventos aleatorios: la ruleta de Itakai elige personas, no eventos. `detail.count`. */
+  MCG_EVENTS_NOT_IMPORTED: 'mcg_events_not_imported',
+  /** Los villanos: Itakai no los tiene. `detail.count`. */
+  MCG_VILLAIN_NOT_IMPORTED: 'mcg_villain_not_imported',
+  /** Las penalizaciones al perder la vida (`convictions`): Itakai no las tiene. `detail.count`. */
+  MCG_CONVICTIONS_NOT_IMPORTED: 'mcg_convictions_not_imported',
+  /** Los cromos: Itakai no los tiene. `detail.count` (cromos) y `detail.types` (tipos de cromo). */
+  MCG_STICKERS_NOT_IMPORTED: 'mcg_stickers_not_imported',
+  /** Las notas de cada tarea (`challengesXP`): son progreso del alumnado. `detail.count`. */
+  MCG_GRADES_NOT_IMPORTED: 'mcg_grades_not_imported',
+  /** El historial de comportamientos aplicados: es del alumnado. `detail.count`. */
+  MCG_BEHAVIOR_LOG_NOT_IMPORTED: 'mcg_behavior_log_not_imported',
+  /** Preguntas y cuestionarios: sin equivalente. `detail.questions` y `detail.quizzes`. */
+  MCG_QUIZZES_NOT_IMPORTED: 'mcg_quizzes_not_imported',
+  /** Las frases: sin equivalente. `detail.count`. */
+  MCG_QUOTES_NOT_IMPORTED: 'mcg_quotes_not_imported',
+  /**
+   * Datos personales que se descartan al leer y nunca se guardan: diario,
+   * cuaderno, chats y avisos. `detail.diary`, `detail.notebook`,
+   * `detail.chats` y `detail.notifications`, cuántos de cada.
+   */
+  MCG_PERSONAL_DATA_NOT_IMPORTED: 'mcg_personal_data_not_imported',
+  /**
+   * Los nombres propios de la moneda, la XP o la vida: Itakai no los tiene.
+   * `detail.coins`, `detail.xp` y `detail.hp`, cuáles tenían nombre.
+   */
+  MCG_CUSTOM_WORDS_NOT_IMPORTED: 'mcg_custom_words_not_imported',
+  /** La clase estaba archivada en MyClassGame: llega sin archivar. */
+  MCG_CLASS_WAS_ARCHIVED: 'mcg_class_was_archived',
+  /** Tareas de un reto que no está en la copia: no llegan. `detail.count`. */
+  MCG_TASKS_ORPHANED: 'mcg_tasks_orphaned',
+
+  // ---- MyClassGame: la copia comparada con la forma conocida ----
+
+  /** Una lista que la copia no trae: cuenta como vacía. `detail.list` y `detail.profile` (la forma conocida). */
+  MCG_LIST_MISSING: 'mcg_list_missing',
+  /** Una clave de la raíz que no conocemos (una versión más nueva): se ignora. `detail.key` y `detail.profile`. */
+  MCG_UNKNOWN_KEY: 'mcg_unknown_key',
+
   // ---- El propio informe ----
 
   /**
@@ -160,17 +280,40 @@ export class ReviewReport {
     const key = JSON.stringify(item)
     if (this.seen.has(key)) return
     this.seen.add(key)
-    if (this.items.length < REVIEW_ITEMS_LIMIT) {
-      this.items.push(item)
+    // El aviso de omitidos, si ya lo hay, sigue el último.
+    const kept = this.items.length - (this.omitted ? 1 : 0)
+    if (kept < REVIEW_ITEMS_LIMIT) {
+      this.items.splice(kept, 0, item)
       return
     }
+    this.countOmitted(code, 1)
+  }
+
+  /**
+   * Los avisos de otro informe (`items`, como los da `parseExport`), con el
+   * tope de este: los que aquel ya había omitido siguen contados por su código.
+   */
+  addAll(items: readonly ReviewItem[]): void {
+    for (const item of items) {
+      if (item.code !== REVIEW_CODES.REPORT_TRUNCATED) {
+        this.add(item.code, item.entity, item.ref, item.detail)
+        continue
+      }
+      for (const [code, count] of Object.entries(item.detail ?? {})) {
+        if (code !== 'omitted' && typeof count === 'number' && count > 0) this.countOmitted(code, count)
+      }
+    }
+  }
+
+  private countOmitted(code: string, count: number): void {
     if (!this.omitted) {
       this.omitted = { omitted: 0 }
       this.items.push({ code: REVIEW_CODES.REPORT_TRUNCATED, entity: null, ref: null, detail: this.omitted })
     }
-    this.omitted.omitted += 1
-    const byCode = this.omitted[code]
-    this.omitted[code] = (typeof byCode === 'number' ? byCode : 0) + 1
+    this.omitted.omitted += count
+    const key = cleanReviewText(code)
+    const byCode = this.omitted[key]
+    this.omitted[key] = (typeof byCode === 'number' ? byCode : 0) + count
   }
 }
 
@@ -221,6 +364,20 @@ export const REJECT_CODES = {
   HINT_LIMIT: 'EXPORT_HINT_LIMIT',
   /** Un fichero que se usa a la vez como documento (privado) y como imagen (pública). */
   FILE_USE_MIXED: 'EXPORT_FILE_USE_MIXED',
+
+  // ---- Una copia de MyClassGame (C3) ----
+
+  /**
+   * No es una copia de MyClassGame (ni un archivo de Itakai). `detail.reason`:
+   * `too_large`, `zip`, `students_csv` (el CSV del alumnado, que va a «Crear
+   * cuentas»), `not_json` o `shape` (ver `MCG_NOT_REASONS`).
+   */
+  MCG_NOT_RECOGNIZED: 'MCG_NOT_RECOGNIZED',
+  /**
+   * Parece una copia de MyClassGame, pero está rota. `detail.reason` (ver
+   * `MCG_BROKEN_REASONS`) y `detail.list`, la lista donde está el fallo.
+   */
+  MCG_BROKEN: 'MCG_BROKEN',
 } as const
 
 export type RejectCode = (typeof REJECT_CODES)[keyof typeof REJECT_CODES]
