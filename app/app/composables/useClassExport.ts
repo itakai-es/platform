@@ -14,16 +14,23 @@ import type { ClassTransfer, ClassTransferStatus } from '~/types/transfer.types'
  *
  * Bajarla pide un enlace firmado de unos minutos y va a él: la API la manda
  * como adjunto, así que el navegador la descarga sin salir de la página.
+ *
+ * Si no se puede pedir (ya hay una en marcha, el tope de hoy) o bajar, el
+ * motivo queda en `error` y lo cuenta la propia fila (`ClassExportStatus`).
  */
 
 /** Cómo está la copia de la clase, para la pantalla. */
 export type ClassExportState = 'idle' | 'preparing' | 'ready' | 'failed'
+
+/** Por qué no se ha podido pedir o bajar la copia: el texto, en `export.errors.<código>`. */
+export type ClassExportError = 'in_progress' | 'daily_limit' | 'request' | 'expired' | 'download'
 
 interface SharedExport {
   transfer: ClassTransfer | null
   loading: boolean
   requesting: boolean
   downloading: boolean
+  error: ClassExportError | null
 }
 
 /** Cada cuánto se pregunta por una copia que se está preparando. */
@@ -35,7 +42,10 @@ const IN_FLIGHT: ClassTransferStatus[] = ['uploading', 'queued', 'running']
 const pollers = new Map<string, { users: number; timer: ReturnType<typeof setTimeout> | null }>()
 
 /** El estado de una copia, sin la API: lo que se enseña. */
-export function classExportState(transfer: ClassTransfer | null, now = Date.now()): ClassExportState {
+export function classExportState(
+  transfer: ClassTransfer | null,
+  now = Date.now()
+): ClassExportState {
   if (!transfer) return 'idle'
   if (IN_FLIGHT.includes(transfer.status)) return 'preparing'
   if (transfer.status === 'done') {
@@ -49,8 +59,6 @@ export function classExportState(transfer: ClassTransfer | null, now = Date.now(
 
 export function useClassExport(classId: string) {
   const config = useRuntimeConfig()
-  const toast = useToast()
-  const { t } = useI18n()
   const api = (path: string) => `${config.public.apiBase}${path}`
 
   const shared = useState<SharedExport>(`class-export:${classId}`, () => ({
@@ -58,12 +66,14 @@ export function useClassExport(classId: string) {
     loading: false,
     requesting: false,
     downloading: false,
+    error: null,
   }))
 
   const transfer = computed(() => shared.value.transfer)
   const state = computed(() => classExportState(shared.value.transfer))
   const requesting = computed(() => shared.value.requesting)
   const downloading = computed(() => shared.value.downloading)
+  const error = computed(() => shared.value.error)
 
   // ---- El sondeo, mientras se prepara y alguien mira ----
 
@@ -117,6 +127,7 @@ export function useClassExport(classId: string) {
   async function request() {
     if (shared.value.requesting || state.value === 'preparing') return
     shared.value.requesting = true
+    shared.value.error = null
     try {
       const res = await $fetch<{ transfer: ClassTransfer }>(
         api(`/teacher/classes/${classId}/export`),
@@ -125,15 +136,14 @@ export function useClassExport(classId: string) {
       shared.value.transfer = res.transfer
       schedule()
     } catch (error) {
+      // Se cuenta junto a la fila (`ClassExportStatus`), donde se ha pedido.
       const code = errorCode(error)
-      toast.error(
+      shared.value.error =
         code === 'TRANSFER_IN_PROGRESS'
-          ? t('teacher.classes.export.errors.in_progress')
+          ? 'in_progress'
           : code === 'TRANSFER_DAILY_LIMIT'
-            ? t('teacher.classes.export.errors.daily_limit')
-            : t('teacher.classes.export.errors.request'),
-        { duration: 6000 }
-      )
+            ? 'daily_limit'
+            : 'request'
     } finally {
       shared.value.requesting = false
     }
@@ -144,6 +154,7 @@ export function useClassExport(classId: string) {
     const current = shared.value.transfer
     if (!current || shared.value.downloading) return
     shared.value.downloading = true
+    shared.value.error = null
     try {
       const res = await $fetch<{ url: string }>(api(`/transfers/${current.id}/link`), {
         method: 'POST',
@@ -152,10 +163,10 @@ export function useClassExport(classId: string) {
     } catch (error) {
       const status = errorStatus(error)
       if (status === 404 || status === 410) {
-        toast.error(t('teacher.classes.export.errors.expired'), { duration: 6000 })
+        shared.value.error = 'expired'
         await load()
       } else {
-        toast.error(t('teacher.classes.export.errors.download'), { duration: 6000 })
+        shared.value.error = 'download'
       }
     } finally {
       shared.value.downloading = false
@@ -179,5 +190,5 @@ export function useClassExport(classId: string) {
     pollers.delete(classId)
   })
 
-  return { transfer, state, requesting, downloading, request, download }
+  return { transfer, state, requesting, downloading, error, request, download }
 }

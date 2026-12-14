@@ -1,24 +1,28 @@
 <template>
-  <!-- Sin copia no ocupa sitio: el hueco de arriba (`spacing`) solo con algo que contar -->
-  <div :class="['flex flex-col gap-2 text-sm', state !== 'idle' && spacing]">
-    <!-- Región viva, siempre presente: se anuncia al empezar a prepararse y al
-         quedar lista. Vacía, no ocupa sitio. -->
-    <p role="status" aria-live="polite" class="flex items-center gap-2 text-navy-700 empty:hidden">
-      <template v-if="state === 'preparing'">
+  <!-- Sin nada que contar no ocupa sitio: el hueco de arriba (`spacing`), solo
+       cuando hay algo -->
+  <div :class="['text-sm', (state !== 'idle' || errorText) && spacing]">
+    <!-- Región viva, siempre presente y nunca oculta (vacía no ocupa sitio):
+         se anuncia al empezar a prepararse y al quedar lista. -->
+    <div role="status" aria-live="polite">
+      <p v-if="state === 'preparing'" class="flex items-center gap-2 text-navy-700">
         <ArrowPathIcon
           class="h-4 w-4 flex-shrink-0 animate-spin motion-reduce:animate-none"
           aria-hidden="true"
         />
         <span>{{ t('teacher.classes.export.preparing') }}</span>
-      </template>
-      <template v-else-if="state === 'ready' && transfer">
+      </p>
+      <p v-else-if="state === 'ready' && transfer" class="flex items-center gap-2 text-navy-700">
         <CheckCircleIcon class="h-4 w-4 flex-shrink-0" aria-hidden="true" />
         <span>{{ readyText }}</span>
-      </template>
-    </p>
+      </p>
+    </div>
 
     <!-- Lista: «Descargar» y hasta cuándo se puede -->
-    <div v-if="state === 'ready' && transfer" class="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div
+      v-if="state === 'ready' && transfer"
+      class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2"
+    >
       <Button
         v-if="withActions"
         type="button"
@@ -55,6 +59,18 @@
         {{ t('teacher.classes.export.retry') }}
       </Button>
     </div>
+
+    <!-- No se ha podido pedir o bajar (ya hay una en marcha, el tope de hoy…):
+         aquí mismo, junto al botón que se ha pulsado -->
+    <p
+      v-if="errorText"
+      role="alert"
+      class="flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-red-700"
+      :class="state !== 'idle' ? 'mt-2' : ''"
+    >
+      <ExclamationTriangleIcon class="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+      <span>{{ errorText }}</span>
+    </p>
   </div>
 </template>
 
@@ -73,6 +89,7 @@ import { formatFileSize } from '~/utils/number-format'
  * lista (cuándo, cuánto pesa y hasta cuándo se puede bajar) o el fallo. Con
  * `withActions`, también sus botones: «Descargar» y «Reintentar». Sin ellos (la
  * papelera), solo el texto: allí el botón «Descargar copia» hace las dos cosas.
+ * También por qué no se ha podido pedir o bajar (`error`), con `role="alert"`.
  * Cada estado lleva texto e icono, nunca solo color.
  */
 const props = withDefaults(
@@ -86,7 +103,12 @@ const props = withDefaults(
 )
 
 const { t, locale } = useI18n()
-const { transfer, state, requesting, downloading, request, download } = useClassExport(props.classId)
+const { transfer, state, requesting, downloading, error, request, download } = useClassExport(
+  props.classId
+)
+
+/** Por qué no se ha podido pedir o bajar la copia, si es el caso. */
+const errorText = computed(() => (error.value ? t(`teacher.classes.export.errors.${error.value}`) : ''))
 
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat(resolveDateLocale(locale.value), {
