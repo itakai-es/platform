@@ -1,12 +1,13 @@
 <template>
-  <!-- Encarga la copia y, cuando está lista, la baja; mientras se prepara, espera -->
+  <!-- Encarga la copia y, cuando está lista, la baja; mientras se prepara,
+       espera ocupado (no desactivado: el foco se queda en él) -->
   <Button
     type="button"
     variant="outline"
     size="md"
     :icon-left="ArrowDownTrayIcon"
-    :loading="requesting || downloading"
-    :disabled="disabled || state === 'preparing'"
+    :loading="requesting || downloading || state === 'preparing'"
+    :disabled="disabled"
     :aria-describedby="describedBy"
     @click="act"
   >

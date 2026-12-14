@@ -4,14 +4,14 @@
     :hint="t('teacher.classes.export.hint')"
   >
     <template #action>
-      <!-- Sin ventana ni confirmación: no cambia nada de la clase -->
+      <!-- Sin ventana ni confirmación: no cambia nada de la clase. Mientras se
+           prepara está ocupado, no desactivado: el foco se queda en él. -->
       <Button
         type="button"
         variant="outline"
         size="md"
         :icon-left="ArrowDownTrayIcon"
-        :loading="requesting"
-        :disabled="state === 'preparing'"
+        :loading="requesting || state === 'preparing'"
         @click="request"
       >
         {{ t('teacher.classes.export.cta') }}
