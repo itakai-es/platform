@@ -21,8 +21,9 @@ import { assertTransferQuota } from './transfers.service.js'
 
 /**
  * Importar una clase desde un archivo (bloque 7, entrega 6): las rutas que
- * usa la pantalla de importar, todas bajo `/teacher` y para docentes y
- * administración. Una tarea solo la ve quien la creó: la de otra persona
+ * usa la pantalla de importar, todas bajo `/teacher` y solo para el
+ * profesorado, como el resto de `/teacher`: importar crea una clase propia y la
+ * administración no tiene clases. Una tarea solo la ve quien la creó: la de otra persona
  * responde como si no existiera (404).
  *
  *   POST   /imports                     abre la subida: { fileName, size } → 201 { id, chunkSize, totalChunks }
@@ -101,12 +102,12 @@ export async function classImportRoutes(fastify: FastifyInstance, opts: ClassImp
   const chunkSize = opts.chunkSize ?? IMPORT_CHUNK_BYTES
   const totalChunks = (size: bigint | null) => (size === null ? 0 : Math.ceil(Number(size) / chunkSize))
 
-  // Con sesión y como docente o administración: importar crea una clase propia.
+  // Con sesión y como docente: importar crea una clase propia.
   fastify.addHook('preHandler', async (request, reply) => {
     await fastify.authenticate(request, reply)
     if (reply.sent) return reply
     const { role } = request.user as ClassUser
-    if (role !== 'teacher' && role !== 'admin') {
+    if (role !== 'teacher') {
       return reply.status(403).send({ message: 'Acceso denegado', code: 'FORBIDDEN' })
     }
   })

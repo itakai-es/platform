@@ -197,12 +197,12 @@ describeWithDatabase('importar una clase desde un archivo, por sus rutas', () =>
   }
 
   describe('quién puede', () => {
-    it('sin sesión, 401; el alumnado, 403; la administración, sí', async () => {
+    it('sin sesión, 401; el alumnado y la administración, 403', async () => {
       const anonymous = await app.inject({ method: 'POST', url: '/teacher/imports', payload: { fileName: 'a.zip', size: 10 } })
       expect(anonymous.statusCode).toBe(401)
       expect((await send('POST', '/teacher/imports', 'student', { fileName: 'a.zip', size: 10 })).statusCode).toBe(403)
       expect((await send('GET', `/teacher/classes/${f.classId}/import-report`, 'student')).statusCode).toBe(403)
-      expect((await send('POST', '/teacher/imports', 'admin', { fileName: 'a.zip', size: 10 })).statusCode).toBe(201)
+      expect((await send('POST', '/teacher/imports', 'admin', { fileName: 'a.zip', size: 10 })).statusCode).toBe(403)
     })
 
     it('la tarea de otra persona responde como si no existiera', async () => {
