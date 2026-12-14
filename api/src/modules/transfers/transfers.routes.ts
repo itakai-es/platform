@@ -11,8 +11,10 @@ import {
  * las entregas 5 a 7. Todas con sesión y solo sobre las tareas de quien
  * pregunta: la de otra persona responde como si no existiera (404).
  *
- * Encolar una exportación (entrega 5) o subir un ZIP (entrega 6) no está aquí
- * todavía. El ZIP se baja con el enlace firmado por `GET /files/link`.
+ * Encargar una exportación va con las rutas del profesorado
+ * (`POST /teacher/classes/:classId/export`, en `class-export.routes.ts`); subir
+ * un ZIP (entrega 6) no está aquí todavía. El ZIP se baja con el enlace firmado
+ * por `GET /files/link`.
  */
 export async function transfersRoutes(fastify: FastifyInstance) {
   const withSession = { preHandler: fastify.authenticate }

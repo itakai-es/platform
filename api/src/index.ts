@@ -30,6 +30,7 @@ import { isPublicUploadPath } from './modules/storage/storage.service.js'
 import { registerNotificationJobs } from './modules/notifications/notifications.jobs.js'
 import { registerClassTrashJobs } from './modules/teachers/class-trash.jobs.js'
 import { registerClassTransferJobs } from './modules/transfers/transfers.jobs.js'
+import { registerClassExportHandler } from './modules/portability/class-export.js'
 import { startScheduler, stopScheduler } from './utils/scheduler.js'
 import { HttpError } from './utils/errors.js'
 import { authenticate, sessionGate } from './utils/session-gate.js'
@@ -286,6 +287,9 @@ async function buildServer() {
   // Ficheros privados (entregas y documentos de misión), con comprobación de acceso.
   await fastify.register(filesRoutes, { prefix: '/files' })
   // Tareas de exportar e importar clases (bloque 7): su estado y el enlace del ZIP.
+  // El manejador de exportar va siempre: el ejecutor arranca al encolar, haya
+  // planificador o no.
+  registerClassExportHandler()
   await fastify.register(transfersRoutes, { prefix: '/transfers' })
   // Centro de ayuda: la parte pública no pide sesión (cuelga de la landing).
   await fastify.register(publicHelpRoutes, { prefix: '/public/help' })

@@ -3,17 +3,11 @@ import { open, type FileHandle } from 'fs/promises'
 import { prisma } from '../../config/database.js'
 import type { ClassTransfer, Prisma } from '../../generated/prisma/client.js'
 import type { ClassTransferKind, ClassTransferStatus } from '../../generated/prisma/enums.js'
-import {
-  CLASS_ACTION_LEVEL,
-  assertClassAccess,
-  getClassAccess,
-  hasClassLevel,
-  type ClassAction,
-  type ClassUser,
-} from '../../utils/class-access.js'
+import type { ClassUser } from '../../utils/class-access.js'
 import { ConflictError, GoneError, NotFoundError, RateLimitError } from '../../utils/errors.js'
 import { signFileLink, type FileLinkPayload } from '../files/file-links.js'
 import { transferFilePath } from '../storage/transfer-files.js'
+import { assertCanExportClass, exportableClass } from './export-access.js'
 import { kickTransferRunner } from './transfer-runner.js'
 import {
   TRANSFER_DAILY_LIMIT,
@@ -26,18 +20,11 @@ import {
  * para bajar el ZIP de una exportación.
  *
  * Una tarea solo la ve quien la pidió. Su ZIP lo baja solo esa persona, solo
- * mientras siga teniendo acceso a la clase y durante 48 horas, con un enlace
- * firmado de 5 minutos (decisión 11 del bloque 7).
+ * mientras siga pudiendo exportar la clase (`export-access.ts`) y durante 48
+ * horas, con un enlace firmado de 5 minutos (decisión 11 del bloque 7).
  */
 
 type Db = Prisma.TransactionClient
-
-/**
- * Acción con la que se mira el acceso a la clase de una exportación.
- * TODO entrega 5: `class.export`, cuando exista en las dos tablas de permisos.
- * Hasta entonces, la de lectura (decisión 6: exporta quien puede duplicar).
- */
-const EXPORT_ACTION: ClassAction = 'class.view'
 
 /** Estados en los que una tarea cuenta como «en marcha» para el tope por persona. */
 const IN_FLIGHT: ClassTransferStatus[] = ['uploading', 'queued', 'running']
@@ -156,9 +143,12 @@ export async function getMyTransfer(userId: string, transferId: string): Promise
   return toTransferView(row)
 }
 
-/** La última exportación que ha pedido quien pregunta de una clase a la que tiene acceso. */
+/**
+ * La última exportación que ha pedido quien pregunta de una clase que puede
+ * exportar (en la papelera, solo quien tiene la propiedad).
+ */
 export async function getMyLatestClassExport(user: ClassUser, classId: string) {
-  await assertClassAccess(classId, user.id, EXPORT_ACTION)
+  await assertCanExportClass(classId, user.id)
   const row = await prisma.classTransfer.findFirst({
     where: { classId, kind: 'export', requestedById: user.id },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -171,16 +161,16 @@ export async function getMyLatestClassExport(user: ClassUser, classId: string) {
 const LINK_GONE = 'El enlace ya no es válido'
 
 /**
- * ¿Se puede bajar ahora el ZIP de esta exportación? Hecha, sin caducar, con su
- * clase fuera de la papelera y con quien la pidió aún con acceso a ella. Lanza
- * si no: 404 si no hay acceso, 409 si aún no está, 410 si ya no está.
+ * ¿Se puede bajar ahora el ZIP de esta exportación? Hecha, sin caducar y con
+ * quien la pidió aún pudiendo exportar la clase. Con la clase en la papelera,
+ * solo las que pidió desde ella quien tiene la propiedad («Descargar copia»):
+ * las de antes de enviarla caducaron al enviarla. Lanza si no: 404 si no hay
+ * acceso, 409 si aún no está, 410 si ya no está.
  */
 async function assertDownloadable(row: ClassTransfer, now = new Date()) {
   if (row.kind !== 'export' || !row.classId) throw new NotFoundError('Tarea no encontrada')
-  const access = await getClassAccess(row.classId, row.requestedById)
-  if (!access || !hasClassLevel(access, CLASS_ACTION_LEVEL[EXPORT_ACTION])) {
-    throw new NotFoundError('Tarea no encontrada')
-  }
+  const cls = await exportableClass(row.classId, row.requestedById)
+  if (!cls) throw new NotFoundError('Tarea no encontrada')
   if (row.status === 'queued' || row.status === 'running') {
     throw new ConflictError('La copia aún se está preparando', 'TRANSFER_NOT_READY')
   }
@@ -190,14 +180,9 @@ async function assertDownloadable(row: ClassTransfer, now = new Date()) {
   if (row.status !== 'done' || !row.fileKey || !row.expiresAt || row.expiresAt <= now) {
     throw new GoneError('La copia ya no está disponible', 'TRANSFER_EXPIRED')
   }
-  // TODO entrega 5: «Descargar copia» desde la papelera tendrá que dejar bajar
-  // las copias pedidas después de enviarla. Las de antes se borran al enviarla.
-  const cls = await prisma.class.findUnique({
-    where: { id: row.classId },
-    select: { name: true, deletedAt: true },
-  })
-  if (!cls) throw new NotFoundError('Tarea no encontrada')
-  if (cls.deletedAt) throw new GoneError('La copia ya no está disponible', 'TRANSFER_EXPIRED')
+  if (cls.deletedAt && row.createdAt <= cls.deletedAt) {
+    throw new GoneError('La copia ya no está disponible', 'TRANSFER_EXPIRED')
+  }
   return { className: cls.name }
 }
 

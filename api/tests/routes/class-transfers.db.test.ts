@@ -14,7 +14,10 @@ import type { FastifyInstance } from 'fastify'
  *  - la limpieza diaria;
  *  - el enlace firmado del ZIP: quién puede y quién no;
  *  - el borrado con la papelera, la purga y la cuenta;
- *  - los avisos: se crean, uno por tarea y sin correo.
+ *  - los avisos: se crean, uno por tarea y sin correo;
+ *  - exportar de verdad (entrega 5), por la ruta y con el manejador de verdad:
+ *    el ZIP se baja y se lee, la papelera solo para quien tiene la propiedad y
+ *    el tope de tiempo no deja nada.
  *
  * Todo en un solo fichero a propósito: el ejecutor coge cualquier tarea de la
  * base, así que dos ficheros de pruebas a la vez se quitarían las tareas.
@@ -30,6 +33,12 @@ vi.mock('../../src/utils/email.js', () => ({
   sendPasswordChangedEmail: vi.fn(),
   sendNotificationEmail: (...args: unknown[]) => sendNotificationEmail(...args),
 }))
+
+// La lectura de ficheros, la de verdad salvo donde una prueba la deja colgada.
+vi.mock('../../src/modules/storage/storage.service.js', async importOriginal => {
+  const original = await importOriginal<typeof import('../../src/modules/storage/storage.service.js')>()
+  return { ...original, readStoredFile: vi.fn(original.readStoredFile) }
+})
 
 import { buildApp, createClassFixture, prisma, type Actor, type ClassFixture } from '../helpers/class-fixture.js'
 import type { Prisma } from '../../src/generated/prisma/client.js'
@@ -57,7 +66,13 @@ import {
   createTransferFile,
   transferFilePath,
 } from '../../src/modules/storage/transfer-files.js'
-import { UPLOADS_ROOT } from '../../src/modules/storage/storage.service.js'
+import { UPLOADS_ROOT, readStoredFile } from '../../src/modules/storage/storage.service.js'
+import { teacherRoutes } from '../../src/modules/teachers/teachers.routes.js'
+import { registerClassExportHandler } from '../../src/modules/portability/class-export.js'
+import { parseExport } from '../../src/modules/portability/format/parse.js'
+import { jsonEntries, readZip } from '../helpers/zip-reader.js'
+import { tmpdir } from 'node:os'
+import { Readable } from 'node:stream'
 import { trashClass } from '../../src/modules/teachers/class-trash.service.js'
 import { purgeTrashedClass } from '../../src/modules/teachers/class-purge.service.js'
 import { deleteUserAccount } from '../../src/modules/profile/account-deletion.service.js'
@@ -154,6 +169,7 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
     app = await buildApp(async instance => {
       await instance.register(filesRoutes, { prefix: '/files' })
       await instance.register(transfersRoutes, { prefix: '/transfers' })
+      await instance.register(teacherRoutes, { prefix: '/teacher' })
     })
     f = await createClassFixture(app)
     // Un correo que se podría entregar: si algún aviso saliera por correo, se vería.
@@ -827,6 +843,146 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
       expect(await exists(transferFilePath(exported.id, 'export'))).toBe(false)
       expect(await exists(transferFilePath(uploading.id, 'upload'))).toBe(false)
       expect(await exists(coverPath(leftoverUrl))).toBe(false)
+    })
+  })
+  describe('exportar de verdad, por la ruta', () => {
+    const actual = vi.importActual<typeof import('../../src/modules/storage/storage.service.js')>(
+      '../../src/modules/storage/storage.service.js'
+    )
+
+    afterEach(async () => {
+      vi.mocked(readStoredFile).mockImplementation((await actual).readStoredFile)
+    })
+
+    /** Una clase nueva del propietario, con una misión y una portada de verdad. */
+    async function classToExport(name: string, data: Partial<Prisma.ClassUncheckedCreateInput> = {}) {
+      const cover = await putCover()
+      const cls = await prisma.$transaction(tx =>
+        createClassWithOwner(
+          tx,
+          { name, invitationCode: randomUUID().slice(0, 6).toUpperCase(), backgroundImage: cover, ...data },
+          f.users.owner.id
+        )
+      )
+      const mission = await prisma.mission.create({ data: { classId: cls.id, title: 'Primera misión' } })
+      await prisma.missionEnigma.create({ data: { missionId: mission.id, title: 'Un acertijo' } })
+      return { id: cls.id, cover }
+    }
+
+    /** Baja el ZIP de una exportación hecha con su enlace y lo lee. */
+    async function download(transferId: string, actor: Actor = 'owner') {
+      const link = await send('POST', `/transfers/${transferId}/link`, actor)
+      expect(link.statusCode).toBe(200)
+      const res = await send('GET', link.json().url)
+      expect(res.statusCode).toBe(200)
+      const path = join(tmpdir(), `${randomUUID()}.zip`)
+      await writeFile(path, res.rawPayload)
+      written.add(path)
+      const entries = await readZip(path)
+      return { entries, parsed: parseExport(jsonEntries(entries), { isPlatformUrl: () => false }) }
+    }
+
+    it('una clase archivada: la ruta encola (202), el ejecutor la hace, queda en el historial y el ZIP se baja y se lee', async () => {
+      registerClassExportHandler()
+      const cls = await classToExport('Fin de curso', { archived: true })
+
+      const res = await send('POST', `/teacher/classes/${cls.id}/export`, 'owner')
+      expect(res.statusCode).toBe(202)
+      const { transfer } = res.json()
+      expect(transfer).toMatchObject({ kind: 'export', status: 'queued', classId: cls.id })
+      await transferRunnerIdle()
+
+      const row = await prisma.classTransfer.findUniqueOrThrow({ where: { id: transfer.id } })
+      expect(row).toMatchObject({ status: 'done', progress: 100, error: null })
+      expect(row.report).toMatchObject({ formatVersion: '1.0', counts: { missions: 1, enigmas: 1, files: 1 } })
+      const [notice] = await noticesOf(transfer.id)
+      expect(notice!.actionUrl).toBe(`/profesor/clases/${cls.id}/ajustes?seccion=gestion`)
+
+      const { entries, parsed } = await download(transfer.id)
+      expect(Number(row.sizeBytes)).toBeGreaterThan(0)
+      expect(parsed.manifest.exportId).toBe((row.report as { exportId: string }).exportId)
+      expect(parsed.snapshot.class.name).toBe('Fin de curso')
+      expect(parsed.snapshot.missions.map(m => m.title)).toEqual(['Primera misión'])
+      expect(entries.filter(e => e.name.startsWith('files/'))).toHaveLength(1)
+
+      const log = await prisma.classActionLog.findFirst({ where: { classId: cls.id, action: 'class.exported' } })
+      expect(log).toMatchObject({ actorId: f.users.owner.id, metadata: { exportId: parsed.manifest.exportId } })
+    })
+
+    it('en la papelera, solo quien tiene la propiedad: encarga la copia y la baja; las de antes siguen caducadas', async () => {
+      registerClassExportHandler()
+      const cls = await classToExport('A la papelera')
+      // Otra persona con administración: fuera de la papelera, también exporta.
+      await prisma.classTeacher.create({
+        data: { classId: cls.id, userId: f.users.other.id, access: 'admin', profile: 'titular' },
+      })
+      const before = (await send('POST', `/teacher/classes/${cls.id}/export`, 'other')).json().transfer
+      await transferRunnerIdle()
+      expect((await prisma.classTransfer.findUniqueOrThrow({ where: { id: before.id } })).status).toBe('done')
+
+      await trashClass({ id: f.users.owner.id, role: 'teacher' }, cls.id)
+      expect((await prisma.classTransfer.findUniqueOrThrow({ where: { id: before.id } })).status).toBe('expired')
+
+      // Quien no tiene la propiedad ya no la ve: ni encarga, ni consulta, ni baja.
+      expect((await send('POST', `/teacher/classes/${cls.id}/export`, 'other')).statusCode).toBe(404)
+      expect((await send('GET', `/transfers/classes/${cls.id}/export`, 'other')).statusCode).toBe(404)
+      expect((await send('POST', `/transfers/${before.id}/link`, 'other')).statusCode).toBe(404)
+
+      // Quien la tiene, sí: «Descargar copia» desde la papelera.
+      const res = await send('POST', `/teacher/classes/${cls.id}/export`, 'owner')
+      expect(res.statusCode).toBe(202)
+      const { transfer } = res.json()
+      await transferRunnerIdle()
+      const latest = await send('GET', `/transfers/classes/${cls.id}/export`, 'owner')
+      expect(latest.json().transfer).toMatchObject({ id: transfer.id, status: 'done' })
+      const [notice] = await noticesOf(transfer.id)
+      expect(notice!.actionUrl).toBe('/profesor/clases/papelera')
+      const { parsed } = await download(transfer.id)
+      expect(parsed.snapshot.class.name).toBe('A la papelera')
+
+      // Una copia pedida antes de enviarla, aunque siguiera hecha, no se baja.
+      await prisma.classTransfer.update({
+        where: { id: before.id },
+        data: {
+          status: 'done',
+          requestedById: f.users.owner.id,
+          fileKey: `transfers/${before.id}.zip`,
+          expiresAt: new Date(Date.now() + HOUR),
+        },
+      })
+      expect((await send('POST', `/transfers/${before.id}/link`, 'owner')).statusCode).toBe(410)
+    })
+
+    it('el profesorado sin acceso y el alumnado no encargan copias', async () => {
+      expect((await send('POST', `/teacher/classes/${f.classId}/export`, 'other')).statusCode).toBe(404)
+      expect((await send('POST', `/teacher/classes/${f.classId}/export`, 'student')).statusCode).toBe(403)
+      expect((await send('POST', `/teacher/classes/${f.classId}/export`)).statusCode).toBe(401)
+      expect(await prisma.classTransfer.count({ where: { classId: f.classId } })).toBe(0)
+    })
+
+    it('al pasarse de tiempo, la exportación de verdad para a mitad de un fichero y no deja ZIP ni historial', async () => {
+      registerClassExportHandler()
+      const cls = await classToExport('Se pasa de tiempo')
+      const real = (await actual).readStoredFile
+      let hanging: Readable | null = null
+      vi.mocked(readStoredFile).mockImplementation(async (stored, folders) => {
+        if (`/uploads/${stored.key}` !== cls.cover) return real(stored, folders)
+        // Llega la mitad y el almacenamiento se queda callado.
+        hanging = new Readable({ read() {} })
+        hanging.push(Buffer.from('png'))
+        return { stream: hanging, length: 100, contentType: null }
+      })
+      const task = await insert({ classId: cls.id })
+
+      await processNextTransfer({ timeoutMs: 200 })
+      expect(await prisma.classTransfer.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({
+        status: 'failed',
+        error: 'TIMEOUT',
+      })
+      await vi.waitFor(() => expect(hanging?.destroyed).toBe(true))
+      expect(await exists(transferFilePath(task.id, 'export'))).toBe(false)
+      expect(await prisma.classActionLog.count({ where: { classId: cls.id, action: 'class.exported' } })).toBe(0)
+      expect(await noticesOf(task.id)).toHaveLength(0)
     })
   })
 })

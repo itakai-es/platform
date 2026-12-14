@@ -7,6 +7,7 @@ import { classroomRoutes } from '../behaviors/classroom.routes.js'
 import { attendanceRoutes } from '../attendance/attendance.routes.js'
 import { analyticsRoutes } from '../analytics/analytics.routes.js'
 import { teamsRoutes } from '../teams/teams.routes.js'
+import { classExportRoutes } from '../transfers/class-export.routes.js'
 import { z, ZodError } from 'zod'
 import { scheduleConfigSchema } from './schedule-config.schema.js'
 import { templateFiltersOf, type TemplateFiltersQuery } from '../templates/templates.routes.js'
@@ -464,6 +465,8 @@ export async function teacherRoutes(fastify: FastifyInstance) {
   await fastify.register(attendanceRoutes)
   await fastify.register(analyticsRoutes)
   await fastify.register(teamsRoutes)
+  // Exportar la clase a un archivo (bloque 7): encola la copia en segundo plano.
+  await fastify.register(classExportRoutes)
 
   fastify.get('/classes/:classId/behaviors', async (request: FastifyRequest<{ Params: { classId: string } }>, reply: FastifyReply) => {
     try {

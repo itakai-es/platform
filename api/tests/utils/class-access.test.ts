@@ -81,6 +81,7 @@ describe('tabla de acciones', () => {
     expect(CLASS_ACTION_LEVEL).toEqual({
       'class.view': 'read',
       'class.duplicate': 'read',
+      'class.export': 'read',
       'class.editContent': 'edit',
       'class.editSettings': 'admin',
       'class.archive': 'admin',

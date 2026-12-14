@@ -62,6 +62,7 @@ una, cambia la otra.
 |---|---|---|
 | `class.view` | Lectura | Ver la clase y sus datos. |
 | `class.duplicate` | Lectura | Duplicar la clase (la copia es de quien la duplica). |
+| `class.export` | Lectura | Exportar la clase a un archivo ZIP con su diseño, sin nada del alumnado, y descargarlo durante 48 horas. Con la clase en la papelera, solo quien tiene la propiedad. |
 | `class.editContent` | Edición | Cambiar el nombre, la historia, la portada, el horario y la guía de la clase. |
 | `class.editSettings` | Administración | Cambiar los ajustes de la clase: funcionalidades, niveles, ranking y sus datos de catálogo (asignatura, idioma, nivel educativo y provincia). |
 | `class.archive` | Administración | Archivar y desarchivar la clase. |

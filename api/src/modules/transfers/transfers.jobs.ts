@@ -22,16 +22,23 @@ import {
  *  - `class-transfers`, cada 15 s: recoge lo que se haya quedado en la cola
  *    (el ejecutor ya arranca al encolar; esto es por si el proceso se reinició
  *    o se encoló en otro) y da por muertas las que lleven demasiado en marcha;
- *  - `class-transfers-cleanup`, una vez al día: borra los ZIP caducados, las
- *    subidas abandonadas y los ficheros que ninguna tarea explica.
+ *  - `class-transfers-cleanup`, cada hora: borra los ZIP caducados (así ninguno
+ *    pasa más de una hora de sus 48 en el disco), las subidas abandonadas y los
+ *    ficheros que ninguna tarea explica.
  * Las dos son idempotentes, como pide el planificador.
  */
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
-const DAY = 24 * 60 * MINUTE
+const HOUR = 60 * MINUTE
 
-/** Filas por paso de la limpieza, como mucho: si hay más, sigue al día siguiente. */
+/**
+ * Cada cuánto pasa la limpieza. Un ZIP caducado sigue en el disco hasta la
+ * pasada siguiente: con una por hora, como mucho 49 horas en vez de 72.
+ */
+export const TRANSFER_CLEANUP_EVERY_MS = HOUR
+
+/** Filas por paso de la limpieza, como mucho: si hay más, sigue en la pasada siguiente. */
 const CLEANUP_BATCH = 500
 
 /** Nombre de los ficheros de las tareas en `transfers/`. */
@@ -187,7 +194,7 @@ export function registerClassTransferJobs() {
 
   registerJob({
     name: 'class-transfers-cleanup',
-    everyMs: DAY,
+    everyMs: TRANSFER_CLEANUP_EVERY_MS,
     firstRunDelayMs: 15 * MINUTE,
     run: runTransferCleanup,
   })

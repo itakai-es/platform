@@ -6,7 +6,7 @@ import { EXPORT_TTL_HOURS } from './transfer-limits.js'
 /**
  * Avisos al terminar una tarea, a quien la pidió (decisión 9 del bloque 7):
  *  - exportación hecha: «la copia está lista», que lleva a Ajustes → Gestión
- *    de la clase y caduca con el ZIP;
+ *    de la clase (o a la papelera, si se pidió desde ella) y caduca con el ZIP;
  *  - importación hecha: «clase importada», que lleva a la clase nueva;
  *  - importación fallida: «no se ha podido importar», que lleva a Mis clases.
  *
@@ -19,31 +19,34 @@ import { EXPORT_TTL_HOURS } from './transfer-limits.js'
  * quita con ella, como el resto de avisos que hablan de una clase.
  */
 
-/** Ajustes de la clase abiertos en Gestión. TODO entrega 5: que la página abra ese apartado con `seccion=gestion`. */
-export function exportReadyActionUrl(classId: string) {
-  return `/profesor/clases/${classId}/ajustes?seccion=gestion`
+/**
+ * Dónde se baja la copia: los ajustes de la clase abiertos en Gestión; con la
+ * clase en la papelera, la papelera («Descargar copia»), porque la clase no se
+ * abre mientras esté en ella.
+ */
+export function exportReadyActionUrl(classId: string, inTrash = false) {
+  return inTrash ? '/profesor/clases/papelera' : `/profesor/clases/${classId}/ajustes?seccion=gestion`
 }
 
 const dedupeKey = (transferId: string) => `class-transfer:${transferId}`
 
-async function className(classId: string | null) {
+async function classOf(classId: string | null) {
   if (!classId) return null
-  const cls = await prisma.class.findUnique({ where: { id: classId }, select: { name: true } })
-  return cls?.name ?? null
+  return prisma.class.findUnique({ where: { id: classId }, select: { name: true, deletedAt: true } })
 }
 
 /** Avisa de una tarea que acaba de terminar (la fila ya en su estado final). */
 export async function notifyTransferFinished(task: ClassTransfer) {
   try {
     if (task.kind === 'export' && task.status === 'done') {
-      const name = await className(task.classId)
-      if (!name) return
+      const cls = await classOf(task.classId)
+      if (!cls) return
       await notify({
         userId: task.requestedById,
         type: 'class_export_ready',
         copy: 'class_export_ready',
-        params: { class: name, hours: EXPORT_TTL_HOURS },
-        actionUrl: exportReadyActionUrl(task.classId!),
+        params: { class: cls.name, hours: EXPORT_TTL_HOURS },
+        actionUrl: exportReadyActionUrl(task.classId!, cls.deletedAt !== null),
         metadata: { classId: task.classId, transferId: task.id },
         dedupeKey: dedupeKey(task.id),
         expiresAt: task.expiresAt ?? undefined,
@@ -51,13 +54,13 @@ export async function notifyTransferFinished(task: ClassTransfer) {
       return
     }
     if (task.kind === 'import' && task.status === 'done') {
-      const name = await className(task.classId)
-      if (!name) return
+      const cls = await classOf(task.classId)
+      if (!cls) return
       await notify({
         userId: task.requestedById,
         type: 'class_import_done',
         copy: 'class_import_done',
-        params: { class: name },
+        params: { class: cls.name },
         actionUrl: `/profesor/clases/${task.classId}`,
         metadata: { classId: task.classId, transferId: task.id },
         dedupeKey: dedupeKey(task.id),

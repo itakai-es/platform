@@ -32,6 +32,19 @@ vi.mock('../../src/utils/email.js', () => ({
   sendNotificationEmail: vi.fn(),
 }))
 
+// Encargar una exportación se simula: el acceso a la clase se comprueba de
+// verdad, pero no queda ninguna tarea en la cola, que el ejecutor de otro
+// fichero de pruebas cogería (ver tests/routes/class-transfers.db.test.ts).
+vi.mock('../../src/modules/transfers/transfers.service.js', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../src/modules/transfers/transfers.service.js')>()),
+  enqueueTransfer: vi.fn(async (input: { kind: string; classId?: string | null }) => ({
+    id: globalThis.crypto.randomUUID(),
+    kind: input.kind,
+    status: 'queued',
+    classId: input.classId ?? null,
+  })),
+}))
+
 // Solo se simula la escritura: la resolución de claves privadas es la de verdad.
 vi.mock('../../src/modules/storage/storage.service.js', async importOriginal => ({
   ...(await importOriginal<typeof import('../../src/modules/storage/storage.service.js')>()),
@@ -259,6 +272,15 @@ const TEACHER_CLASS: RouteCase[] = [
     other: 404,
     student: 403,
     levels: levels('read', 200),
+  },
+  {
+    // Exportar: como duplicar, basta con lectura (decisión 6 del bloque 7).
+    route: 'POST /teacher/classes/:classId/export',
+    request: f => ({ method: 'POST', url: `${c(f)}/export` }),
+    owner: 202,
+    other: 404,
+    student: 403,
+    levels: levels('read', 202),
   },
   {
     route: 'GET /teacher/classes/:classId/invitation-code',

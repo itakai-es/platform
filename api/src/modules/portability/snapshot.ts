@@ -104,6 +104,11 @@ export interface ClassSnapshot {
   missions: SnapshotMission[]
   prerequisites: SnapshotPrerequisite[]
   files: SnapshotFile[]
+  /**
+   * Las misiones que se hacían por equipos, por su id local. Los equipos no
+   * viajan (decisión 4): solo sirve para avisar. Lo rellena `readClassSnapshot`.
+   */
+  teamMissions?: LocalId[]
 }
 
 /**
@@ -215,7 +220,8 @@ async function readMissions(
   if (parts.documents) await lockDocuments(tx, scope)
   const rows = await tx.mission.findMany({
     where: 'missionId' in scope ? { id: scope.missionId } : { classId: scope.classId },
-    select: { id: true, classId: true, ...MISSION_FIELDS },
+    // `teamSetId`, solo para saber cuáles eran por equipos: no sale de aquí.
+    select: { id: true, classId: true, teamSetId: true, ...MISSION_FIELDS },
     orderBy: MISSION_ORDER,
   })
   const missionIds = rows.map(m => m.id)
@@ -254,9 +260,11 @@ async function readMissions(
   )
 
   const localIds = new Map<string, LocalId>()
-  const missions = rows.map(({ id, classId: _classId, ...row }, index): SnapshotMission => {
+  const teamMissions: LocalId[] = []
+  const missions = rows.map(({ id, classId: _classId, teamSetId, ...row }, index): SnapshotMission => {
     const localId = `m${index + 1}`
     localIds.set(id, localId)
+    if (teamSetId) teamMissions.push(localId)
     const badge = badges.get(id)?.[0]
     return {
       ...row,
@@ -271,7 +279,7 @@ async function readMissions(
       badge: badge ? { ...badge, imageUrl: refs.ref(badge.imageUrl) } : null,
     }
   })
-  return { rows, missions, localIds }
+  return { rows, missions, localIds, teamMissions }
 }
 
 /** Veces que se intenta una transacción de `snapshotTransaction` que choca con otra. */
@@ -361,9 +369,11 @@ export async function readClassSnapshot(
 
   let missions: SnapshotMission[] = []
   let prerequisites: SnapshotPrerequisite[] = []
+  let teamMissions: LocalId[] = []
   if (want.missions) {
     const read = await readMissions(tx, { classId }, want, refs)
     missions = read.missions
+    teamMissions = read.teamMissions
     prerequisites = (await classPathEdges(tx, classId)).flatMap(e => {
       const missionId = read.localIds.get(e.missionId)
       const requiredMissionId = read.localIds.get(e.requiredMissionId)
@@ -371,7 +381,16 @@ export async function readClassSnapshot(
     })
   }
 
-  return { class: cls, guide, shopItems, behaviors, missions, prerequisites, files: refs.files }
+  return {
+    class: cls,
+    guide,
+    shopItems,
+    behaviors,
+    missions,
+    prerequisites,
+    files: refs.files,
+    teamMissions,
+  }
 }
 
 /**

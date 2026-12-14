@@ -282,6 +282,8 @@ describeWithDatabase('la instantánea de una clase', () => {
         { id: 'f3', url: LINK },
         { id: 'f4', url: BADGE_IMAGE },
       ],
+      // Solo qué misiones eran por equipos, por su id local: los equipos no viajan.
+      teamMissions: ['m2'],
     })
 
     // Ni un id, ni un autor, ni la agrupación de equipos.
@@ -335,10 +337,12 @@ describeWithDatabase('la instantánea de una clase', () => {
     const byName = (items: ClassSnapshot['shopItems']) =>
       [...items].sort((a, b) => a.name.localeCompare(b.name))
     const again = (await read(created.id))!
+    // Las misiones llegan individuales: ya ninguna es por equipos.
     expect({ ...again, shopItems: byName(again.shopItems) }).toEqual({
       ...snapshot,
       class: { ...snapshot.class, rankingConfig: resolveRankingConfig(RANKING) },
       shopItems: byName(snapshot.shopItems),
+      teamMissions: [],
     })
 
     // Con quien la crea como único profesor y como autor de la insignia, sin nadie que la tenga.
