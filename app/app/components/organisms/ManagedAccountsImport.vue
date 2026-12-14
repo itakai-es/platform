@@ -53,26 +53,15 @@
     </div>
 
     <!-- Paso 2: revisión fila a fila antes de crear nada -->
-    <div v-if="step === 'review'" class="space-y-4">
-      <h3
-        ref="summaryRef"
-        tabindex="-1"
-        class="text-base font-semibold text-navy-700 focus:outline-none"
-      >
-        {{ t('teacher.classes.detail.accounts.review_title') }}
-      </h3>
-      <p class="text-sm text-navy-700" aria-live="polite">
-        {{ t('teacher.classes.detail.accounts.review_ok', { count: okCount }, okCount) }}
-        <template v-if="errorCount > 0">
-          ·
-          {{
-            t('teacher.classes.detail.accounts.review_errors', { count: errorCount }, errorCount)
-          }}
-        </template>
-      </p>
-      <InfoNote v-if="errorCount > 0">{{
-        t('teacher.classes.detail.accounts.review_fix')
-      }}</InfoNote>
+    <ImportReviewList
+      v-if="step === 'review'"
+      ref="reviewListRef"
+      :title="t('teacher.classes.detail.accounts.review_title')"
+      :summary="reviewSummary"
+    >
+      <template #note>
+        <InfoNote v-if="errorCount > 0">{{ t('teacher.classes.detail.accounts.review_fix') }}</InfoNote>
+      </template>
 
       <div class="overflow-x-auto rounded-2xl border border-border-primary">
         <table class="w-full min-w-[520px] text-sm">
@@ -116,15 +105,7 @@
                 <template v-else>—</template>
               </td>
               <td class="px-3 py-2">
-                <span class="flex items-start gap-1.5 text-navy-700">
-                  <component
-                    :is="statusIcon(row.status)"
-                    class="mt-0.5 h-4 w-4 shrink-0"
-                    :class="statusIconClass(row.status)"
-                    aria-hidden="true"
-                  />
-                  <span>{{ statusText(row) }}</span>
-                </span>
+                <StatusLine :tone="statusTone(row.status)">{{ statusText(row) }}</StatusLine>
               </td>
               <td class="px-3 py-2 text-right">
                 <IconButton
@@ -139,19 +120,13 @@
           </tbody>
         </table>
       </div>
-    </div>
+    </ImportReviewList>
   </div>
 </template>
 
 <script setup lang="ts">
-import {
-  ArrowDownTrayIcon,
-  ArrowUpTrayIcon,
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
-  TrashIcon,
-  XCircleIcon,
-} from '@heroicons/vue/24/outline'
+import { ArrowDownTrayIcon, ArrowUpTrayIcon, TrashIcon } from '@heroicons/vue/24/outline'
+import type { StatusTone } from '~/components/atoms/StatusLine.vue'
 import type { ManagedCredentials } from '~/types/auth.types'
 import type { ManagedRowReview, ManagedRowStatus } from '~/types/teacher.types'
 import { downloadCsv } from '~/utils/csv'
@@ -185,7 +160,7 @@ const reviewRows = ref<ManagedRowReview[]>([])
 
 const textareaRef = ref<{ $el: HTMLElement } | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
-const summaryRef = ref<HTMLElement | null>(null)
+const reviewListRef = ref<{ focus: () => void } | null>(null)
 
 /** Cabeceras que se reconocen en la primera línea: la de la plantilla y las de siempre. */
 const headerNames = computed(() => [
@@ -289,17 +264,23 @@ function statusText(row: ManagedRowReview) {
   return t(`teacher.classes.detail.accounts.status.${row.status}`)
 }
 
-function statusIcon(status: ManagedRowStatus) {
-  if (status === 'ok') return CheckCircleIcon
-  if (status === 'username_taken') return ExclamationTriangleIcon
-  return XCircleIcon
+function statusTone(status: ManagedRowStatus): StatusTone {
+  if (status === 'ok') return 'success'
+  if (status === 'username_taken') return 'warning'
+  return 'error'
 }
 
-function statusIconClass(status: ManagedRowStatus) {
-  if (status === 'ok') return 'text-success'
-  if (status === 'username_taken') return 'text-warning'
-  return 'text-error'
-}
+/** Cuántas se pueden crear y, si las hay, cuántas tienen errores. */
+const reviewSummary = computed(() => {
+  const ok = t('teacher.classes.detail.accounts.review_ok', { count: okCount.value }, okCount.value)
+  if (errorCount.value === 0) return ok
+  const errors = t(
+    'teacher.classes.detail.accounts.review_errors',
+    { count: errorCount.value },
+    errorCount.value
+  )
+  return `${ok} · ${errors}`
+})
 
 function focusTextarea() {
   void nextTick(() => textareaRef.value?.$el.focus())
@@ -326,7 +307,7 @@ async function review() {
     reviewRows.value = result.rows
     step.value = 'review'
     await nextTick()
-    summaryRef.value?.focus()
+    reviewListRef.value?.focus()
   } catch (error) {
     const message = (error as { data?: { message?: string } })?.data?.message
     inputError.value = message || t('teacher.classes.detail.accounts.review_error')
@@ -337,12 +318,12 @@ async function review() {
 
 function removeReviewRow(index: number) {
   reviewRows.value = reviewRows.value.filter(r => r.index !== index)
-  void nextTick(() => summaryRef.value?.focus())
+  void nextTick(() => reviewListRef.value?.focus())
 }
 
 function removeErrorRows() {
   reviewRows.value = reviewRows.value.filter(r => !isError(r.status))
-  void nextTick(() => summaryRef.value?.focus())
+  void nextTick(() => reviewListRef.value?.focus())
 }
 
 function backToInput() {
@@ -364,7 +345,7 @@ async function create() {
       // La lista ha cambiado entre la revisión y el alta: se enseña la nueva revisión.
       reviewRows.value = data.rows
       await nextTick()
-      summaryRef.value?.focus()
+      reviewListRef.value?.focus()
     } else {
       toast.error(data?.message || t('teacher.classes.detail.accounts.create_error'))
     }

@@ -406,7 +406,6 @@
       "submission_modal": {
         "title": "Enigma entregatu",
         "file_label": "Entregako fitxategia",
-        "file_required": "*",
         "drag_hint": "Arrastatu zure fitxategia hona edo egin klik hautatzeko",
         "file_types": "ZIP, RAR, 7Z (geh. 50MB)",
         "cancel_button": "Utzi",

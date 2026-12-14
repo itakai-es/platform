@@ -532,6 +532,13 @@
       "copied": "Copiado al portapapeles",
       "error": "No se ha podido copiar"
     },
+    "file_drop": {
+      "drop": "Arrastra aquí el archivo o pulsa para elegirlo",
+      "change": "Elegir otro archivo",
+      "chosen": "Archivo elegido: {name}, {size}",
+      "invalid_type": "Este tipo de archivo no se admite. Elige uno de estos: {types}.",
+      "too_large": "El archivo pesa más de {max}, lo máximo que se admite."
+    },
     "change_password": {
       "title": "Contraseña",
       "current_password": "Contraseña actual",

@@ -406,7 +406,6 @@
       "submission_modal": {
         "title": "Υποβολή γρίφου",
         "file_label": "Αρχείο υποβολής",
-        "file_required": "*",
         "drag_hint": "Σύρε εδώ το αρχείο σου ή κάνε κλικ για να το επιλέξεις",
         "file_types": "ZIP, RAR, 7Z (μέγ. 50 MB)",
         "cancel_button": "Ακύρωση",

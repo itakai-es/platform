@@ -532,6 +532,13 @@
       "copied": "Copiat în clipboard",
       "error": "Nu s-a putut copia"
     },
+    "file_drop": {
+      "drop": "Trage fișierul aici sau apasă ca să-l alegi",
+      "change": "Alege alt fișier",
+      "chosen": "Fișier ales: {name}, {size}",
+      "invalid_type": "Acest tip de fișier nu este acceptat. Alege unul dintre acestea: {types}.",
+      "too_large": "Fișierul are peste {max}, maximul acceptat."
+    },
     "change_password": {
       "title": "Parolă",
       "current_password": "Parola actuală",

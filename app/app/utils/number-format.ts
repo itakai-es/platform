@@ -45,7 +45,35 @@ const GB = 1000 * MB
  */
 export function formatFileSize(bytes: number, language: string): string {
   const [value, unit] =
-    bytes >= GB ? [bytes / GB, 'gigabyte'] : bytes >= MB ? [bytes / MB, 'megabyte'] : [Math.max(bytes, 1) / KB, 'kilobyte']
+    bytes >= GB
+      ? [bytes / GB, 'gigabyte']
+      : bytes >= MB
+        ? [bytes / MB, 'megabyte']
+        : [Math.max(bytes, 1) / KB, 'kilobyte']
+  return formatterFor(language, {
+    style: 'unit',
+    unit,
+    unitDisplay: 'short',
+    maximumFractionDigits: value < 10 ? 1 : 0,
+  }).format(value)
+}
+
+const KiB = 1024
+const MiB = 1024 * KiB
+const GiB = 1024 * MiB
+
+/**
+ * Un tope de tamaño fijado en unidades binarias (2 GiB, 50 MiB), dicho como lo
+ * dicen los sistemas que cuentan así: «2 GB», «50 MB». Con `formatFileSize`, el
+ * de 2 GiB saldría «2,1 GB» y parecería un número raro.
+ */
+export function formatSizeLimit(bytes: number, language: string): string {
+  const [value, unit] =
+    bytes >= GiB
+      ? [bytes / GiB, 'gigabyte']
+      : bytes >= MiB
+        ? [bytes / MiB, 'megabyte']
+        : [Math.max(bytes, 1) / KiB, 'kilobyte']
   return formatterFor(language, {
     style: 'unit',
     unit,

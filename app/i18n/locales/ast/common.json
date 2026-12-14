@@ -532,6 +532,13 @@
       "copied": "Copiáu al cartafueyu",
       "error": "Nun se pudo copiar"
     },
+    "file_drop": {
+      "drop": "Arrastra equí'l ficheru o primi pa escoyelu",
+      "change": "Escoyer otru ficheru",
+      "chosen": "Ficheru escoyíu: {name}, {size}",
+      "invalid_type": "Esti tipu de ficheru nun s'almite. Escueyi ún d'estos: {types}.",
+      "too_large": "El ficheru pesa más de {max}, lo más que s'almite."
+    },
     "change_password": {
       "title": "Contraseña",
       "current_password": "Contraseña actual",
