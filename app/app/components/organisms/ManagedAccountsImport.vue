@@ -162,15 +162,27 @@ const textareaRef = ref<{ $el: HTMLElement } | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const reviewListRef = ref<{ focus: () => void } | null>(null)
 
-/** Cabeceras que se reconocen en la primera línea: la de la plantilla y las de siempre. */
+/**
+ * Cabeceras que se reconocen en la primera línea, en cualquier columna: las de
+ * la plantilla y las de siempre (también la lista de MyClassGame, `name`).
+ */
 const headerNames = computed(() => [
   t('teacher.classes.detail.accounts.template_name'),
   'nombre',
   'name',
 ])
+const usernameHeaders = computed(() => [
+  t('teacher.classes.detail.accounts.template_username'),
+  'usuario',
+  'username',
+])
 
 const parsed = computed(() =>
-  parseStudentList(text.value, { fromFile: fromFile.value, headerNames: headerNames.value })
+  parseStudentList(text.value, {
+    fromFile: fromFile.value,
+    headerNames: headerNames.value,
+    usernameHeaders: usernameHeaders.value,
+  })
 )
 
 /**

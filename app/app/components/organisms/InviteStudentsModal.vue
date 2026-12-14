@@ -267,6 +267,7 @@ const modeHints = computed<Record<Mode, string>>(() => ({
 }))
 
 // Cada vez que se abre, empieza por el código; o por la lista, si se pide.
+// También si ya llega abierta al montarse (la clase abierta con `?cuentas=lista`).
 watch(
   () => props.modelValue,
   open => {
@@ -274,7 +275,8 @@ watch(
     const toList = props.startWithList && props.canCreateAccounts
     activeTab.value = toList ? 'accounts' : 'code'
     mode.value = toList ? 'import' : 'rows'
-  }
+  },
+  { immediate: true }
 )
 
 /** Las cuentas ya existen: sus contraseñas van a la hoja, que es donde se ven. */

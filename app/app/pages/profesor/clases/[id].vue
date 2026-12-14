@@ -257,11 +257,14 @@ watch(
 )
 watch(
   () => state.value.classData?.id,
-  id => {
+  async id => {
     if (!id || route.query.cuentas !== 'lista') return
-    openAccountsList()
     const { cuentas: _cuentas, ...query } = route.query
     void router.replace({ query })
+    // La ventana se monta con la clase: se abre en la vuelta siguiente, como al
+    // pulsar un botón (foco dentro, scroll bloqueado y ya en la lista).
+    await nextTick()
+    openAccountsList()
   },
   { immediate: true }
 )
