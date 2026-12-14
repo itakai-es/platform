@@ -1,4 +1,4 @@
-import { FORMAT_VERSION } from './v1.js'
+import { FORMAT_VERSION, FORMAT_VERSION_PATTERN } from './v1.js'
 
 /**
  * Versiones del formato (decisión 8 del bloque 7): `mayor.menor`, la del
@@ -21,10 +21,13 @@ export interface FormatVersion {
   minor: number
 }
 
-/** `"1.0"` → `{ major: 1, minor: 0 }`, o null si no es una versión. */
+/**
+ * `"1.0"` → `{ major: 1, minor: 0 }`, o null si no es una versión en su forma
+ * única (`01.0` y `1.00` no lo son: ver `FORMAT_VERSION_PATTERN`).
+ */
 export function parseFormatVersion(value: unknown): FormatVersion | null {
   if (typeof value !== 'string') return null
-  const match = /^(\d{1,4})\.(\d{1,4})$/.exec(value)
+  const match = FORMAT_VERSION_PATTERN.exec(value)
   if (!match) return null
   return { major: Number(match[1]), minor: Number(match[2]) }
 }

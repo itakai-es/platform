@@ -9,191 +9,33 @@ import { describe, it, expect } from 'vitest'
  */
 
 import { REJECT_CODES, REVIEW_CODES, ImportRejectedError } from '../../src/modules/portability/report.js'
-import { exportEntries, serializeSnapshot } from '../../src/modules/portability/format/serialize.js'
+import { serializeSnapshot } from '../../src/modules/portability/format/serialize.js'
 import { parseExport, type ParseOptions } from '../../src/modules/portability/format/parse.js'
-import type { ExportFileInfo } from '../../src/modules/portability/format/v1.js'
+import { FORMAT_LIMITS } from '../../src/modules/portability/format/v1.js'
 import type { RawExport, Upgrader } from '../../src/modules/portability/format/version.js'
-import type { ClassSnapshot, FileRef } from '../../src/modules/portability/snapshot.js'
 import { scheduleConfigSchema } from '../../src/modules/teachers/schedule-config.schema.js'
 import { resolveClassSettings } from '../../src/utils/class-settings.js'
-import { resolveLevelConfig } from '../../src/utils/level-config.js'
-import { resolveRankingConfig } from '../../src/utils/ranking-config.js'
+import {
+  addRows,
+  DEADLINE,
+  edit,
+  entries,
+  EXPORT_ID,
+  FILE_INFO,
+  LINK,
+  NOW,
+  SCHEDULE,
+  snapshot,
+  type Entries,
+  type Json,
+} from './format-fixture.js'
 
-const NOW = new Date('2027-01-10T12:00:00.000Z')
-const DEADLINE = new Date('2031-05-20T10:00:00.000Z')
-const UPLOADED = new Date('2030-01-15T08:30:00.000Z')
-const LINK = 'https://example.invalid/lectura'
-const EXPORT_ID = '5c1b2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d'
-
-const FILE_INFO = new Map<FileRef, ExportFileInfo | null>([
-  ['f1', { kind: 'file', sha256: 'a'.repeat(64), size: 1234, ext: 'png', mimeType: 'image/png', originalName: null, missing: false }],
-  ['f2', { kind: 'file', sha256: 'b'.repeat(64), size: 2048, ext: 'pdf', mimeType: 'application/pdf', originalName: 'apuntes.pdf', missing: false }],
-  ['f3', { kind: 'file', sha256: 'c'.repeat(64), size: 300, ext: 'svg', mimeType: 'image/svg+xml', originalName: null, missing: false }],
-  ['f4', { kind: 'link', url: LINK }],
-  ['f5', { kind: 'static', path: '/app/ayuda/portada.svg' }],
-])
-
-const SCHEDULE = scheduleConfigSchema.parse([
-  {
-    freq: 'weekly',
-    interval: 1,
-    weekdays: [1, 3],
-    start: '09:00',
-    end: '10:00',
-    startDate: '2026-09-08',
-    ends: { type: 'never' },
-    overrides: { '2026-10-12': 'off' },
-  },
-])
-
-/** Una clase con todo, con la configuración ya como la deja el formato (resuelta). */
-function snapshot(): ClassSnapshot {
-  const enigma = (title: string, orderIndex: number, isOptional = false) => ({
-    title,
-    description: `Descripción de ${title}`,
-    objectives: ['Leer', 'Resumir'],
-    isOptional,
-    xpReward: 30,
-    coinReward: 5,
-    manaReward: 1,
-    orderIndex,
-  })
-  return {
-    class: {
-      name: 'Clase de prueba',
-      narrative: 'Una historia',
-      schedule: 'Lunes y miércoles',
-      backgroundImage: 'f1',
-      subject: 'Historia',
-      language: 'Castellano',
-      educationLevel: 'ESO',
-      province: 'Madrid',
-      settings: resolveClassSettings({ mana: false }) as never,
-      levelConfig: resolveLevelConfig({
-        mode: 'custom',
-        baseXp: 100,
-        exponent: 1.2,
-        cap: 5,
-        levelXp: [100, 200, 300, 400],
-        tiers: [{ fromLevel: 1, toLevel: 5, title: 'Aprendiz', color: '#123456' }],
-      }) as never,
-      rankingConfig: resolveRankingConfig({ types: ['xp', 'missions'], mode: 'top', topN: 3, compare: true }) as never,
-      scheduleConfig: SCHEDULE as never,
-    },
-    guide: { content: 'La guía' },
-    shopItems: [
-      { name: 'Pluma', description: '', price: 5, active: true, kind: 'reward', manaCost: 0, usage: 'single', lifeRestore: 0 },
-      { name: 'Poder', description: 'Vuela', price: 30, active: false, kind: 'power', manaCost: 2, usage: 'single', lifeRestore: 1 },
-    ],
-    behaviors: [
-      { kind: 'negative', name: 'Interrumpe', description: '', xpDelta: 0, coinDelta: 0, manaDelta: 0, lifeDelta: 1 },
-    ],
-    missions: [
-      {
-        id: 'm1',
-        title: 'Primera',
-        description: 'La de entrada',
-        status: 'activa',
-        rarity: 'epica',
-        deadline: null,
-        backgroundImage: 'f1',
-        orderIndex: 0,
-        enigmas: [enigma('A', 0, true), enigma('B', 1)],
-        hints: [
-          { content: 'Mira el mapa', orderIndex: 0, costType: 'coins', cost: 5 },
-          { content: 'Cuenta los pasos', orderIndex: 1, costType: 'xp', cost: 10 },
-          { content: 'La respuesta empieza por A', orderIndex: 2, costType: 'percent', cost: 20 },
-        ],
-        documents: [
-          { name: 'Apuntes', description: null, fileUrl: 'f2', fileName: 'apuntes.pdf', fileSize: 2048, mimeType: 'application/pdf', tags: ['lectura'], orderIndex: 0, uploadedAt: UPLOADED },
-          { name: 'Lectura', description: 'Fuera', fileUrl: 'f4', fileName: 'Lectura', fileSize: 0, mimeType: 'text/html', tags: [], orderIndex: 1, uploadedAt: UPLOADED },
-        ],
-        badge: { name: 'Cartógrafa', description: null, imageUrl: 'f3', rarity: 'epic', category: 'missions' },
-      },
-      {
-        id: 'm2',
-        title: 'Segunda',
-        description: null,
-        status: 'bloqueada',
-        rarity: 'comun',
-        deadline: DEADLINE,
-        backgroundImage: 'f5',
-        orderIndex: 1,
-        enigmas: [enigma('C', 0)],
-        hints: [],
-        documents: [],
-        badge: null,
-      },
-      {
-        id: 'm3',
-        title: 'Tercera',
-        description: null,
-        status: 'activa',
-        rarity: 'rara',
-        deadline: null,
-        backgroundImage: null,
-        orderIndex: 2,
-        enigmas: [enigma('D', 0)],
-        hints: [],
-        documents: [],
-        badge: null,
-      },
-    ],
-    prerequisites: [
-      { missionId: 'm3', requiredMissionId: 'm1' },
-      { missionId: 'm3', requiredMissionId: 'm2' },
-    ],
-    files: [
-      { id: 'f1', url: '/uploads/covers/portada.png' },
-      { id: 'f2', url: '/uploads/documents/apuntes.pdf' },
-      { id: 'f3', url: '/uploads/badges/insignia.svg' },
-      { id: 'f4', url: LINK },
-      { id: 'f5', url: '/app/ayuda/portada.svg' },
-    ],
-  }
-}
-
-type Entries = Record<string, string>
-type Json = any // eslint-disable-line @typescript-eslint/no-explicit-any
-
-function entries(
-  snap: ClassSnapshot = snapshot(),
-  meta: Partial<Parameters<typeof serializeSnapshot>[1]> = {}
-): Entries {
-  return exportEntries(
-    serializeSnapshot(snap, {
-      locale: 'es',
-      files: FILE_INFO,
-      exportId: EXPORT_ID,
-      exportedAt: new Date('2027-01-01T00:00:00.000Z'),
-      appVersion: '0.9.0',
-      ...meta,
-    })
-  )
-}
-
-/** `files` con el JSON `name` cambiado por `change`. */
-function edit(files: Entries, name: string, change: (json: Json) => Json | void): Entries {
-  const json = JSON.parse(files[name]!)
-  const replaced = change(json)
-  return { ...files, [name]: JSON.stringify(replaced === undefined ? json : replaced) }
-}
-
-/** `files` con `rows` más en `entity`, y el recuento del manifiesto al día. */
-function addRows(files: Entries, entity: string, countKey: string, ...rows: Json[]): Entries {
-  const withRows = edit(files, `data/${entity}.json`, list => {
-    list.push(...rows)
-  })
-  return edit(withRows, 'manifest.json', m => {
-    m.counts[countKey] += rows.length
-  })
-}
-
-const parse = (files: Entries | Record<string, string | Uint8Array>, options: ParseOptions = {}) =>
-  parseExport(files, { now: NOW, ...options })
+/** Lee el archivo; sin decir otra cosa, ningún enlace es de la plataforma. */
+const parse = (files: Entries | Record<string, string | Uint8Array>, options: Partial<ParseOptions> = {}) =>
+  parseExport(files, { now: NOW, isPlatformUrl: () => false, ...options })
 
 /** El rechazo de `parse(files)`: su código y dónde. */
-function rejection(files: Record<string, string | Uint8Array>, options: ParseOptions = {}) {
+function rejection(files: Record<string, string | Uint8Array>, options: Partial<ParseOptions> = {}) {
   try {
     parse(files, options)
   } catch (error) {
@@ -736,10 +578,287 @@ describe('el informe de revisión: entra, corregido y avisando', () => {
     const own = parse(entries(), { isPlatformUrl: url => url === LINK })
     expect(own.snapshot.missions[0]!.documents.map(d => d.name)).toEqual(['Apuntes'])
     expect(own.report).toEqual([
-      { code: REVIEW_CODES.FILE_EXTERNAL_REMOVED, entity: 'documents', ref: 'd2', detail: { field: 'fileUrl' } },
+      { code: REVIEW_CODES.DOCUMENT_LINK_TO_SOURCE, entity: 'documents', ref: 'd2', detail: { field: 'fileUrl' } },
     ])
     const script = parse(entries(snapshot(), { files: new Map([...FILE_INFO, ['f4', { kind: 'link', url: 'javascript:alert(1)' }]]) }))
     expect(script.snapshot.files).toEqual([{ id: 'f5', url: '/app/ayuda/portada.svg' }])
     expect(codes(script.report)).toEqual([REVIEW_CODES.FILE_EXTERNAL_REMOVED])
+  })
+})
+
+/** Cada texto que hay dentro de `value`, por profundo que esté. */
+function allStrings(value: unknown): string[] {
+  if (typeof value === 'string') return [value]
+  if (Array.isArray(value)) return value.flatMap(allStrings)
+  if (value && typeof value === 'object') return Object.values(value).flatMap(allStrings)
+  return []
+}
+
+/** Un día a partir del 1 de enero de 2026, como clave de las excepciones del horario. */
+const day = (n: number) => new Date(Date.UTC(2026, 0, 1) + n * 86_400_000).toISOString().slice(0, 10)
+const overrides = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, i) => [day(i), 'off']))
+
+describe('la revisión de seguridad del lector', () => {
+  it('dos entradas con la misma huella no entran, aunque una sea documento y otra imagen', () => {
+    // La del documento (f2) con la huella de la portada (f1).
+    const files = edit(entries(), 'manifest.json', m => {
+      m.files[1].sha256 = m.files[0].sha256
+    })
+    expect(rejection(files)).toEqual({
+      code: REJECT_CODES.FILE_USE_MIXED,
+      entity: 'files',
+      ref: 'f2',
+      detail: { field: 'sha256' },
+    })
+  })
+
+  it('escribir: cada contenido va una vez, aunque lo usen varias direcciones', () => {
+    const snap = snapshot()
+    const [first, second] = snap.missions
+    // El mismo PDF subido a otra misión y la misma portada en otra misión.
+    second!.documents = [{ ...first!.documents[0]!, name: 'Copia', fileUrl: 'f6' }]
+    second!.backgroundImage = 'f7'
+    snap.files.push(
+      { id: 'f6', url: '/uploads/documents/copia.pdf' },
+      { id: 'f7', url: '/uploads/covers/la-misma.png' }
+    )
+    const info = new Map(FILE_INFO)
+    info.set('f6', FILE_INFO.get('f2')!)
+    info.set('f7', FILE_INFO.get('f1')!)
+
+    const written = serializeSnapshot(snap, { locale: 'es', files: info })
+    expect(written.manifest.files.map(f => f.id)).toEqual(['f1', 'f2', 'f3', 'f4', 'f5'])
+    expect(written.manifest.counts.files).toBe(5)
+    expect(written.data.documents.map(d => [d.missionId, d.name, d.fileUrl])).toEqual([
+      ['m1', 'Apuntes', 'f2'],
+      ['m1', 'Lectura', 'f4'],
+      ['m2', 'Copia', 'f2'],
+    ])
+    expect(written.data.missions.map(m => m.backgroundImage)).toEqual(['f1', 'f1', null])
+
+    const parsed = parse(entries(snap, { files: info }))
+    expect(parsed.report).toEqual([])
+    expect(parsed.files.map(f => [f.id, f.uses])).toEqual([
+      ['f1', ['cover']],
+      ['f2', ['document']],
+      ['f3', ['badge']],
+    ])
+    expect(parsed.snapshot.missions[1]!.documents.map(d => [d.name, d.fileUrl])).toEqual([['Copia', 'f2']])
+  })
+
+  it('escribir: un contenido que es imagen y documento a la vez se queda en la imagen; el documento va como ausente', () => {
+    const snap = snapshot()
+    // La insignia, con los mismos bytes que los apuntes (f2).
+    snap.missions[0]!.badge = { ...snap.missions[0]!.badge!, imageUrl: 'f8' }
+    snap.files.push({ id: 'f8', url: '/uploads/badges/como-el-pdf.png' })
+    const info = new Map(FILE_INFO)
+    info.set('f8', { ...FILE_INFO.get('f2')!, ext: 'png', mimeType: 'image/png', originalName: null } as never)
+
+    const written = serializeSnapshot(snap, { locale: 'es', files: info })
+    expect(written.manifest.files.find(f => f.id === 'f2')).toEqual({
+      id: 'f2',
+      kind: 'file',
+      sha256: null,
+      size: null,
+      ext: 'pdf',
+      mimeType: 'application/pdf',
+      originalName: 'apuntes.pdf',
+      missing: true,
+    })
+    expect(written.manifest.files.find(f => f.id === 'f8')).toMatchObject({ sha256: 'b'.repeat(64), missing: false })
+    expect(written.data.badges[0]!.imageUrl).toBe('f8')
+
+    // Al leerlo, el documento no llega y lo dice el informe.
+    const parsed = parse(entries(snap, { files: info }))
+    expect(parsed.snapshot.missions[0]!.documents.map(d => d.name)).toEqual(['Lectura'])
+    expect(parsed.report).toEqual([
+      { code: REVIEW_CODES.FILE_MISSING_IN_SOURCE, entity: 'documents', ref: 'd1', detail: { field: 'fileUrl' } },
+    ])
+    expect(parsed.files.map(f => [f.id, f.uses])).toEqual([
+      ['f1', ['cover']],
+      ['f8', ['badge']],
+    ])
+
+    // Si la misma referencia es a la vez las dos cosas, el documento estrena id.
+    const same = snapshot()
+    same.missions[0]!.badge = { ...same.missions[0]!.badge!, imageUrl: 'f2' }
+    const mixed = serializeSnapshot(same, { locale: 'es', files: FILE_INFO })
+    expect(mixed.manifest.files.filter(f => f.id.startsWith('f2')).map(f => [f.id, f.kind === 'file' && f.missing])).toEqual([
+      ['f2', false],
+      ['f2-d1', true],
+    ])
+    expect(mixed.data.documents[0]!.fileUrl).toBe('f2-d1')
+    expect(mixed.data.badges[0]!.imageUrl).toBe('f2')
+    expect(() => parse(entries(same))).not.toThrow()
+  })
+
+  it('el peor caso crece en línea: hasta 20 000 enigmas y 10 000 documentos en una sola misión', () => {
+    /** El archivo con `share` de los topes de enigmas y documentos, todos en la primera misión. */
+    const crowded = (share: number) => {
+      const enigmas = Array.from({ length: FORMAT_LIMITS.enigmas * share }, (_, i) => ({
+        id: `x${i}`,
+        missionId: 'm1',
+        title: 'Enigma',
+        description: null,
+        objectives: ['Leer'],
+        isOptional: false,
+        xpReward: 1,
+        coinReward: 0,
+        manaReward: 0,
+        orderIndex: FORMAT_LIMITS.enigmas - i,
+      }))
+      const documents = Array.from({ length: FORMAT_LIMITS.documents * share }, (_, i) => ({
+        id: `y${i}`,
+        missionId: 'm1',
+        name: 'Doc',
+        description: null,
+        fileUrl: 'f2',
+        fileName: 'doc.pdf',
+        fileSize: 1,
+        mimeType: 'application/pdf',
+        tags: [],
+        orderIndex: i,
+        uploadedAt: '2030-01-15T08:30:00.000Z',
+      }))
+      let files = edit(entries(), 'data/enigmas.json', () => enigmas)
+      files = edit(files, 'data/documents.json', () => documents)
+      return edit(files, 'manifest.json', m => {
+        m.counts.enigmas = enigmas.length
+        m.counts.documents = documents.length
+      })
+    }
+    /** Lo que tarda en leerse, lo mejor de dos veces. */
+    const timed = (files: Entries) =>
+      Math.min(
+        ...[0, 1].map(() => {
+          const start = performance.now()
+          parse(files)
+          return performance.now() - start
+        })
+      )
+
+    const full = crowded(1)
+    const { snapshot: s } = parse(full)
+    expect(s.missions[0]!.enigmas).toHaveLength(FORMAT_LIMITS.enigmas)
+    expect(s.missions[0]!.documents).toHaveLength(FORMAT_LIMITS.documents)
+
+    // Con cuatro veces más filas, en línea tarda unas cuatro veces más; con el
+    // agrupado cuadrático de antes, unas dieciséis (casi 3 s el tope entero).
+    const quarter = timed(crowded(0.25))
+    const whole = timed(full)
+    expect(whole / quarter).toBeLessThan(8)
+    expect(whole).toBeLessThan(5000)
+  }, 30_000)
+
+  it('ningún texto llega con caracteres de control; el tabulador y los saltos se quedan', () => {
+    let files = edit(entries(), 'data/missions.json', list => {
+      list[0].title = 'Pri\u0000mera\u0007'
+      list[0].description = 'Línea 1\r\nLínea 2\tfin'
+    })
+    files = edit(files, 'data/enigmas.json', list => {
+      list[0].objectives = ['Leer\u0000', 'Res\u001bumir']
+    })
+    files = edit(files, 'data/class.json', c => {
+      c.guide.content = 'Guía\u0000'
+      c.levelConfig.tiers[0].title = 'Apren\u0000diz'
+      c.scheduleConfig[0].start = '09:00\u0000'
+    })
+    files = edit(files, 'data/shop.json', list => {
+      list[0].description = '\u0085raro'
+    })
+    files = edit(files, 'manifest.json', m => {
+      m.files[1].originalName = 'apun\u0000tes.pdf'
+      m.app.version = '0.9.0\u0000'
+    })
+
+    const { snapshot: s, files: stored, report } = parse(files)
+    const controls = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/
+    expect(allStrings({ s, stored }).filter(text => controls.test(text))).toEqual([])
+    expect(s.missions[0]!.title).toBe('Primera')
+    expect(s.missions[0]!.description).toBe('Línea 1\r\nLínea 2\tfin')
+    expect(s.missions[0]!.enigmas[0]!.objectives).toEqual(['Leer', 'Resumir'])
+    expect(s.guide!.content).toBe('Guía')
+    expect((s.class.levelConfig as Json).tiers[0].title).toBe('Aprendiz')
+    expect((s.class.scheduleConfig as Json)[0].start).toBe('09:00')
+    expect(s.shopItems[0]!.description).toBe('raro')
+    expect(stored.find(f => f.id === 'f2')!.originalName).toBe('apuntes.pdf')
+    const adjusted = (entity: string, ref: string | null, field: string) => ({
+      code: REVIEW_CODES.VALUE_ADJUSTED,
+      entity,
+      ref,
+      detail: { field },
+    })
+    expect(report).toEqual([
+      adjusted('manifest', null, 'app.version'),
+      adjusted('manifest', 'f2', 'files.originalName'),
+      adjusted('class', null, 'levelConfig.tiers.title'),
+      adjusted('class', null, 'scheduleConfig.start'),
+      adjusted('class', null, 'guide.content'),
+      adjusted('missions', 'm1', 'title'),
+      adjusted('enigmas', 'e1', 'objectives'),
+      adjusted('shop', 's1', 'description'),
+    ])
+  })
+
+  it('los nombres de campo del archivo llegan al informe y a un rechazo en una línea y con tope', () => {
+    const long = 'k'.repeat(1_000_000)
+    let files = edit(entries(), 'manifest.json', m => ({ ...m, formatVersion: '1.4' }))
+    files = edit(files, 'data/missions.json', list => {
+      list[0][long] = 1
+      list[0]['campo\u0000\nnuevo'] = 2
+    })
+    const { report } = parse(files)
+    expect(
+      report.filter(item => item.code === REVIEW_CODES.NEWER_VERSION_FIELD).map(item => item.detail?.field)
+    ).toEqual(['k'.repeat(200), 'camponuevo'])
+
+    const same = edit(entries(), 'data/missions.json', list => {
+      list[0][long] = 1
+    })
+    const { code, detail } = rejection(same)
+    expect(code).toBe(REJECT_CODES.FIELD_UNKNOWN)
+    expect(String(detail?.path).length).toBeLessThanOrEqual(200)
+    expect(String(detail?.path)).toMatch(/^\[0\]\.k+$/)
+
+    // Y el nombre de una entrada que no es del formato.
+    const entry = rejection({ ...entries(), [`data/${'x'.repeat(5000)}\u0000.json`]: '[]' })
+    expect(entry.code).toBe(REJECT_CODES.ENTRY_UNEXPECTED)
+    expect(String(entry.detail?.entry)).toMatch(/^data\/x+$/)
+    expect(String(entry.detail?.entry).length).toBe(200)
+  })
+
+  it('las excepciones de un tramo del horario tienen tope: al guardar, al escribir y al leer', () => {
+    // Al guardar (la API) se quedan las primeras.
+    const [saved] = scheduleConfigSchema.parse([{ overrides: overrides(3 * FORMAT_LIMITS.scheduleOverrides) }])!
+    expect(Object.keys(saved!.overrides)).toHaveLength(FORMAT_LIMITS.scheduleOverrides)
+
+    // Al leer, pasarse rechaza el archivo; justo en el tope, entra.
+    const withOverrides = (count: number) =>
+      edit(entries(), 'data/class.json', c => {
+        c.scheduleConfig[0].overrides = overrides(count)
+      })
+    expect(rejection(withOverrides(FORMAT_LIMITS.scheduleOverrides + 1))).toMatchObject({
+      code: REJECT_CODES.LIMIT_EXCEEDED,
+      entity: 'class',
+    })
+    expect(parse(withOverrides(FORMAT_LIMITS.scheduleOverrides)).report).toEqual([])
+
+    // Al escribir una clase de antes del tope, se queda en él y vuelve a entrar.
+    const snap = snapshot()
+    snap.class.scheduleConfig = [{ ...SCHEDULE![0], overrides: overrides(1500) }] as never
+    const written = serializeSnapshot(snap, { locale: 'es', files: FILE_INFO })
+    expect(Object.keys(written.data.class.scheduleConfig![0]!.overrides)).toHaveLength(
+      FORMAT_LIMITS.scheduleOverrides
+    )
+    expect(() => parse(entries(snap))).not.toThrow()
+  })
+
+  it('la versión, solo en su forma única', () => {
+    for (const version of ['01.0', '1.00', '1.01', '1.0.0', ' 1.0', '1', '1.', '+1.0']) {
+      const files = edit(entries(), 'manifest.json', m => ({ ...m, formatVersion: version }))
+      expect(rejection(files).code, version).toBe(REJECT_CODES.VERSION_INVALID)
+    }
+    const minor = edit(entries(), 'manifest.json', m => ({ ...m, formatVersion: '1.10' }))
+    expect(parse(minor).sourceVersion).toBe('1.10')
   })
 })

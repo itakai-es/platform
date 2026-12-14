@@ -12,6 +12,7 @@ import {
 } from '../../../utils/mission-path.js'
 import { resolveRankingConfig } from '../../../utils/ranking-config.js'
 import { scheduleConfigSchema } from '../../teachers/schedule-config.schema.js'
+import { uploadResolver } from '../../storage/storage.service.js'
 import {
   ImportRejectedError,
   REJECT_CODES,
@@ -78,6 +79,9 @@ import {
  *    de más se descartan con aviso);
  * 7. los valores: textos recortados a su tope y configuración corregida por sus
  *    normas, como al guardar; cada cambio, al informe.
+ *
+ * Además, ningún texto del archivo llega con caracteres de control (salvo el
+ * tabulador y los saltos de línea): se quitan nada más validar la estructura.
  */
 
 /** Para qué usa la clase un fichero, que decide su carpeta al guardarlo. */
@@ -116,12 +120,87 @@ export interface ParseOptions {
   /** Los actualizadores de versiones mayores más viejas (ver `version.ts`). */
   upgraders?: ReadonlyMap<number, Upgrader>
   /**
-   * ¿Es `url` un fichero de esta instalación? Un documento de tipo enlace así
-   * se quita: abriría un fichero sin pasar por el acceso a su misión (como al
-   * crear un enlace, ver `uploadMissionDocument`). Quien importa pasa el de su
-   * almacenamiento (`privateUploadResolver`).
+   * ¿Es `url` un fichero de esta instalación, público o privado, en disco o en
+   * el almacenamiento externo? Un documento de tipo enlace así se quita y va al
+   * informe: abriría un fichero sin pasar por el acceso a su misión (los
+   * documentos de otra clase, las entregas del alumnado), como al crear un
+   * enlace (ver `uploadMissionDocument`). Obligatorio: lo da `platformUrlCheck`.
    */
-  isPlatformUrl?: (url: string) => boolean
+  isPlatformUrl: (url: string) => boolean
+}
+
+/**
+ * El `isPlatformUrl` de esta instalación, con su almacenamiento de ahora:
+ * cualquier fichero suyo, público o privado (`uploadResolver`).
+ */
+export async function platformUrlCheck(): Promise<(url: string) => boolean> {
+  const locate = await uploadResolver()
+  return url => locate(url) !== null
+}
+
+/**
+ * ¿Apunta `url` a un fichero de la plataforma? Se mira tal cual y en sus
+ * formas normalizadas (servidor en minúsculas, sin `./` ni `../`, y con el
+ * camino decodificado), que el navegador o el almacenamiento entenderían
+ * igual: `https://FICHEROS…/docu%6Dents/x` es `https://ficheros…/documents/x`.
+ */
+function pointsToPlatform(url: string, isPlatformUrl: (url: string) => boolean): boolean {
+  const forms = new Set([url])
+  try {
+    const parsed = new URL(url)
+    forms.add(parsed.href)
+    forms.add(`${parsed.origin}${parsed.pathname}`)
+    try {
+      forms.add(`${parsed.origin}${decodeURIComponent(parsed.pathname)}`)
+    } catch {
+      // Un camino mal codificado: basta con las otras formas.
+    }
+  } catch {
+    // No es una URL: ya se ha mirado tal cual.
+  }
+  return [...forms].some(form => isPlatformUrl(form))
+}
+
+/**
+ * Caracteres de control que no llega a guardar ningún texto del archivo: todos
+ * menos el tabulador y los saltos de línea (`\t`, `\n`, `\r`). El NUL, además,
+ * no cabe en una columna de texto de Postgres: rompería la creación de la clase.
+ */
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g
+/** Los mismos y los saltos: para lo que va de una línea (nombres de campo, caminos). */
+const LINE_CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/g
+/** Largo de lo que el archivo pone en el informe o en un rechazo (un nombre de campo, un camino). */
+const REPORTED_TEXT_MAX = 200
+
+/** Un texto del archivo para el informe o un rechazo: en una línea, sin control y con tope. */
+function reportedText(value: string): string {
+  return clipChars(value.slice(0, REPORTED_TEXT_MAX * 4).replace(LINE_CONTROL_CHARS, ''), REPORTED_TEXT_MAX)
+}
+
+/**
+ * `value` (lo que ha validado zod) con cada texto sin caracteres de control;
+ * `changed` recibe el camino de cada uno que cambia. Objetos y listas nuevos,
+ * con las claves de zod: ninguna es `__proto__`.
+ */
+function withoutControls<T>(
+  value: T,
+  changed: (path: (string | number)[]) => void,
+  path: (string | number)[] = []
+): T {
+  if (typeof value === 'string') {
+    const clean = value.replace(CONTROL_CHARS, '')
+    if (clean !== value) changed(path)
+    return clean as T
+  }
+  if (Array.isArray(value)) {
+    return value.map((item, i) => withoutControls(item, changed, [...path, i])) as T
+  }
+  if (isPlainObject(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, withoutControls(item, changed, [...path, key])])
+    ) as T
+  }
+  return value
 }
 
 /** Las rutas del frontend que pueden viajar como tales: las insignias del sistema y las imágenes de la app. */
@@ -184,11 +263,13 @@ function rowRef(value: unknown, path: (string | number)[]): string | null {
 
 function rejectIssue(entity: string, value: unknown, issue: z.ZodIssue): never {
   let code: RejectCode = REJECT_CODES.STRUCTURE_INVALID
+  // El camino puede llevar claves del archivo (un campo de más, la fecha de una
+  // excepción): en una línea y con tope.
   let path = formatPath(issue.path)
   switch (issue.code) {
     case 'unrecognized_keys':
       code = REJECT_CODES.FIELD_UNKNOWN
-      path = formatPath([...issue.path, issue.keys[0] ?? ''])
+      path = formatPath([...issue.path, reportedText(issue.keys[0] ?? '')])
       break
     case 'invalid_enum_value':
     case 'invalid_literal':
@@ -200,7 +281,7 @@ function rejectIssue(entity: string, value: unknown, issue: z.ZodIssue): never {
       code = REJECT_CODES.LIMIT_EXCEEDED
       break
   }
-  reject(code, entity, rowRef(value, issue.path), { path: path || null })
+  reject(code, entity, rowRef(value, issue.path), { path: reportedText(path) || null })
 }
 
 /** Un JSON de configuración pasado a texto con las claves en orden, para comparar el antes y el después. */
@@ -223,7 +304,11 @@ const toJson = (value: unknown) => value as Prisma.JsonValue
 function byMission<T extends { missionId: string; orderIndex?: number }>(rows: T[]) {
   const sorted = [...rows].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
   const grouped = new Map<string, T[]>()
-  for (const row of sorted) grouped.set(row.missionId, [...(grouped.get(row.missionId) ?? []), row])
+  for (const row of sorted) {
+    const list = grouped.get(row.missionId)
+    if (list) list.push(row)
+    else grouped.set(row.missionId, [row])
+  }
   return grouped
 }
 
@@ -234,8 +319,12 @@ function byMission<T extends { missionId: string; orderIndex?: number }>(rows: T
  */
 export function parseExport(
   files: Readonly<Record<string, string | Uint8Array>>,
-  options: ParseOptions = {}
+  options: ParseOptions
 ): ParsedExport {
+  // Sin ella, un enlace podría abrir un fichero de la plataforma: no se lee nada.
+  if (typeof options?.isPlatformUrl !== 'function') {
+    throw new Error('parseExport necesita `isPlatformUrl` (ver `platformUrlCheck`)')
+  }
   const now = options.now ?? new Date()
   const report = new ReviewReport()
 
@@ -244,7 +333,8 @@ export function parseExport(
   const names = Object.keys(files)
   for (const name of names) {
     if (name !== MANIFEST_ENTRY && !DATA_ENTRY_PATTERN.test(name)) {
-      reject(REJECT_CODES.ENTRY_UNEXPECTED, null, null, { entry: name })
+      // El nombre lo pone el ZIP: en una línea y con tope.
+      reject(REJECT_CODES.ENTRY_UNEXPECTED, null, null, { entry: reportedText(name) })
     }
   }
   if (!hasOwn(files, MANIFEST_ENTRY)) {
@@ -257,7 +347,8 @@ export function parseExport(
   const version = parseFormatVersion(rawManifest.formatVersion)
   if (!version) {
     reject(REJECT_CODES.VERSION_INVALID, 'manifest', null, {
-      version: typeof rawManifest.formatVersion === 'string' ? rawManifest.formatVersion.slice(0, 20) : null,
+      version:
+        typeof rawManifest.formatVersion === 'string' ? reportedText(rawManifest.formatVersion.slice(0, 20)) : null,
     })
   }
   const sourceVersion = formatVersionString(version)
@@ -319,7 +410,10 @@ export function parseExport(
       if (issue.code !== 'unrecognized_keys') continue
       const at = issue.path.filter((p): p is string => typeof p === 'string')
       for (const key of issue.keys) {
-        report.add(REVIEW_CODES.NEWER_VERSION_FIELD, entity, null, { field: [...at, key].join('.') })
+        // El nombre lo pone el archivo: en una línea y con tope.
+        report.add(REVIEW_CODES.NEWER_VERSION_FIELD, entity, null, {
+          field: reportedText([...at, key].join('.')),
+        })
       }
     }
     const stripped = lenient.safeParse(value)
@@ -327,9 +421,26 @@ export function parseExport(
     return stripped.data as z.infer<S>
   }
 
-  const manifest = validate('manifest', STRICT_SCHEMAS.manifest, LENIENT_SCHEMAS.manifest, raw.manifest)
+  /**
+   * Lo validado, sin caracteres de control en ningún texto (también los de la
+   * configuración): cada campo que cambia, al informe, con su fila.
+   */
+  const clean = <T>(entity: string, value: T): T =>
+    withoutControls(value, path => {
+      const ref =
+        entity === 'manifest' && path[0] === 'files'
+          ? rowRef((value as { files: unknown }).files, path.slice(1))
+          : rowRef(value, path)
+      const field = path.filter((p): p is string => typeof p === 'string').join('.')
+      report.add(REVIEW_CODES.VALUE_ADJUSTED, entity, ref, { field: reportedText(field) || null })
+    })
+
+  const manifest = clean(
+    'manifest',
+    validate('manifest', STRICT_SCHEMAS.manifest, LENIENT_SCHEMAS.manifest, raw.manifest)
+  )
   const dataOf = <E extends DataEntity>(entity: E) =>
-    validate(entity, STRICT_SCHEMAS.data[entity], LENIENT_SCHEMAS.data[entity], raw.data[entity])
+    clean(entity, validate(entity, STRICT_SCHEMAS.data[entity], LENIENT_SCHEMAS.data[entity], raw.data[entity]))
   const data: ExportData = {
     class: dataOf('class'),
     missions: dataOf('missions'),
@@ -364,6 +475,17 @@ export function parseExport(
     if (entity !== 'class' && entity !== 'missions') uniqueIds(entity, data[entity])
   }
   const fileIds = uniqueIds('files', manifest.files)
+  // Cada contenido, una sola entrada: el exportador junta los ficheros iguales
+  // (ver `serializeSnapshot`). Con dos, el mismo fichero del ZIP podría
+  // guardarse a la vez como documento (privado) y como imagen (pública).
+  const hashes = new Set<string>()
+  for (const file of manifest.files) {
+    if (file.kind !== 'file' || file.sha256 === null) continue
+    if (hashes.has(file.sha256)) {
+      reject(REJECT_CODES.FILE_USE_MIXED, 'files', file.id, { field: 'sha256' })
+    }
+    hashes.add(file.sha256)
+  }
 
   const needMission = (entity: RowEntity, row: { id: string }, field: string, target: string) => {
     if (!missionIds.has(target)) reject(REJECT_CODES.REFERENCE_BROKEN, entity, row.id, { field, target })
@@ -467,7 +589,8 @@ export function parseExport(
   for (const d of data.documents) use(d.fileUrl, 'document')
   for (const b of badgeByMission.values()) use(b.imageUrl, 'badge')
   for (const [ref, how] of uses) {
-    if (fileById.get(ref)?.kind === 'file' && how.has('document') && how.size > 1) {
+    const file = fileById.get(ref)
+    if (file?.kind === 'file' && !file.missing && how.has('document') && how.size > 1) {
       reject(REJECT_CODES.FILE_USE_MIXED, 'files', ref)
     }
   }
@@ -478,8 +601,8 @@ export function parseExport(
   /**
    * La referencia, si lo que apunta vale para ese uso; si no, null y un aviso.
    * Un fichero del archivo se guarda después; un enlace solo vale como
-   * documento y si apunta fuera (nunca se descarga); una ruta del frontend,
-   * como imagen y si es de las conocidas.
+   * documento y si apunta fuera de la plataforma (nunca se descarga); una ruta
+   * del frontend, como imagen y si es de las conocidas.
    */
   const keep = (
     ref: FileRef | null,
@@ -504,11 +627,17 @@ export function parseExport(
         report.add(REVIEW_CODES.FILE_MISSING_IN_SOURCE, entity, row, { field })
         return null
       case 'link':
-        if (how === 'document' && isExternalLink(file.url) && !options.isPlatformUrl?.(file.url)) {
-          return address(file.url)
+        if (how !== 'document' || !isExternalLink(file.url)) {
+          report.add(REVIEW_CODES.FILE_EXTERNAL_REMOVED, entity, row, { field })
+          return null
         }
-        report.add(REVIEW_CODES.FILE_EXTERNAL_REMOVED, entity, row, { field })
-        return null
+        // Un enlace a un fichero de la plataforma lo abriría sin pasar por el
+        // acceso a su misión: los documentos de otra clase, las entregas.
+        if (pointsToPlatform(file.url, options.isPlatformUrl)) {
+          report.add(REVIEW_CODES.DOCUMENT_LINK_TO_SOURCE, entity, row, { field })
+          return null
+        }
+        return address(file.url)
       case 'static':
         if (how !== 'document' && STATIC_PATH.test(file.path)) return address(file.path)
         report.add(REVIEW_CODES.FILE_STATIC_UNKNOWN, entity, row, { field })
@@ -695,8 +824,9 @@ export function parseExport(
   return { manifest, sourceVersion, snapshot, files: importFiles, report: report.items }
 }
 
-/** ¿Una dirección de fuera que el navegador puede abrir (`http` o `https`)? */
+/** ¿Una dirección de fuera que el navegador puede abrir (`http` o `https`), sin espacios? */
 function isExternalLink(url: string): boolean {
+  if (/\s/.test(url)) return false
   try {
     const parsed = new URL(url)
     return parsed.protocol === 'https:' || parsed.protocol === 'http:'

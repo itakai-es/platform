@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { HINT_COST_TYPES } from '../../../utils/mission-hints.js'
 import { RANKING_MODES, RANKING_TOP_SIZES, RANKING_TYPES } from '../../../utils/ranking-config.js'
+import { MAX_SCHEDULE_OVERRIDES } from '../../teachers/schedule-config.schema.js'
 import {
   BADGE_CATEGORIES,
   BADGE_RARITIES,
@@ -44,6 +45,12 @@ import {
 export const FORMAT_NAME = 'itakai.class'
 export const FORMAT_VERSION = { major: 1, minor: 0 } as const
 export const FORMAT_VERSION_STRING = `${FORMAT_VERSION.major}.${FORMAT_VERSION.minor}`
+/**
+ * Una versión del formato, en su forma única: `mayor.menor`, sin ceros a la
+ * izquierda (`1.0`, `1.12`; nunca `01.0` ni `1.00`), para que la cadena del
+ * manifiesto diga lo mismo que se entiende de ella.
+ */
+export const FORMAT_VERSION_PATTERN = /^(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})$/
 
 export const MANIFEST_ENTRY = 'manifest.json'
 
@@ -109,6 +116,8 @@ export const FORMAT_LIMITS = {
   /** Tramos del horario; el horario se queda con los 50 primeros. */
   scheduleSlots: 500,
   weekdays: 50,
+  /** Excepciones de cada tramo del horario: las que admite al guardarlo. */
+  scheduleOverrides: MAX_SCHEDULE_OVERRIDES,
 } as const
 
 /**
@@ -228,7 +237,7 @@ function buildSchemas(unknownKeys: UnknownKeys) {
 
   const manifest = obj({
     format: z.literal(FORMAT_NAME),
-    formatVersion: z.string().regex(/^\d{1,4}\.\d{1,4}$/),
+    formatVersion: z.string().regex(FORMAT_VERSION_PATTERN),
     app: obj({ name: z.literal('itakai'), version: z.string().min(1).max(64) }),
     exportedAt: isoDate,
     exportId: z.string().uuid(),
@@ -320,7 +329,19 @@ function buildSchemas(unknownKeys: UnknownKeys) {
       onDate: z.string().max(10).optional(),
       afterCount: z.number().optional(),
     }),
-    overrides: z.record(z.string().regex(DATE_ONLY), z.enum(SCHEDULE_OVERRIDES)),
+    overrides: z
+      .record(z.string().regex(DATE_ONLY), z.enum(SCHEDULE_OVERRIDES))
+      .superRefine((days, ctx) => {
+        if (Object.keys(days).length > FORMAT_LIMITS.scheduleOverrides) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.too_big,
+            type: 'array',
+            maximum: FORMAT_LIMITS.scheduleOverrides,
+            inclusive: true,
+            message: 'Demasiadas excepciones en un tramo del horario',
+          })
+        }
+      }),
   })
 
   const classData = obj({

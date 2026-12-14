@@ -22,7 +22,7 @@ import {
   type ClassSnapshot,
 } from '../../src/modules/portability/snapshot.js'
 import { exportEntries, serializeSnapshot } from '../../src/modules/portability/format/serialize.js'
-import { parseExport } from '../../src/modules/portability/format/parse.js'
+import { parseExport, platformUrlCheck } from '../../src/modules/portability/format/parse.js'
 import type { ExportFileInfo, SerializedExport } from '../../src/modules/portability/format/v1.js'
 import { REVIEW_CODES } from '../../src/modules/portability/report.js'
 import { MISSION_ORDER } from '../../src/utils/mission-order.js'
@@ -262,7 +262,7 @@ describeWithDatabase('el formato v1, ida y vuelta con la base', () => {
     const written = await serialize(classId, original)
     const files = exportEntries(written)
 
-    const parsed = parseExport(files, { now: NOW })
+    const parsed = parseExport(files, { now: NOW, isPlatformUrl: await platformUrlCheck() })
     // Lo que se dice al importarla: la misión por equipos y el resto del profesorado.
     expect(parsed.report).toEqual([
       { code: REVIEW_CODES.TEAM_MISSION, entity: 'missions', ref: 'm2', detail: null },
@@ -326,7 +326,10 @@ describeWithDatabase('el formato v1, ida y vuelta con la base', () => {
 
   it('«como clase nueva»: las mismas misiones, sin fechas límite', async () => {
     const original = (await read(classId))!
-    const parsed = parseExport(exportEntries(await serialize(classId, original)), { now: NOW })
+    const parsed = parseExport(exportEntries(await serialize(classId, original)), {
+      now: NOW,
+      isPlatformUrl: await platformUrlCheck(),
+    })
     const { class: created } = await prisma.$transaction(tx =>
       createClassFromSnapshot(tx, parsed.snapshot, f.users.other.id, {
         invitationCode: randomUUID().slice(0, 6).toUpperCase(),
@@ -346,5 +349,42 @@ describeWithDatabase('el formato v1, ida y vuelta con la base', () => {
     // Sin guardar los ficheros del archivo, solo llega lo que ya tenía dirección: el enlace.
     expect(missions[0]!.documents.map(d => d.fileUrl)).toEqual([LINK])
     expect(missions[1]!.backgroundImage).toBe(HELP_COVER)
+  })
+
+  it('un NUL en los textos del archivo (también en la configuración) no rompe la creación de la clase', async () => {
+    const original = (await read(classId))!
+    const files = exportEntries(await serialize(classId, original))
+    const nul = (name: string, change: (json: any) => void) => {
+      const json = JSON.parse(files[name]!)
+      change(json)
+      files[name] = JSON.stringify(json)
+    }
+    nul('data/class.json', c => {
+      c.name = `Con\u0000 NUL ${tag}`
+      c.guide.content = 'Guía\u0000'
+      c.levelConfig.tiers[0].title = 'Apren\u0000diz'
+    })
+    nul('data/missions.json', list => {
+      list[0].title = 'Pri\u0000mera'
+    })
+    nul('data/enigmas.json', list => {
+      list[1].objectives = ['Leer\u0000', 'Resumir']
+    })
+
+    const parsed = parseExport(files, { now: NOW, isPlatformUrl: await platformUrlCheck() })
+    const { class: created } = await prisma.$transaction(tx =>
+      createClassFromSnapshot(tx, parsed.snapshot, f.users.other.id, {
+        invitationCode: randomUUID().slice(0, 6).toUpperCase(),
+      })
+    )
+    const stored = await prisma.class.findUniqueOrThrow({
+      where: { id: created.id },
+      include: { guide: true, missions: { include: { enigmas: true }, orderBy: { orderIndex: 'asc' } } },
+    })
+    expect(stored.name).toBe(`Con NUL ${tag}`)
+    expect(stored.guide?.content).toBe('Guía')
+    expect((stored.levelConfig as { tiers: { title: string }[] }).tiers[0]!.title).toBe('Aprendiz')
+    expect(stored.missions[0]!.title).toBe('Primera')
+    expect(stored.missions[0]!.enigmas.flatMap(e => e.objectives)).toEqual(['Leer', 'Resumir'])
   })
 })

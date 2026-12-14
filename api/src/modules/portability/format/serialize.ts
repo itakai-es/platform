@@ -66,6 +66,114 @@ function oneOf<T extends string>(value: string, list: readonly T[], fallback: T)
 /** Un entero de la base que en el formato no puede ser negativo (la API nunca lo guarda así). */
 const nonNegative = (value: number) => Math.min(INT_MAX, Math.max(0, Math.trunc(value)))
 
+/** Para qué usa la clase un fichero: un documento es privado; una portada o una insignia, una imagen pública. */
+type FileClass = 'document' | 'image'
+
+/** Cómo usa la instantánea cada uno de sus ficheros. */
+function fileClasses(snapshot: ClassSnapshot): Map<FileRef, Set<FileClass>> {
+  const classes = new Map<FileRef, Set<FileClass>>()
+  const add = (ref: FileRef | null, how: FileClass) => {
+    if (ref) classes.set(ref, (classes.get(ref) ?? new Set()).add(how))
+  }
+  add(snapshot.class.backgroundImage, 'image')
+  for (const m of snapshot.missions) {
+    add(m.backgroundImage, 'image')
+    for (const d of m.documents) add(d.fileUrl, 'document')
+    if (m.badge) add(m.badge.imageUrl, 'image')
+  }
+  return classes
+}
+
+/**
+ * Las entradas de `manifest.files` y a cuál va cada referencia de la
+ * instantánea según para qué la use (`target(ref, cómo)`, null si no viaja).
+ *
+ * Cada contenido va una sola vez, aunque lo usen varias direcciones (el mismo
+ * PDF subido a dos misiones): una entrada por huella y las demás referencias
+ * apuntan a ella. El lector rechaza dos entradas con la misma huella, porque el
+ * mismo fichero del ZIP podría guardarse a la vez como documento privado y como
+ * imagen pública. Si un mismo contenido es imagen en un sitio y documento en
+ * otro (la plataforma no lo genera al subir), la imagen se queda el fichero y
+ * cada documento va como ausente, que al importar sale en el informe.
+ */
+function manifestFiles(snapshot: ClassSnapshot, described: SerializeMeta['files']) {
+  const classes = fileClasses(snapshot)
+  const targets = new Map<string, FileRef>()
+  const at = (ref: FileRef, how: FileClass) => `${how} ${ref}`
+
+  // Lo que dice quien exporta de cada una, y las de cada huella, en orden.
+  const infos = new Map<FileRef, ExportFileInfo>()
+  const byHash = new Map<string, FileRef[]>()
+  for (const file of snapshot.files) {
+    const info = described.get(file.id)
+    if (info === undefined) {
+      throw new Error(`Falta la descripción del fichero ${file.id} de la instantánea`)
+    }
+    if (info === null) continue
+    infos.set(file.id, info)
+    if (info.kind === 'file' && !info.missing && info.sha256) {
+      const refs = byHash.get(info.sha256)
+      if (refs) refs.push(file.id)
+      else byHash.set(info.sha256, [file.id])
+    }
+  }
+
+  // Las entradas de cada contenido, en el sitio de la referencia que las da.
+  const taken = new Set(snapshot.files.map(file => file.id))
+  const entriesAt = new Map<FileRef, ManifestFile[]>()
+  const add = (ref: FileRef, entry: ManifestFile) => {
+    const list = entriesAt.get(ref)
+    if (list) list.push(entry)
+    else entriesAt.set(ref, [entry])
+  }
+  for (const refs of byHash.values()) {
+    const images = refs.filter(ref => classes.get(ref)?.has('image'))
+    const documents = refs.filter(ref => classes.get(ref)?.has('document'))
+    const keeper = images[0] ?? documents[0] ?? refs[0]!
+    add(keeper, { id: keeper, ...infos.get(keeper)! } as ManifestFile)
+    for (const ref of images) targets.set(at(ref, 'image'), keeper)
+    for (const ref of documents) {
+      if (images.length === 0) {
+        targets.set(at(ref, 'document'), keeper)
+        continue
+      }
+      // Con el contenido de una imagen: ausente, con su propia entrada (un id
+      // nuevo si la suya ya es la de la imagen).
+      let id = ref
+      for (let n = 1; id === keeper || (id !== ref && taken.has(id)); n++) id = `${ref}-d${n}`
+      taken.add(id)
+      const info = infos.get(ref) as Extract<ExportFileInfo, { kind: 'file' }>
+      add(ref, {
+        id,
+        kind: 'file',
+        sha256: null,
+        size: null,
+        ext: info.ext,
+        mimeType: info.mimeType,
+        originalName: info.originalName,
+        missing: true,
+      })
+      targets.set(at(ref, 'document'), id)
+    }
+  }
+
+  const files: ManifestFile[] = []
+  for (const file of snapshot.files) {
+    const info = infos.get(file.id)
+    if (!info) continue
+    if (info.kind === 'file' && !info.missing && info.sha256) {
+      files.push(...(entriesAt.get(file.id) ?? []))
+      continue
+    }
+    files.push({ id: file.id, ...info } as ManifestFile)
+    targets.set(at(file.id, 'document'), file.id)
+    targets.set(at(file.id, 'image'), file.id)
+  }
+
+  const target = (ref: FileRef | null, how: FileClass) => (ref ? (targets.get(at(ref, how)) ?? null) : null)
+  return { files, target }
+}
+
 /** El horario, normalizado como al guardarlo; lo que no sea un horario, sin horario. */
 function resolveSchedule(raw: unknown): ExportClass['scheduleConfig'] {
   if (raw === null || raw === undefined) return null
@@ -82,26 +190,17 @@ function resolveSchedule(raw: unknown): ExportClass['scheduleConfig'] {
  * describir, un id que no es un id local).
  */
 export function serializeSnapshot(snapshot: ClassSnapshot, meta: SerializeMeta): SerializedExport {
-  // Cada fichero, con lo que dice de él quien exporta; los que no viajan, fuera.
-  const files: ManifestFile[] = []
-  const travels = new Set<FileRef>()
-  for (const file of snapshot.files) {
-    const info = meta.files.get(file.id)
-    if (info === undefined) {
-      throw new Error(`Falta la descripción del fichero ${file.id} de la instantánea`)
-    }
-    if (info === null) continue
-    files.push({ id: file.id, ...info } as ManifestFile)
-    travels.add(file.id)
-  }
-  const ref = (value: FileRef | null) => (value && travels.has(value) ? value : null)
+  // Cada fichero, con lo que dice de él quien exporta: los que no viajan,
+  // fuera, y cada contenido, una vez.
+  const { files, target } = manifestFiles(snapshot, meta.files)
+  const image = (value: FileRef | null) => target(value, 'image')
 
   const cls = snapshot.class
   const classData: ExportClass = {
     name: cls.name,
     narrative: cls.narrative,
     schedule: cls.schedule,
-    backgroundImage: ref(cls.backgroundImage),
+    backgroundImage: image(cls.backgroundImage),
     subject: cls.subject,
     language: cls.language,
     educationLevel: cls.educationLevel,
@@ -128,7 +227,7 @@ export function serializeSnapshot(snapshot: ClassSnapshot, meta: SerializeMeta):
       status: m.status,
       rarity: m.rarity,
       deadline: m.deadline ? m.deadline.toISOString() : null,
-      backgroundImage: ref(m.backgroundImage),
+      backgroundImage: image(m.backgroundImage),
       orderIndex: nonNegative(m.orderIndex),
     })
     for (const e of m.enigmas) {
@@ -155,7 +254,7 @@ export function serializeSnapshot(snapshot: ClassSnapshot, meta: SerializeMeta):
       })
     }
     for (const d of m.documents) {
-      const fileUrl = ref(d.fileUrl)
+      const fileUrl = target(d.fileUrl, 'document')
       if (!fileUrl) continue
       documents.push({
         id: `d${documents.length + 1}`,
@@ -177,7 +276,7 @@ export function serializeSnapshot(snapshot: ClassSnapshot, meta: SerializeMeta):
         missionId: m.id,
         name: m.badge.name,
         description: m.badge.description,
-        imageUrl: ref(m.badge.imageUrl),
+        imageUrl: image(m.badge.imageUrl),
         rarity: oneOf(m.badge.rarity, BADGE_RARITIES, 'common'),
         category: oneOf(m.badge.category, BADGE_CATEGORIES, 'missions'),
       })

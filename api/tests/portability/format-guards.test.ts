@@ -196,9 +196,10 @@ describe('guarda 4: las listas cerradas del formato son las de Prisma y las del 
       _def: { innerType: { _def: { schema: { _def: { options: unknown[] } } } } }
     })._def.innerType._def.schema._def.options[1] as z.AnyZodObject
     const ends = (inner.shape.ends as unknown as { _def: { innerType: z.AnyZodObject } })._def.innerType
+    // Las excepciones: `.catch()` sobre el tope (un `transform`) sobre la lista.
     const overrides = (inner.shape.overrides as unknown as {
-      _def: { innerType: z.ZodRecord }
-    })._def.innerType
+      _def: { innerType: { _def: { schema: z.ZodRecord } } }
+    })._def.innerType._def.schema
     expect(enumOptions(inner.shape.freq)).toEqual([...SCHEDULE_FREQS])
     expect(enumOptions(ends.shape.type)).toEqual([...SCHEDULE_ENDS])
     expect(enumOptions(overrides._def.valueType)).toEqual([...SCHEDULE_OVERRIDES])
