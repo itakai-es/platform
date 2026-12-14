@@ -91,6 +91,7 @@ export const ModelName = {
   TeamAward: 'TeamAward',
   HelpCategory: 'HelpCategory',
   HelpArticle: 'HelpArticle',
+  HelpArticleVisit: 'HelpArticleVisit',
   ClassTransfer: 'ClassTransfer'
 } as const
 
@@ -738,6 +739,7 @@ export const HelpArticleScalarFieldEnum = {
   audience: 'audience',
   kind: 'kind',
   videoUrl: 'videoUrl',
+  videoDurationSeconds: 'videoDurationSeconds',
   views: 'views',
   helpful: 'helpful',
   notHelpful: 'notHelpful',
@@ -748,6 +750,15 @@ export const HelpArticleScalarFieldEnum = {
 } as const
 
 export type HelpArticleScalarFieldEnum = (typeof HelpArticleScalarFieldEnum)[keyof typeof HelpArticleScalarFieldEnum]
+
+
+export const HelpArticleVisitScalarFieldEnum = {
+  articleId: 'articleId',
+  visitorKey: 'visitorKey',
+  countedAt: 'countedAt'
+} as const
+
+export type HelpArticleVisitScalarFieldEnum = (typeof HelpArticleVisitScalarFieldEnum)[keyof typeof HelpArticleVisitScalarFieldEnum]
 
 
 export const ClassTransferScalarFieldEnum = {

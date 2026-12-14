@@ -22,6 +22,7 @@ import { healthRoutes } from './modules/health/health.routes.js'
 import { submissionsRoutes } from './modules/submissions/submissions.routes.js'
 import { profileRoutes } from './modules/profile/profile.routes.js'
 import { publicHelpRoutes, adminHelpRoutes } from './modules/help/help.routes.js'
+import { registerHelpVisitJobs } from './modules/help/help-visits.service.js'
 import { publicTemplateRoutes } from './modules/templates/templates.routes.js'
 import { filesRoutes } from './modules/files/files.routes.js'
 import { transfersRoutes } from './modules/transfers/transfers.routes.js'
@@ -310,6 +311,7 @@ async function start() {
       registerNotificationJobs()
       registerClassTrashJobs()
       registerClassTransferJobs()
+      registerHelpVisitJobs()
       server.addHook('onClose', async () => stopScheduler())
     }
 

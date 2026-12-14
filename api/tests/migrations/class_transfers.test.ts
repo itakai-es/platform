@@ -25,8 +25,8 @@ const read = (name: string) => {
   return { sql, statements }
 }
 
-const table = read('20261120120000_b7_class_transfers')
-const notices = read('20261120121000_b7_transfer_notifications')
+const table = read('20261214100000_b7_class_transfers')
+const notices = read('20261214101000_b7_transfer_notifications')
 const schema = readFileSync(new URL('../../prisma/schema.prisma', import.meta.url), 'utf8')
 const model = schema.match(/model ClassTransfer \{[\s\S]*?\n\}/)?.[0] ?? ''
 

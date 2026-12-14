@@ -249,6 +249,11 @@ export type HelpCategory = Prisma.HelpCategoryModel
  */
 export type HelpArticle = Prisma.HelpArticleModel
 /**
+ * Model HelpArticleVisit
+ * 
+ */
+export type HelpArticleVisit = Prisma.HelpArticleVisitModel
+/**
  * Model ClassTransfer
  * *
  *  * Tarea en segundo plano de exportar o importar una clase (ver

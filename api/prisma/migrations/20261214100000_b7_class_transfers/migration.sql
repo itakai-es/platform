@@ -9,7 +9,7 @@
 --   además, borra las tareas de la clase con sus ficheros.
 --
 -- Los tres tipos de aviso nuevos van en su propia migración
--- (20261120121000_b7_transfer_notifications): un valor nuevo de un enum no se
+-- (20261214101000_b7_transfer_notifications): un valor nuevo de un enum no se
 -- puede usar en la misma transacción que lo añade.
 --
 -- Escrita a mano: `migrate dev` propone además borrar el índice GIN y el valor
