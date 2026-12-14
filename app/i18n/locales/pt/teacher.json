@@ -444,7 +444,7 @@
           },
           "management": {
             "title": "Gestão",
-            "hint": "Publica-a como modelo para que o resto do corpo docente a importe, ou faz uma cópia.",
+            "hint": "Publica-a como modelo, faz uma cópia ou descarrega-a.",
             "trash": {
               "title": "Eliminar turma",
               "hint": "Vai para o lixo: podes restaurá-la durante {days} dias e depois é apagada para sempre.",
@@ -712,6 +712,7 @@
               "template_published": "publicou a turma como modelo",
               "template_unpublished": "retirou a turma dos modelos",
               "duplicated": "duplicou a turma",
+              "exported": "exportou a turma",
               "ownership_transferred": "passou a propriedade da turma para {target}",
               "ownership_inherited": "a turma passou para {target} quando a conta que tinha a propriedade foi eliminada",
               "trashed": "enviou a turma para o lixo",
@@ -870,6 +871,25 @@
           "confirm": "Apagar para sempre",
           "done": "«{name}» foi apagada para sempre.",
           "error": "Não foi possível apagar a turma. Tenta novamente."
+        }
+      },
+      "export": {
+        "title": "Exportar a turma",
+        "hint": "Descarrega um ficheiro com o design da turma (história, missões, loja, comportamentos e definições) para o guardares, o levares para outra instalação do ITAKAI ou o importares como turma nova. Não inclui os teus estudantes.",
+        "cta": "Exportar",
+        "trash_cta": "Descarregar cópia",
+        "preparing": "A preparar a cópia…",
+        "ready": "Cópia pronta: {date} · {size}",
+        "until": "Podes descarregá-la até {date}.",
+        "download": "Descarregar",
+        "failed": "Não foi possível preparar a cópia.",
+        "retry": "Tentar novamente",
+        "errors": {
+          "in_progress": "Já tens uma cópia ou uma importação em curso. Espera que termine.",
+          "daily_limit": "Chegaste ao limite de cópias e importações de hoje. Tenta novamente amanhã.",
+          "request": "Não foi possível pedir a cópia. Tenta novamente.",
+          "expired": "Essa cópia já não está disponível. Exporta a turma outra vez.",
+          "download": "Não foi possível descarregar a cópia. Tenta novamente."
         }
       }
     },

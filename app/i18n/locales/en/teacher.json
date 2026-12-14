@@ -444,7 +444,7 @@
           },
           "management": {
             "title": "Management",
-            "hint": "Publish it as a template for other teachers to import, or make a copy.",
+            "hint": "Publish it as a template, make a copy or download it.",
             "trash": {
               "title": "Delete class",
               "hint": "It goes to the trash: you can restore it for {days} days, and after that it's deleted for good.",
@@ -712,6 +712,7 @@
               "template_published": "published the class as a template",
               "template_unpublished": "withdrew the class from the templates",
               "duplicated": "duplicated the class",
+              "exported": "exported the class",
               "ownership_transferred": "handed over the class to {target}",
               "ownership_inherited": "the class passed to {target} when its owner's account was deleted",
               "trashed": "moved the class to the trash",
@@ -870,6 +871,25 @@
           "confirm": "Delete for good",
           "done": "“{name}” has been deleted for good.",
           "error": "The class couldn’t be deleted. Please try again."
+        }
+      },
+      "export": {
+        "title": "Export the class",
+        "hint": "Download a file with the class design (story, missions, shop, behaviors and settings) to keep it, move it to another ITAKAI installation or import it as a new class. It doesn’t include your students.",
+        "cta": "Export",
+        "trash_cta": "Download copy",
+        "preparing": "Preparing the copy…",
+        "ready": "Copy ready: {date} · {size}",
+        "until": "You can download it until {date}.",
+        "download": "Download",
+        "failed": "The copy couldn’t be prepared.",
+        "retry": "Try again",
+        "errors": {
+          "in_progress": "You already have a copy or an import in progress. Wait for it to finish.",
+          "daily_limit": "You’ve reached today’s limit of copies and imports. Try again tomorrow.",
+          "request": "The copy couldn’t be requested. Please try again.",
+          "expired": "That copy is no longer available. Export the class again.",
+          "download": "The copy couldn’t be downloaded. Please try again."
         }
       }
     },

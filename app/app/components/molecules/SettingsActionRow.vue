@@ -5,6 +5,8 @@
     <div class="min-w-0">
       <p :id="labelId" class="font-semibold text-navy-700">{{ title }}</p>
       <p :id="descriptionId" class="mt-0.5 text-sm text-navy-700/80">{{ hint }}</p>
+      <!-- Lo que cuenta cómo va la acción (la copia que se prepara…), debajo de la pista -->
+      <slot name="details" />
     </div>
     <!-- En columna para que en móvil un botón ocupe todo el ancho, como si fuera
          hijo directo de la fila; un interruptor mantiene su tamaño. -->
@@ -22,7 +24,8 @@
  * (publicar como plantilla, duplicar) y la de salir de la clase en Profesorado.
  * El título y la pista llevan id, como en `ClassFeatureRow`: un interruptor en
  * `#action` los usa como nombre y descripción accesibles (un botón ya tiene su
- * propio texto y no los necesita).
+ * propio texto y no los necesita). Debajo de la pista, el hueco `#details`
+ * cuenta cómo va la acción si dura (la copia de «Exportar la clase»).
  */
 defineProps<{
   title: string
@@ -31,6 +34,7 @@ defineProps<{
 
 defineSlots<{
   action?: (props: { labelId: string; descriptionId: string }) => unknown
+  details?: () => unknown
 }>()
 
 const labelId = useId()

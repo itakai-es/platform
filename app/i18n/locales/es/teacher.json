@@ -444,7 +444,7 @@
           },
           "management": {
             "title": "Gestión",
-            "hint": "Publícala como plantilla para que el resto del profesorado la importe, o haz una copia.",
+            "hint": "Publícala como plantilla, haz una copia o descárgala.",
             "trash": {
               "title": "Eliminar clase",
               "hint": "Va a la papelera: puedes restaurarla durante {days} días y después se borra para siempre.",
@@ -712,6 +712,7 @@
               "template_published": "publicó la clase como plantilla",
               "template_unpublished": "retiró la clase de las plantillas",
               "duplicated": "duplicó la clase",
+              "exported": "exportó la clase",
               "ownership_transferred": "pasó la propiedad de la clase a {target}",
               "ownership_inherited": "la clase pasó a {target} al eliminarse la cuenta que tenía su propiedad",
               "trashed": "envió la clase a la papelera",
@@ -870,6 +871,25 @@
           "confirm": "Borrar para siempre",
           "done": "«{name}» se ha borrado para siempre.",
           "error": "No se ha podido borrar la clase. Inténtalo de nuevo."
+        }
+      },
+      "export": {
+        "title": "Exportar la clase",
+        "hint": "Descarga un archivo con el diseño de la clase (historia, misiones, tienda, comportamientos y ajustes) para guardarlo, llevarlo a otra instalación de ITAKAI o importarlo como clase nueva. No lleva a tu alumnado.",
+        "cta": "Exportar",
+        "trash_cta": "Descargar copia",
+        "preparing": "Preparando la copia…",
+        "ready": "Copia lista: {date} · {size}",
+        "until": "Puedes descargarla hasta el {date}.",
+        "download": "Descargar",
+        "failed": "No se ha podido preparar la copia.",
+        "retry": "Reintentar",
+        "errors": {
+          "in_progress": "Ya tienes una copia o una importación en marcha. Espera a que termine.",
+          "daily_limit": "Has llegado al límite de copias e importaciones de hoy. Vuelve a intentarlo mañana.",
+          "request": "No se ha podido pedir la copia. Inténtalo de nuevo.",
+          "expired": "Esa copia ya no está disponible. Exporta la clase otra vez.",
+          "download": "No se ha podido descargar la copia. Inténtalo de nuevo."
         }
       }
     },

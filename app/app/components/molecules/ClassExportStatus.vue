@@ -1,0 +1,110 @@
+<template>
+  <!-- Sin copia no ocupa sitio: el hueco de arriba (`spacing`) solo con algo que contar -->
+  <div :class="['flex flex-col gap-2 text-sm', state !== 'idle' && spacing]">
+    <!-- Región viva, siempre presente: se anuncia al empezar a prepararse y al
+         quedar lista. Vacía, no ocupa sitio. -->
+    <p role="status" aria-live="polite" class="flex items-center gap-2 text-navy-700 empty:hidden">
+      <template v-if="state === 'preparing'">
+        <ArrowPathIcon
+          class="h-4 w-4 flex-shrink-0 animate-spin motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+        <span>{{ t('teacher.classes.export.preparing') }}</span>
+      </template>
+      <template v-else-if="state === 'ready' && transfer">
+        <CheckCircleIcon class="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+        <span>{{ readyText }}</span>
+      </template>
+    </p>
+
+    <!-- Lista: «Descargar» y hasta cuándo se puede -->
+    <div v-if="state === 'ready' && transfer" class="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <Button
+        v-if="withActions"
+        type="button"
+        variant="primary"
+        size="sm"
+        :icon-left="ArrowDownTrayIcon"
+        :loading="downloading"
+        @click="download"
+      >
+        {{ t('teacher.classes.export.download') }}
+      </Button>
+      <span class="text-navy-700/80">{{ untilText }}</span>
+    </div>
+
+    <!-- No se ha podido: dicho al momento y, aquí, con «Reintentar» al lado -->
+    <div
+      v-if="state === 'failed'"
+      role="alert"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-red-700"
+    >
+      <span class="flex items-center gap-2">
+        <ExclamationTriangleIcon class="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+        {{ t('teacher.classes.export.failed') }}
+      </span>
+      <Button
+        v-if="withActions"
+        type="button"
+        variant="outline"
+        size="sm"
+        class="flex-shrink-0"
+        :loading="requesting"
+        @click="request"
+      >
+        {{ t('teacher.classes.export.retry') }}
+      </Button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import {
+  ArrowDownTrayIcon,
+  ArrowPathIcon,
+  CheckCircleIcon,
+  ExclamationTriangleIcon,
+} from '@heroicons/vue/24/outline'
+import { resolveDateLocale } from '~/utils/notifications'
+import { formatFileSize } from '~/utils/number-format'
+
+/**
+ * Cómo va la copia de una clase (`useClassExport`): «Preparando la copia…»,
+ * lista (cuándo, cuánto pesa y hasta cuándo se puede bajar) o el fallo. Con
+ * `withActions`, también sus botones: «Descargar» y «Reintentar». Sin ellos (la
+ * papelera), solo el texto: allí el botón «Descargar copia» hace las dos cosas.
+ * Cada estado lleva texto e icono, nunca solo color.
+ */
+const props = withDefaults(
+  defineProps<{
+    classId: string
+    withActions?: boolean
+    /** Clase del hueco que la separa de lo de arriba, solo cuando hay algo que contar. */
+    spacing?: string
+  }>(),
+  { withActions: true, spacing: 'mt-3' }
+)
+
+const { t, locale } = useI18n()
+const { transfer, state, requesting, downloading, request, download } = useClassExport(props.classId)
+
+const formatDate = (value: string) =>
+  new Intl.DateTimeFormat(resolveDateLocale(locale.value), {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(value))
+
+const readyText = computed(() => {
+  const current = transfer.value
+  if (!current) return ''
+  return t('teacher.classes.export.ready', {
+    date: formatDate(current.finishedAt ?? current.createdAt),
+    size: formatFileSize(current.sizeBytes ?? 0, locale.value),
+  })
+})
+
+const untilText = computed(() => {
+  const expiresAt = transfer.value?.expiresAt
+  return expiresAt ? t('teacher.classes.export.until', { date: formatDate(expiresAt) }) : ''
+})
+</script>

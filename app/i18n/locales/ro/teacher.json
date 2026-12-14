@@ -444,7 +444,7 @@
           },
           "management": {
             "title": "Administrare",
-            "hint": "Public-o drept șablon ca alte cadre didactice să o importe sau fă o copie.",
+            "hint": "Public-o drept șablon, fă o copie sau descarc-o.",
             "trash": {
               "title": "Șterge clasa",
               "hint": "Ajunge în coșul de gunoi: o poți restaura timp de {days} zile, apoi se șterge definitiv.",
@@ -712,6 +712,7 @@
               "template_published": "a publicat clasa drept șablon",
               "template_unpublished": "a retras clasa din șabloane",
               "duplicated": "a duplicat clasa",
+              "exported": "a exportat clasa",
               "ownership_transferred": "a transferat proprietatea clasei către {target}",
               "ownership_inherited": "clasa a trecut la {target} când a fost șters contul care o deținea",
               "trashed": "a mutat clasa în coșul de gunoi",
@@ -870,6 +871,25 @@
           "confirm": "Șterge definitiv",
           "done": "„{name}” a fost ștearsă definitiv.",
           "error": "Clasa nu a putut fi ștearsă. Încearcă din nou."
+        }
+      },
+      "export": {
+        "title": "Exportă clasa",
+        "hint": "Descarcă un fișier cu designul clasei (poveste, misiuni, magazin, comportamente și setări) ca să-l păstrezi, să-l duci pe o altă instalare ITAKAI sau să-l imporți ca o clasă nouă. Nu îi include pe elevii tăi.",
+        "cta": "Exportă",
+        "trash_cta": "Descarcă o copie",
+        "preparing": "Se pregătește copia…",
+        "ready": "Copie gata: {date} · {size}",
+        "until": "O poți descărca până la {date}.",
+        "download": "Descarcă",
+        "failed": "Copia nu a putut fi pregătită.",
+        "retry": "Încearcă din nou",
+        "errors": {
+          "in_progress": "Ai deja o copie sau un import în curs. Așteaptă să se termine.",
+          "daily_limit": "Ai atins limita de copii și importuri pentru azi. Încearcă din nou mâine.",
+          "request": "Copia nu a putut fi cerută. Încearcă din nou.",
+          "expired": "Copia respectivă nu mai este disponibilă. Exportă din nou clasa.",
+          "download": "Copia nu a putut fi descărcată. Încearcă din nou."
         }
       }
     },

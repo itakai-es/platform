@@ -444,7 +444,7 @@
           },
           "management": {
             "title": "Kudeaketa",
-            "hint": "Argitaratu txantiloi gisa beste irakasle batzuek inporta dezaten, edo egin kopia bat.",
+            "hint": "Argitaratu txantiloi gisa, egin kopia bat edo deskargatu.",
             "trash": {
               "title": "Klasea ezabatu",
               "hint": "Zakarrontzira doa: {days} egunez leheneratu dezakezu, eta gero betiko ezabatzen da.",
@@ -712,6 +712,7 @@
               "template_published": "klasea txantiloi gisa argitaratu du",
               "template_unpublished": "klasea txantiloietatik kendu du",
               "duplicated": "klasea bikoiztu du",
+              "exported": "klasea esportatu du",
               "ownership_transferred": "klasearen jabetza {target} irakasleari eman dio",
               "ownership_inherited": "klasea {target} irakaslearena da orain, jabearen kontua ezabatu delako",
               "trashed": "klasea zakarrontzira bidali du",
@@ -870,6 +871,25 @@
           "confirm": "Betiko ezabatu",
           "done": "«{name}» betiko ezabatu da.",
           "error": "Ezin izan da klasea ezabatu. Saiatu berriro."
+        }
+      },
+      "export": {
+        "title": "Klasea esportatu",
+        "hint": "Deskargatu klasearen diseinua duen fitxategi bat (ipuina, misioak, denda, portaerak eta ezarpenak) gordetzeko, ITAKAIren beste instalazio batera eramateko edo klase berri gisa inportatzeko. Ez ditu zure ikasleak eramaten.",
+        "cta": "Esportatu",
+        "trash_cta": "Deskargatu kopia",
+        "preparing": "Kopia prestatzen…",
+        "ready": "Kopia prest: {date} · {size}",
+        "until": "{date} arte deskarga dezakezu.",
+        "download": "Deskargatu",
+        "failed": "Ezin izan da kopia prestatu.",
+        "retry": "Saiatu berriro",
+        "errors": {
+          "in_progress": "Kopia edo inportazio bat duzu martxan dagoeneko. Itxaron amaitu arte.",
+          "daily_limit": "Gaurko kopia eta inportazioen mugara iritsi zara. Saiatu berriro bihar.",
+          "request": "Ezin izan da kopia eskatu. Saiatu berriro.",
+          "expired": "Kopia hori jada ez dago eskuragarri. Esportatu klasea berriro.",
+          "download": "Ezin izan da kopia deskargatu. Saiatu berriro."
         }
       }
     },

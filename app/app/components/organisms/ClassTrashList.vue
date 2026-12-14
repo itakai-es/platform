@@ -52,6 +52,8 @@
           >
             {{ t('teacher.classes.trash.restore') }}
           </Button>
+          <!-- Lo que añade quien la usa (en la propia, «Descargar copia») -->
+          <slot name="actions" :cls="cls" />
           <!-- Sin esperar a los días: con aviso y confirmación reforzada -->
           <Button
             variant="outline"
@@ -80,7 +82,8 @@ import { CLASS_TRASH_FEW_DAYS, formatTrashDate } from '~/utils/class-trash'
  * cuenta atrás y los botones de restaurar y borrar ya. La misma para la
  * papelera propia del profesorado y para la de toda la instancia en el panel
  * de administración; lo que cambia entre las dos (quién la envió, de quién es)
- * va en el hueco `details`. Restaurar y borrar los resuelve quien la usa.
+ * va en el hueco `details`, y los botones de más, en `actions`, entre restaurar
+ * y borrar ya. Restaurar y borrar los resuelve quien la usa.
  */
 defineProps<{
   classes: T[]

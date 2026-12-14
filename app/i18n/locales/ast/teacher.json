@@ -444,7 +444,7 @@
           },
           "management": {
             "title": "Xestión",
-            "hint": "Espublízala como plantía pa que'l restu del profesoráu la importe, o fai una copia.",
+            "hint": "Espublízala como plantía, fai una copia o descárgala.",
             "trash": {
               "title": "Desaniciar clase",
               "hint": "Va a la papelera: pues restaurala demientres {days} díes y dempués bórrase pa siempre.",
@@ -712,6 +712,7 @@
               "template_published": "publicó la clase como plantía",
               "template_unpublished": "retiró la clase de les plantíes",
               "duplicated": "duplicó la clase",
+              "exported": "esportó la clase",
               "ownership_transferred": "pasó-y la propiedá de la clase a {target}",
               "ownership_inherited": "la clase pasó a {target} al desaniciase la cuenta que tenía la so propiedá",
               "trashed": "unvió la clase a la papelera",
@@ -870,6 +871,25 @@
           "confirm": "Borrar pa siempre",
           "done": "«{name}» borróse pa siempre.",
           "error": "Nun se pudo borrar la clase. Tórnalo a intentar."
+        }
+      },
+      "export": {
+        "title": "Esportar la clase",
+        "hint": "Descarga un ficheru col diseñu de la clase (hestoria, misiones, tienda, comportamientos y axustes) pa guardalu, llevalu a otra instalación d’ITAKAI o importalu como clase nueva. Nun lleva’l to alumnáu.",
+        "cta": "Esportar",
+        "trash_cta": "Descargar copia",
+        "preparing": "Preparando la copia…",
+        "ready": "Copia lista: {date} · {size}",
+        "until": "Pues descargala hasta’l {date}.",
+        "download": "Descargar",
+        "failed": "Nun se pudo preparar la copia.",
+        "retry": "Tornar a intentalo",
+        "errors": {
+          "in_progress": "Yá tienes una copia o una importación en marcha. Espera a que fine.",
+          "daily_limit": "Llegasti al llímite de copies ya importaciones de güei. Vuelvi intentalo mañana.",
+          "request": "Nun se pudo pidir la copia. Vuelvi intentalo.",
+          "expired": "Esa copia yá nun ta disponible. Vuelvi esportar la clase.",
+          "download": "Nun se pudo descargar la copia. Vuelvi intentalo."
         }
       }
     },

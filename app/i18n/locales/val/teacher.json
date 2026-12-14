@@ -444,7 +444,7 @@
           },
           "management": {
             "title": "Gestió",
-            "hint": "Publica-la com a plantilla perquè la resta del professorat la importe, o fes-ne una còpia.",
+            "hint": "Publica-la com a plantilla, fes-ne una còpia o descarrega-la.",
             "trash": {
               "title": "Eliminar la classe",
               "hint": "Va a la paperera: la pots restaurar durant {days} dies i després s'esborra per sempre.",
@@ -712,6 +712,7 @@
               "template_published": "va publicar la classe com a plantilla",
               "template_unpublished": "va retirar la classe de les plantilles",
               "duplicated": "va duplicar la classe",
+              "exported": "va exportar la classe",
               "ownership_transferred": "va passar la propietat de la classe a {target}",
               "ownership_inherited": "la classe va passar a {target} en eliminar-se el compte que en tenia la propietat",
               "trashed": "va enviar la classe a la paperera",
@@ -870,6 +871,25 @@
           "confirm": "Esborrar per sempre",
           "done": "«{name}» s'ha esborrat per sempre.",
           "error": "No s'ha pogut esborrar la classe. Torna-ho a intentar."
+        }
+      },
+      "export": {
+        "title": "Exportar la classe",
+        "hint": "Descarrega un fitxer amb el disseny de la classe (història, missions, botiga, comportaments i ajustos) per a guardar-lo, portar-lo a una altra instal·lació d’ITAKAI o importar-lo com a classe nova. No inclou el teu alumnat.",
+        "cta": "Exportar",
+        "trash_cta": "Descarregar còpia",
+        "preparing": "Preparant la còpia…",
+        "ready": "Còpia a punt: {date} · {size}",
+        "until": "La pots descarregar fins al {date}.",
+        "download": "Descarregar",
+        "failed": "No s’ha pogut preparar la còpia.",
+        "retry": "Torna-ho a intentar",
+        "errors": {
+          "in_progress": "Ja tens una còpia o una importació en marxa. Espera que acabe.",
+          "daily_limit": "Has arribat al límit de còpies i importacions de hui. Torna-ho a intentar demà.",
+          "request": "No s’ha pogut demanar la còpia. Torna-ho a intentar.",
+          "expired": "Esta còpia ja no està disponible. Torna a exportar la classe.",
+          "download": "No s’ha pogut descarregar la còpia. Torna-ho a intentar."
         }
       }
     },

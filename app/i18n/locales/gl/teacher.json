@@ -444,7 +444,7 @@
           },
           "management": {
             "title": "Xestión",
-            "hint": "Publícaa como modelo para que o resto do profesorado a importe, ou fai unha copia.",
+            "hint": "Publícaa como modelo, fai unha copia ou descárgaa.",
             "trash": {
               "title": "Eliminar clase",
               "hint": "Vai á papeleira: podes restaurala durante {days} días e despois bórrase para sempre.",
@@ -712,6 +712,7 @@
               "template_published": "publicou a clase como modelo",
               "template_unpublished": "retirou a clase dos modelos",
               "duplicated": "duplicou a clase",
+              "exported": "exportou a clase",
               "ownership_transferred": "pasoulle a propiedade da clase a {target}",
               "ownership_inherited": "a clase pasou a {target} ao eliminarse a conta que tiña a súa propiedade",
               "trashed": "enviou a clase á papeleira",
@@ -870,6 +871,25 @@
           "confirm": "Borrar para sempre",
           "done": "«{name}» borrouse para sempre.",
           "error": "Non se puido borrar a clase. Téntao de novo."
+        }
+      },
+      "export": {
+        "title": "Exportar a clase",
+        "hint": "Descarga un ficheiro co deseño da clase (historia, misións, tenda, comportamentos e axustes) para gardalo, levalo a outra instalación de ITAKAI ou importalo como clase nova. Non leva o teu alumnado.",
+        "cta": "Exportar",
+        "trash_cta": "Descargar copia",
+        "preparing": "Preparando a copia…",
+        "ready": "Copia lista: {date} · {size}",
+        "until": "Podes descargala ata o {date}.",
+        "download": "Descargar",
+        "failed": "Non se puido preparar a copia.",
+        "retry": "Tentar de novo",
+        "errors": {
+          "in_progress": "Xa tes unha copia ou unha importación en marcha. Agarda a que remate.",
+          "daily_limit": "Chegaches ao límite de copias e importacións de hoxe. Téntao de novo mañá.",
+          "request": "Non se puido pedir a copia. Téntao de novo.",
+          "expired": "Esa copia xa non está dispoñible. Exporta a clase outra vez.",
+          "download": "Non se puido descargar a copia. Téntao de novo."
         }
       }
     },
