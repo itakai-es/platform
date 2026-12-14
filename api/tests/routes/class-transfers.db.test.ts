@@ -821,6 +821,23 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
       ).rejects.toMatchObject({ code: 'TRANSFER_IN_PROGRESS' })
     })
 
+    it('las que se murieron con el proceso no gastan el cupo', async () => {
+      registerTransferHandler('export', writeExport)
+      await Promise.all(
+        Array.from({ length: 4 }, () => insert({ status: 'failed', finishedAt: new Date() }))
+      )
+      await insert({
+        kind: 'import',
+        classId: null,
+        status: 'failed',
+        error: 'INTERRUPTED',
+        finishedAt: new Date(),
+      })
+      await expect(
+        enqueueTransfer({ kind: 'export', requestedById: f.users.owner.id, classId: f.classId })
+      ).resolves.toMatchObject({ status: 'queued' })
+    })
+
     it('cinco al día: la sexta se rechaza y las de hace más de 24 h no cuentan', async () => {
       registerTransferHandler('export', writeExport)
       const five = await Promise.all(

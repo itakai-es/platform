@@ -91,6 +91,9 @@ export async function assertTransferQuota(tx: Db, userId: string, now = new Date
     where: {
       requestedById: userId,
       createdAt: { gt: new Date(now.getTime() - TRANSFER_DAILY_WINDOW_MS) },
+      // Las que se murieron con el proceso (`INTERRUPTED`) no son culpa de
+      // nadie: no gastan el cupo. Con el nulo aparte: `not` lo dejaría fuera.
+      OR: [{ error: null }, { error: { not: 'INTERRUPTED' } }],
     },
   })
   if (today >= TRANSFER_DAILY_LIMIT) {
