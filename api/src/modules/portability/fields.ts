@@ -269,6 +269,8 @@ export const MODEL_SCOPES: Record<string, 'design' | 'student' | 'account' | 'in
   TeamAward: 'student',
   HelpCategory: 'content',
   HelpArticle: 'content',
+  // Las visitas a los artículos de la ayuda (0.9.0): del centro de soporte.
+  HelpArticleVisit: 'content',
   // Las tareas de exportar e importar: de la instalación, con su carpeta privada.
   ClassTransfer: 'instance',
 }
