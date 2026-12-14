@@ -713,6 +713,8 @@
               "template_unpublished": "a retras clasa din șabloane",
               "duplicated": "a duplicat clasa",
               "exported": "a exportat clasa",
+              "imported": "a importat clasa dintr-un fișier",
+              "imported_myclassgame": "a importat clasa dintr-o copie MyClassGame",
               "ownership_transferred": "a transferat proprietatea clasei către {target}",
               "ownership_inherited": "clasa a trecut la {target} când a fost șters contul care o deținea",
               "trashed": "a mutat clasa în coșul de gunoi",

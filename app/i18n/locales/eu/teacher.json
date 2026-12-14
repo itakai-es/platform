@@ -713,6 +713,8 @@
               "template_unpublished": "klasea txantiloietatik kendu du",
               "duplicated": "klasea bikoiztu du",
               "exported": "klasea esportatu du",
+              "imported": "klasea fitxategi batetik inportatu du",
+              "imported_myclassgame": "klasea MyClassGameren kopia batetik inportatu du",
               "ownership_transferred": "klasearen jabetza {target} irakasleari eman dio",
               "ownership_inherited": "klasea {target} irakaslearena da orain, jabearen kontua ezabatu delako",
               "trashed": "klasea zakarrontzira bidali du",

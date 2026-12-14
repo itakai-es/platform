@@ -116,6 +116,10 @@ function textKey(entry: ClassHistoryEntry): string {
   if (action === 'class.ownership_transferred' && params.reason === 'account_deleted') {
     return 'class.ownership_inherited'
   }
+  // Importada desde la copia de MyClassGame: lo dice; si no, «desde un archivo».
+  if (action === 'class.imported' && params.source === 'myclassgame') {
+    return 'class.imported_myclassgame'
+  }
   if (action === 'student.removed' && params.accountDeleted) return 'student.removed_unused'
   // Aprobada con el descuento de sus pistas de %: «con un 80 %» no lo cuenta todo.
   if (action === 'submission.approved' && Number(params.hintPenalty ?? 0) > 0) {

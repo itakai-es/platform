@@ -713,6 +713,8 @@
               "template_unpublished": "va retirar la classe de les plantilles",
               "duplicated": "va duplicar la classe",
               "exported": "va exportar la classe",
+              "imported": "va importar la classe des d’un fitxer",
+              "imported_myclassgame": "va importar la classe des d’una còpia de MyClassGame",
               "ownership_transferred": "va passar la propietat de la classe a {target}",
               "ownership_inherited": "la classe va passar a {target} en eliminar-se el compte que en tenia la propietat",
               "trashed": "va enviar la classe a la paperera",

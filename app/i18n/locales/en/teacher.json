@@ -713,6 +713,8 @@
               "template_unpublished": "withdrew the class from the templates",
               "duplicated": "duplicated the class",
               "exported": "exported the class",
+              "imported": "imported the class from a file",
+              "imported_myclassgame": "imported the class from a MyClassGame copy",
               "ownership_transferred": "handed over the class to {target}",
               "ownership_inherited": "the class passed to {target} when its owner's account was deleted",
               "trashed": "moved the class to the trash",

@@ -713,6 +713,8 @@
               "template_unpublished": "retirou a turma dos modelos",
               "duplicated": "duplicou a turma",
               "exported": "exportou a turma",
+              "imported": "importou a turma a partir de um ficheiro",
+              "imported_myclassgame": "importou a turma a partir de uma cópia do MyClassGame",
               "ownership_transferred": "passou a propriedade da turma para {target}",
               "ownership_inherited": "a turma passou para {target} quando a conta que tinha a propriedade foi eliminada",
               "trashed": "enviou a turma para o lixo",

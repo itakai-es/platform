@@ -713,6 +713,8 @@
               "template_unpublished": "retiró la clase de les plantíes",
               "duplicated": "duplicó la clase",
               "exported": "esportó la clase",
+              "imported": "importó la clase dende un ficheru",
+              "imported_myclassgame": "importó la clase dende una copia de MyClassGame",
               "ownership_transferred": "pasó-y la propiedá de la clase a {target}",
               "ownership_inherited": "la clase pasó a {target} al desaniciase la cuenta que tenía la so propiedá",
               "trashed": "unvió la clase a la papelera",

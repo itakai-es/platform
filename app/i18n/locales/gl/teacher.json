@@ -713,6 +713,8 @@
               "template_unpublished": "retirou a clase dos modelos",
               "duplicated": "duplicou a clase",
               "exported": "exportou a clase",
+              "imported": "importou a clase desde un ficheiro",
+              "imported_myclassgame": "importou a clase desde unha copia de MyClassGame",
               "ownership_transferred": "pasoulle a propiedade da clase a {target}",
               "ownership_inherited": "a clase pasou a {target} ao eliminarse a conta que tiña a súa propiedade",
               "trashed": "enviou a clase á papeleira",
