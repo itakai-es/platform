@@ -883,6 +883,7 @@
         "until": "Pues descargala hasta’l {date}.",
         "download": "Descargar",
         "failed": "Nun se pudo preparar la copia.",
+        "too_large": "La clase ye enforma grande pa esportala: tien más ficheros, misiones o datos de los que se podríen volver importar.",
         "retry": "Tornar a intentalo",
         "errors": {
           "in_progress": "Yá tienes una copia o una importación en marcha. Espera a que fine.",

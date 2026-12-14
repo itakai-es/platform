@@ -883,6 +883,7 @@
         "until": "{date} arte deskarga dezakezu.",
         "download": "Deskargatu",
         "failed": "Ezin izan da kopia prestatu.",
+        "too_large": "Klasea handiegia da esportatzeko: berriro inportatu ahal izateko baino fitxategi, misio edo datu gehiago ditu.",
         "retry": "Saiatu berriro",
         "errors": {
           "in_progress": "Kopia edo inportazio bat duzu martxan dagoeneko. Itxaron amaitu arte.",

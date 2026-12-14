@@ -883,6 +883,7 @@
         "until": "O poți descărca până la {date}.",
         "download": "Descarcă",
         "failed": "Copia nu a putut fi pregătită.",
+        "too_large": "Clasa este prea mare pentru a fi exportată: are mai multe fișiere, misiuni sau date decât s-ar putea importa din nou.",
         "retry": "Încearcă din nou",
         "errors": {
           "in_progress": "Ai deja o copie sau un import în curs. Așteaptă să se termine.",

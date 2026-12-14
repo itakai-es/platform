@@ -883,6 +883,7 @@
         "until": "La pots baixar fins al {date}.",
         "download": "Baixa",
         "failed": "No s’ha pogut preparar la còpia.",
+        "too_large": "La classe és massa gran per exportar-la: té més fitxers, missions o dades dels que es podrien tornar a importar.",
         "retry": "Torna-ho a provar",
         "errors": {
           "in_progress": "Ja tens una còpia o una importació en marxa. Espera que acabi.",

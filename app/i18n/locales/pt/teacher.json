@@ -883,6 +883,7 @@
         "until": "Podes descarregá-la até {date}.",
         "download": "Descarregar",
         "failed": "Não foi possível preparar a cópia.",
+        "too_large": "A turma é demasiado grande para ser exportada: tem mais ficheiros, missões ou dados do que os que se poderiam voltar a importar.",
         "retry": "Tentar novamente",
         "errors": {
           "in_progress": "Já tens uma cópia ou uma importação em curso. Espera que termine.",
