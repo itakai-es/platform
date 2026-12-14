@@ -13,8 +13,9 @@ import { createSystemLog } from '../admin/system-log.service.js'
 import { uploadResolver, type StoredUpload } from '../storage/storage.service.js'
 import { generatedAvatarUpload, uploadInUse } from '../storage/upload-usage.js'
 import {
+  detachClassTransfersInTx,
   discardTransferLeftovers,
-  takeTransfersInTx,
+  keepFailedKeys,
   type TransferLeftovers,
 } from '../transfers/transfer-cleanup.js'
 import {
@@ -49,8 +50,9 @@ import {
  *    quedan sin clase de origen (la clave ajena las deja en null), para quien
  *    administra la instancia;
  *  - sus tareas de exportar e importar (las exportaciones de la clase y la
- *    importación que la creó): la clave ajena las dejaría sin clase y con su
- *    ZIP en disco. Sus ficheros se borran al final, con los demás.
+ *    importación que la creó) se quedan sin la clase y sin fichero, cerradas,
+ *    para que sigan contando en el cupo del día de quien las pidió
+ *    (`detachClassTransfersInTx`). Sus ficheros se borran al final, con los demás.
  *
  * Los ficheros, al final y fuera de la transacción, que nunca se deshace por
  * ellos: las entregas (cada una es de una sola fila) y los documentos, las
@@ -75,9 +77,10 @@ export const PURGE_TRANSACTION_TIMEOUT_MS = 30_000
 
 /**
  * Por qué se purga: pasaron los días, lo pidió quien es propietario o la
- * administración de la instancia, o se borra la cuenta de quien la tenía.
+ * administración de la instancia, se borra la cuenta de quien la tenía, o es la
+ * clase que creó tarde una importación que ya se había dado por fallida.
  */
-export type PurgeReason = 'expired' | 'owner' | 'admin' | 'account_deleted'
+export type PurgeReason = 'expired' | 'owner' | 'admin' | 'account_deleted' | 'import_failed'
 
 export interface PurgeOptions {
   reason: PurgeReason
@@ -118,7 +121,7 @@ export interface PurgedClass {
   classId: string
   summary: ClassPurgeSummary
   files: PurgeFiles
-  /** Los ficheros de sus tareas de exportar e importar, ya borradas. */
+  /** Los ficheros de sus tareas de exportar e importar, ya cerradas y sin la clase. */
   transfers: TransferLeftovers
 }
 
@@ -135,6 +138,8 @@ const MESSAGE: Record<PurgeReason, string> = {
   admin: 'La administración de la instancia la ha borrado ya desde la papelera.',
   account_deleted:
     'Se ha borrado la cuenta de la persona propietaria, que la tenía en la papelera.',
+  import_failed:
+    'La creó una importación que se pasó de tiempo y ya se había dado por fallida.',
 }
 
 /**
@@ -224,7 +229,7 @@ export async function purgeClassInTx(
     where: { missionId: { in: missionIds } },
   })
   if (unused.length > 0) await tx.user.deleteMany({ where: { id: { in: unused } } })
-  const transfers = await takeTransfersInTx(tx, { classId })
+  const transfers = await detachClassTransfersInTx(tx, classId)
 
   const summary: ClassPurgeSummary = {
     students,
@@ -364,8 +369,10 @@ function pendingKeys(files: PurgeFiles): string[] {
  */
 export async function finishClassPurge(purged: PurgedClass): Promise<ClassPurgeOutcome> {
   // Los ZIP de sus exportaciones y lo que dejaran sus tareas. No lanza: lo que
-  // no se pueda borrar lo apunta en el registro del sistema por su cuenta.
-  await discardTransferLeftovers(purged.transfers)
+  // no se pueda borrar lo apunta en el registro del sistema por su cuenta, y se
+  // queda apuntado en su tarea para que la limpieza lo vuelva a intentar.
+  const transferKeysFailed = await discardTransferLeftovers(purged.transfers)
+  await keepFailedKeys(purged.transfers.ids, transferKeysFailed).catch(() => {})
   let files: { deleted: number; failedKeys: string[]; shared: number }
   let error: string | undefined
   try {

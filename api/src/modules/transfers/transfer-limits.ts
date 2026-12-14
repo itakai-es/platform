@@ -3,7 +3,8 @@
  * a 11 del bloque 7 y las menores de `ficheros-y-seguridad.md` §5).
  */
 
-const MINUTE = 60 * 1000
+const SECOND = 1000
+const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
@@ -11,12 +12,27 @@ const DAY = 24 * HOUR
 export const TRANSFER_TIMEOUT_MS = 10 * MINUTE
 
 /**
- * Una tarea en marcha desde hace más que esto se da por muerta (el proceso que
- * la llevaba se reinició o se cayó): se borra lo que había escrito y queda
- * fallida. Más que el tope de tiempo, para que nunca se dé por muerta una que
- * su ejecutor aún puede cerrar.
+ * Lo que se espera a que el manejador pare tras abortarlo por el tope. Mientras,
+ * la tarea sigue en marcha (con su latido) y no se coge otra. Si para dentro de
+ * este margen, se cierra con lo que haya hecho; si no, se da por fallida igual.
  */
-export const TRANSFER_DEAD_AFTER_MS = 15 * MINUTE
+export const TRANSFER_ABORT_GRACE_MS = 2 * MINUTE
+
+/** Cada cuánto dice el ejecutor que la tarea sigue viva (`updatedAt`). */
+export const TRANSFER_HEARTBEAT_EVERY_MS = 30 * SECOND
+
+/**
+ * Una tarea en marcha sin latido desde hace más que esto se da por muerta: el
+ * proceso que la llevaba se reinició o se cayó. Cuatro latidos perdidos.
+ */
+export const TRANSFER_DEAD_AFTER_MS = 2 * MINUTE
+
+/**
+ * Pasado esto desde que empezó, el latido se para aunque la tarea siga: así un
+ * ejecutor atascado al cerrarla no tiene la cola parada para siempre. Es el
+ * tope, el margen y tres minutos para cerrarla.
+ */
+export const TRANSFER_HEARTBEAT_MAX_MS = TRANSFER_TIMEOUT_MS + TRANSFER_ABORT_GRACE_MS + 3 * MINUTE
 
 /** Horas que vive el ZIP de una exportación. */
 export const EXPORT_TTL_HOURS = 48

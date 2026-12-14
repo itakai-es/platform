@@ -14,6 +14,7 @@ import { kickTransferRunner, stats } from './transfer-runner.js'
 import {
   FINISHED_RETENTION_MS,
   ORPHAN_FILE_GRACE_MS,
+  TRANSFER_DAILY_WINDOW_MS,
   UPLOAD_ABANDONED_AFTER_MS,
 } from './transfer-limits.js'
 
@@ -156,11 +157,15 @@ async function sweepOrphanFiles(now: Date) {
  * Tareas cerradas hace más de 30 días, sin nada pendiente de borrar, y las
  * importaciones hechas cuya clase ya no existe: su informe ya no sirve. Las
  * importaciones con su clase se quedan: su informe vale mientras la clase exista.
+ * Ninguna de las pedidas en las últimas 24 horas: cuentan en el cupo del día, y
+ * purgar la clase no puede devolverlo.
  */
 async function forgetOldTransfers(now: Date) {
   const cutoff = new Date(now.getTime() - FINISHED_RETENTION_MS)
+  const today = new Date(now.getTime() - TRANSFER_DAILY_WINDOW_MS)
   const { count } = await prisma.classTransfer.deleteMany({
     where: {
+      createdAt: { lt: today },
       OR: [
         {
           status: { in: ['failed', 'expired'] },

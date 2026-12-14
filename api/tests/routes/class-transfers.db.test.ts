@@ -77,6 +77,8 @@ import { trashClass } from '../../src/modules/teachers/class-trash.service.js'
 import { purgeTrashedClass } from '../../src/modules/teachers/class-purge.service.js'
 import { deleteUserAccount } from '../../src/modules/profile/account-deletion.service.js'
 import { createClassWithOwner } from '../../src/utils/class-owner.js'
+import { contentDisposition } from '../../src/modules/files/files.routes.js'
+import { ImportRejectedError, REJECT_CODES } from '../../src/modules/portability/report.js'
 
 const HOUR = 60 * 60 * 1000
 
@@ -109,6 +111,31 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
     return `/uploads/${key}`
   }
   const coverPath = (url: string) => join(UPLOADS_ROOT, url.replace('/uploads/', ''))
+
+  /** La URL de una portada nueva, sin escribirla: una tarea la apunta antes de escribirla. */
+  const newCoverUrl = () => {
+    const url = `/uploads/covers/${randomUUID()}.png`
+    written.add(coverPath(url))
+    return url
+  }
+  const writeCover = async (url: string) => {
+    await mkdir(join(UPLOADS_ROOT, 'covers'), { recursive: true })
+    await writeFile(coverPath(url), 'png')
+  }
+
+  /** Deja una tarea con su último latido hace `ms`. */
+  const lastBeat = (id: string, ms: number) =>
+    prisma.classTransfer.update({ where: { id }, data: { updatedAt: new Date(Date.now() - ms) } })
+
+  /** Una clase nueva del propietario, para no tocar la del montaje. */
+  const ownClass = (name: string) =>
+    prisma.$transaction(tx =>
+      createClassWithOwner(
+        tx,
+        { name, invitationCode: randomUUID().slice(0, 6).toUpperCase() },
+        f.users.owner.id
+      )
+    )
 
   async function putTransferFile(id: string, kind: 'export' | 'upload', body = 'PK-zip') {
     const path = await createTransferFile(id, kind)
@@ -255,8 +282,9 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
       let newClassId = ''
       let coverUrl = ''
       registerTransferHandler('import', async ({ task, recordWrittenKey, setProgress }) => {
-        coverUrl = await putCover()
+        coverUrl = newCoverUrl()
         await recordWrittenKey(coverUrl)
+        await writeCover(coverUrl)
         await setProgress(80)
         const cls = await prisma.$transaction(tx =>
           createClassWithOwner(
@@ -301,8 +329,9 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
     it('una importación que falla borra lo escrito y la subida, guarda solo el código y avisa', async () => {
       let coverUrl = ''
       registerTransferHandler('import', async ({ recordWrittenKey }) => {
-        coverUrl = await putCover()
+        coverUrl = newCoverUrl()
         await recordWrittenKey(coverUrl)
+        await writeCover(coverUrl)
         throw new TransferFailure('ZIP_INVALID')
       })
       const task = await insert({ kind: 'import', classId: null })
@@ -351,46 +380,161 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
       ).toMatchObject({ status: 'failed', error: 'NO_HANDLER' })
     })
 
-    it('al pasarse de tiempo aborta, falla con TIMEOUT y borra lo escrito, también lo que llegue tarde', async () => {
-      let firstUrl = ''
-      let lateUrl = ''
-      const late = gate()
+    it('al pasarse de tiempo aborta, espera a que pare y borra lo escrito, también lo escrito después del tope', async () => {
+      const before = newCoverUrl()
+      const afterwards = newCoverUrl()
+      const late = newCoverUrl()
       let lateError: unknown = null
+      let stopped = false
       registerTransferHandler('import', async ({ signal, recordWrittenKey }) => {
-        firstUrl = await putCover()
-        await recordWrittenKey(firstUrl)
+        await recordWrittenKey(before)
+        await writeCover(before)
+        await recordWrittenKey(afterwards)
         await new Promise<void>(resolve => signal.addEventListener('abort', () => resolve()))
-        // Un manejador que no para a tiempo y aún escribe algo.
-        lateUrl = await putCover()
+        // Un manejador que tarda en parar: escribe lo que ya tenía apuntado…
+        await new Promise(resolve => setTimeout(resolve, 150))
+        await writeCover(afterwards)
+        // …y aún intenta apuntar algo nuevo.
+        await writeCover(late)
         try {
-          await recordWrittenKey(lateUrl)
+          await recordWrittenKey(late)
         } catch (error) {
           lateError = error
         }
-        late.open()
-        return {}
+        stopped = true
+        throw new TransferFailure('ABORTED')
       })
       const task = await insert({ kind: 'import', classId: null })
 
-      await processNextTransfer({ timeoutMs: 200 })
+      await processNextTransfer({ timeoutMs: 100, abortGraceMs: 5000 })
+      // Ha esperado a que parara antes de cerrarla.
+      expect(stopped).toBe(true)
       const row = await prisma.classTransfer.findUniqueOrThrow({ where: { id: task.id } })
       expect(row).toMatchObject({ status: 'failed', error: 'TIMEOUT', writtenKeys: [] })
-      expect(await exists(coverPath(firstUrl))).toBe(false)
-
-      await late.wait
       expect(lateError).toBeInstanceOf(TransferFailure)
-      expect(await exists(coverPath(lateUrl))).toBe(false)
+      for (const url of [before, afterwards, late]) expect(await exists(coverPath(url))).toBe(false)
     })
 
-    it('una tarea en marcha desde hace más de 15 minutos se da por muerta: falla y se borra lo suyo', async () => {
+    it('una importación que confirma justo después del tope se da por hecha: la clase está entera', async () => {
+      let classId = ''
+      const cover = newCoverUrl()
+      registerTransferHandler('import', async ({ task, signal, recordWrittenKey }) => {
+        await recordWrittenKey(cover)
+        await writeCover(cover)
+        await new Promise<void>(resolve => signal.addEventListener('abort', () => resolve()))
+        // Ya estaba guardando: la clase se confirma después del tope.
+        const cls = await prisma.$transaction(tx =>
+          createClassWithOwner(
+            tx,
+            {
+              name: 'Llegó justa',
+              invitationCode: randomUUID().slice(0, 6).toUpperCase(),
+              backgroundImage: cover,
+            },
+            task.requestedById
+          )
+        )
+        classId = cls.id
+        return { classId: cls.id }
+      })
+      const task = await insert({ kind: 'import', classId: null })
+
+      await processNextTransfer({ timeoutMs: 100, abortGraceMs: 5000 })
+      const row = await prisma.classTransfer.findUniqueOrThrow({ where: { id: task.id } })
+      expect(row).toMatchObject({ status: 'done', classId, error: null, writtenKeys: [] })
+      expect(await prisma.class.findUnique({ where: { id: classId } })).not.toBeNull()
+      expect(await exists(coverPath(cover))).toBe(true)
+      expect((await noticesOf(task.id)).map(n => n.type)).toEqual(['class_import_done'])
+    })
+
+    it('si no para dentro del margen, falla, la cola sigue y lo que deje después se recoge: su clase se purga', async () => {
+      let classId = ''
+      const cover = newCoverUrl()
+      registerTransferHandler('import', async ({ task, signal, recordWrittenKey }) => {
+        await recordWrittenKey(cover)
+        await writeCover(cover)
+        await new Promise<void>(resolve => signal.addEventListener('abort', () => resolve()))
+        await new Promise(resolve => setTimeout(resolve, 400))
+        const cls = await prisma.$transaction(tx =>
+          createClassWithOwner(
+            tx,
+            {
+              name: 'Llegó tarde',
+              invitationCode: randomUUID().slice(0, 6).toUpperCase(),
+              backgroundImage: cover,
+            },
+            task.requestedById
+          )
+        )
+        classId = cls.id
+        return { classId: cls.id }
+      })
+      const task = await insert({ kind: 'import', classId: null })
+
+      await processNextTransfer({ timeoutMs: 100, abortGraceMs: 100 })
+      expect(await prisma.classTransfer.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({
+        status: 'failed',
+        error: 'TIMEOUT',
+      })
+
+      await transferRunnerIdle()
+      expect(classId).not.toBe('')
+      expect(await prisma.class.findUnique({ where: { id: classId } })).toBeNull()
+      expect(await exists(coverPath(cover))).toBe(false)
+      expect((await noticesOf(task.id)).map(n => n.type)).toEqual(['class_import_failed'])
+    })
+
+    it('mientras espera a que pare una que se pasó de tiempo, no se coge otra: nunca hay dos activas', async () => {
+      let active = 0
+      let maxActive = 0
+      const events: string[] = []
+      registerTransferHandler('export', async ctx => {
+        active++
+        maxActive = Math.max(maxActive, active)
+        events.push(`empieza ${ctx.task.id}`)
+        try {
+          if (ctx.task.requestedById === f.users.owner.id) {
+            // La primera no para en cuanto se le pide.
+            await new Promise<void>(resolve => ctx.signal.addEventListener('abort', () => resolve()))
+            await new Promise(resolve => setTimeout(resolve, 300))
+            throw new TransferFailure('ABORTED')
+          }
+          await putTransferFile(ctx.task.id, 'export')
+          return {}
+        } finally {
+          events.push(`acaba ${ctx.task.id}`)
+          active--
+        }
+      })
+      const slow = await insert()
+      const next = await insert({ requestedById: f.users.other.id, classId: f.otherClassId })
+
+      await kickTransferRunner({ timeoutMs: 100, abortGraceMs: 5000 })
+      await transferRunnerIdle()
+      expect(maxActive).toBe(1)
+      expect(events).toEqual([
+        `empieza ${slow.id}`,
+        `acaba ${slow.id}`,
+        `empieza ${next.id}`,
+        `acaba ${next.id}`,
+      ])
+      const rows = await prisma.classTransfer.findMany({ where: { id: { in: [slow.id, next.id] } } })
+      expect(Object.fromEntries(rows.map(r => [r.id, r.status]))).toEqual({
+        [slow.id]: 'failed',
+        [next.id]: 'done',
+      })
+    })
+
+    it('una importación sin latido desde hace más de 2 minutos se da por muerta: falla y se borra lo suyo', async () => {
       const coverUrl = await putCover()
       const dead = await insert({
         kind: 'import',
         classId: null,
         status: 'running',
-        startedAt: new Date(Date.now() - 16 * 60 * 1000),
+        startedAt: new Date(Date.now() - 3 * 60 * 1000),
         writtenKeys: [coverUrl],
       })
+      await lastBeat(dead.id, 3 * 60 * 1000)
       await putTransferFile(dead.id, 'upload')
 
       const result = await processNextTransfer()
@@ -400,6 +544,196 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
       expect(await exists(coverPath(coverUrl))).toBe(false)
       expect(await exists(transferFilePath(dead.id, 'upload'))).toBe(false)
       expect((await noticesOf(dead.id)).map(n => n.type)).toEqual(['class_import_failed'])
+    })
+
+    it('una exportación muerta vuelve a la cola y se hace; si se vuelve a morir, falla sin avisar', async () => {
+      registerTransferHandler('export', writeExport)
+      const dead = await insert({ status: 'running', startedAt: new Date() })
+      await lastBeat(dead.id, 3 * 60 * 1000)
+      await putTransferFile(dead.id, 'export', 'a medias')
+
+      expect(await processNextTransfer()).toEqual({ transferId: dead.id, reaped: 1 })
+      const redone = await prisma.classTransfer.findUniqueOrThrow({ where: { id: dead.id } })
+      expect(redone).toMatchObject({ status: 'done', error: null, sizeBytes: BigInt(6) })
+
+      const twice = await insert({
+        requestedById: f.users.other.id,
+        classId: f.otherClassId,
+        status: 'running',
+        startedAt: new Date(),
+        error: 'INTERRUPTED',
+      })
+      await lastBeat(twice.id, 3 * 60 * 1000)
+      await putTransferFile(twice.id, 'export', 'a medias')
+      expect(await processNextTransfer()).toEqual({ transferId: null, reaped: 1 })
+      expect(await prisma.classTransfer.findUniqueOrThrow({ where: { id: twice.id } })).toMatchObject({
+        status: 'failed',
+        error: 'INTERRUPTED',
+      })
+      expect(await exists(transferFilePath(twice.id, 'export'))).toBe(false)
+      expect(await noticesOf(twice.id)).toHaveLength(0)
+    })
+
+    it('una en marcha con latido reciente no se da por muerta aunque empezara hace mucho', async () => {
+      await insert({
+        status: 'running',
+        startedAt: new Date(Date.now() - 20 * 60 * 1000),
+        requestedById: f.users.other.id,
+        classId: f.otherClassId,
+      })
+      const queued = await insert()
+      expect(await processNextTransfer()).toEqual({ transferId: null, reaped: 0 })
+      expect((await prisma.classTransfer.findUniqueOrThrow({ where: { id: queued.id } })).status).toBe(
+        'queued'
+      )
+    })
+
+    it('el latido mantiene viva la tarea mientras corre', async () => {
+      let beatSeen = false
+      registerTransferHandler('export', async ctx => {
+        const at = (await prisma.classTransfer.findUniqueOrThrow({ where: { id: ctx.task.id } })).updatedAt
+        await new Promise(resolve => setTimeout(resolve, 300))
+        const now = (await prisma.classTransfer.findUniqueOrThrow({ where: { id: ctx.task.id } })).updatedAt
+        beatSeen = now.getTime() > at.getTime()
+        await writeExport(ctx)
+      })
+      await insert()
+      await processNextTransfer({ heartbeatEveryMs: 50 })
+      expect(beatSeen).toBe(true)
+    })
+
+    it('si la base rechaza el informe, se guarda limpio y la tarea queda hecha', async () => {
+      registerTransferHandler('export', async ctx => {
+        await putTransferFile(ctx.task.id, 'export')
+        return { report: { text: 'a\u0000b', ['clave\u0000']: { half: 'x\uD83D' } } }
+      })
+      const task = await insert()
+      await processNextTransfer()
+      const row = await prisma.classTransfer.findUniqueOrThrow({ where: { id: task.id } })
+      expect(row).toMatchObject({
+        status: 'done',
+        writtenKeys: [],
+        report: { text: 'ab', clave: { half: 'x�' } },
+      })
+    })
+
+    it('una exportación que se cancela a mitad (su clase va a la papelera) se entera al dar su avance', async () => {
+      const cls = await ownClass('Cancelada a mitad')
+      const started = gate()
+      const resume = gate()
+      let progressError: unknown = null
+      let abortedAfter = false
+      registerTransferHandler('export', async ctx => {
+        await putTransferFile(ctx.task.id, 'export', 'a medias')
+        started.open()
+        await resume.wait
+        try {
+          await ctx.setProgress(30)
+        } catch (error) {
+          progressError = error
+          abortedAfter = ctx.signal.aborted
+          throw error
+        }
+        return {}
+      })
+      const task = await insert({ classId: cls.id })
+      const run = processNextTransfer()
+      await started.wait
+      await trashClass({ id: f.users.owner.id, role: 'teacher' }, cls.id)
+      resume.open()
+      await run
+
+      expect(progressError).toBeInstanceOf(TransferFailure)
+      expect((progressError as TransferFailure).code).toBe('CANCELLED')
+      expect(abortedAfter).toBe(true)
+      expect(await prisma.classTransfer.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({
+        status: 'failed',
+        error: 'CLASS_TRASHED',
+      })
+      expect(await exists(transferFilePath(task.id, 'export'))).toBe(false)
+    })
+
+    it('solo se apunta lo que una importación puede escribir y es nuevo: nunca la portada de otra clase', async () => {
+      // La portada de otra clase, que existe y apunta una fila.
+      const othersCover = await putCover()
+      await prisma.class.update({ where: { id: f.otherClassId }, data: { backgroundImage: othersCover } })
+      // Un fichero que existe aunque no lo apunte nadie.
+      const loose = await putCover()
+      const uuid = randomUUID()
+      const invalid = [
+        `/uploads/submissions/${uuid}.txt`,
+        `/uploads/transfers/${uuid}.zip`,
+        '/uploads/covers/no-es-un-uuid.png',
+        `/uploads/covers/sub/${uuid}.png`,
+        `/uploads/covers/../documents/${uuid}.pdf`,
+        `https://example.com/covers/${uuid}.png`,
+        '',
+      ]
+      const codes: Record<string, string> = {}
+      registerTransferHandler('import', async ({ recordWrittenKey }) => {
+        for (const key of [othersCover, loose, ...invalid]) {
+          try {
+            await recordWrittenKey(key)
+            codes[key] = 'OK'
+          } catch (error) {
+            codes[key] = (error as TransferFailure).code
+          }
+        }
+        await recordWrittenKey(othersCover)
+        return {}
+      })
+      const task = await insert({ kind: 'import', classId: null })
+      await processNextTransfer()
+
+      expect(codes[othersCover]).toBe('WRITTEN_KEY_EXISTS')
+      expect(codes[loose]).toBe('WRITTEN_KEY_EXISTS')
+      for (const key of invalid) expect(codes[key]).toBe('WRITTEN_KEY_INVALID')
+      expect(await prisma.classTransfer.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({
+        status: 'failed',
+        error: 'WRITTEN_KEY_EXISTS',
+        writtenKeys: [],
+      })
+      expect(await exists(coverPath(othersCover))).toBe(true)
+      expect(await exists(coverPath(loose))).toBe(true)
+
+      // Y aunque una fila vieja la tuviera apuntada, la limpieza no la borra.
+      const forged = await insert({
+        kind: 'import',
+        classId: null,
+        status: 'failed',
+        finishedAt: new Date(),
+        writtenKeys: [othersCover],
+      })
+      await runTransferCleanup({ now: new Date() })
+      expect(await exists(coverPath(othersCover))).toBe(true)
+      expect((await prisma.classTransfer.findUniqueOrThrow({ where: { id: forged.id } })).writtenKeys).toEqual(
+        []
+      )
+    })
+
+    it('un archivo que el importador rechaza deja su código y dónde, recortado, para quien importa', async () => {
+      registerTransferHandler('import', async () => {
+        throw new ImportRejectedError(REJECT_CODES.JSON_INVALID, 'missions', 'r'.repeat(300), {
+          path: 'p'.repeat(500),
+          line: 3,
+        })
+      })
+      const task = await insert({ kind: 'import', classId: null })
+      await processNextTransfer()
+      const row = await prisma.classTransfer.findUniqueOrThrow({ where: { id: task.id } })
+      expect(row).toMatchObject({
+        status: 'failed',
+        error: REJECT_CODES.JSON_INVALID,
+        report: {
+          rejected: {
+            code: REJECT_CODES.JSON_INVALID,
+            entity: 'missions',
+            ref: 'r'.repeat(100),
+            detail: { path: 'p'.repeat(200), line: 3 },
+          },
+        },
+      })
+      expect((await noticesOf(task.id)).map(n => n.type)).toEqual(['class_import_failed'])
     })
 
     it('mientras una está en marcha (y viva) no se coge otra', async () => {
@@ -538,6 +872,7 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
       // Fallida hace más de 30 días.
       const ancient = await insert({
         status: 'failed',
+        createdAt: new Date(now.getTime() - 31 * 24 * HOUR),
         finishedAt: new Date(now.getTime() - 31 * 24 * HOUR),
       })
       // Ficheros sueltos: uno viejo sin tarea, uno recién creado sin tarea y el ZIP de una en marcha.
@@ -605,6 +940,16 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
       expect(name).toMatch(/^itakai-Clase-[0-9a-f]{8}-\d{4}-\d{2}-\d{2}\.zip$/)
       expect(res.headers['content-disposition']).toBe(
         `attachment; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`
+      )
+    })
+
+    it('un nombre de clase cortado a mitad de un emoji se baja igual', async () => {
+      const cls = await ownClass(`${'a'.repeat(79)}😀 fin`)
+      const row = await doneExport({ classId: cls.id })
+      const res = await send('GET', await linkFor(row.id))
+      expect(res.statusCode).toBe(200)
+      expect(res.headers['content-disposition']).toMatch(
+        new RegExp(`^attachment; filename="itakai-${'a'.repeat(79)}_-\\d{4}-\\d{2}-\\d{2}\\.zip"; filename\\*=UTF-8''`)
       )
     })
 
@@ -782,16 +1127,10 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
   })
 
   describe('el borrado en cascada', () => {
-    it('al purgar una clase se van sus tareas, con sus ZIP y lo que quedara por borrar', async () => {
-      const cls = await prisma.$transaction(tx =>
-        createClassWithOwner(
-          tx,
-          { name: 'Para purgar', invitationCode: randomUUID().slice(0, 6).toUpperCase() },
-          f.users.owner.id
-        )
-      )
+    it('al purgar una clase sus tareas se quedan sin clase y sin fichero, y siguen contando en el cupo', async () => {
+      const cls = await ownClass('Para purgar')
       await prisma.class.update({ where: { id: cls.id }, data: { deletedAt: new Date() } })
-      const exported = await doneExport({ classId: cls.id, status: 'expired' })
+      const exported = await doneExport({ classId: cls.id })
       const imported = await insert({ kind: 'import', classId: cls.id, status: 'done' })
       const leftoverUrl = await putCover()
       const failed = await insert({
@@ -799,16 +1138,31 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
         status: 'failed',
         writtenKeys: [leftoverUrl],
       })
+      const queued = await insert({ classId: cls.id })
 
       const outcome = await purgeTrashedClass(cls.id, { reason: 'owner', ownerId: f.users.owner.id })
       expect(outcome).not.toBeNull()
-      expect(
-        await prisma.classTransfer.count({
-          where: { id: { in: [exported.id, imported.id, failed.id] } },
-        })
-      ).toBe(0)
+      const rows = await prisma.classTransfer.findMany({
+        where: { id: { in: [exported.id, imported.id, failed.id, queued.id] } },
+      })
+      expect(Object.fromEntries(rows.map(r => [r.id, [r.status, r.classId, r.fileKey]]))).toEqual({
+        [exported.id]: ['expired', null, null],
+        [imported.id]: ['done', null, null],
+        [failed.id]: ['failed', null, null],
+        [queued.id]: ['failed', null, null],
+      })
+      expect(rows.find(r => r.id === queued.id)!.error).toBe('CLASS_DELETED')
+      expect(rows.find(r => r.id === failed.id)!.writtenKeys).toEqual([])
       expect(await exists(transferFilePath(exported.id, 'export'))).toBe(false)
       expect(await exists(coverPath(leftoverUrl))).toBe(false)
+
+      // La limpieza no las olvida en su día: con una más son cinco, y la sexta no entra.
+      await runTransferCleanup({ now: new Date() })
+      expect(await prisma.classTransfer.count({ where: { id: { in: rows.map(r => r.id) } } })).toBe(4)
+      await insert({ status: 'failed', finishedAt: new Date() })
+      await expect(
+        enqueueTransfer({ kind: 'export', requestedById: f.users.owner.id, classId: f.classId })
+      ).rejects.toMatchObject({ code: 'TRANSFER_DAILY_LIMIT' })
     })
 
     it('al borrar una cuenta se van sus tareas y sus ficheros', async () => {
@@ -984,6 +1338,17 @@ describeWithDatabase('tareas de exportar e importar clases', () => {
       expect(await prisma.classActionLog.count({ where: { classId: cls.id, action: 'class.exported' } })).toBe(0)
       expect(await noticesOf(task.id)).toHaveLength(0)
     })
+  })
+})
+
+describe('cabecera con el nombre del fichero', () => {
+  it('un nombre que en ASCII se queda en nada es «archivo», y medio emoji no la rompe', () => {
+    expect(contentDisposition('attachment', '\u0301\u0302')).toBe(
+      `attachment; filename="archivo"; filename*=UTF-8''${encodeURIComponent('\u0301\u0302')}`
+    )
+    expect(contentDisposition('attachment', 'nota\uD83D.txt')).toBe(
+      `attachment; filename="nota_.txt"; filename*=UTF-8''${encodeURIComponent('nota\uFFFD.txt')}`
+    )
   })
 })
 

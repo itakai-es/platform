@@ -1,8 +1,9 @@
 import { prisma } from '../../config/database.js'
 import type { Prisma } from '../../generated/prisma/client.js'
 import { createSystemLog } from '../admin/system-log.service.js'
-import { deleteUpload } from '../storage/storage.service.js'
+import { deleteUpload, uploadResolver, type StoredUpload } from '../storage/storage.service.js'
 import { deleteTransferFile } from '../storage/transfer-files.js'
+import { uploadInUse, type ResolveUpload } from '../storage/upload-usage.js'
 
 /**
  * Borrar lo que deja una tarea de exportar o importar: sus dos ficheros de
@@ -34,14 +35,67 @@ export function writtenKeysOf(value: Prisma.JsonValue | null | undefined): strin
     : []
 }
 
-/** Borra estos ficheros del almacenamiento. Devuelve los que no se han podido borrar. */
+/**
+ * Carpetas en las que una tarea puede escribir: las de lo que trae una clase
+ * importada (portadas, documentos e imágenes de insignias). Nada de entregas,
+ * avatares ni ayuda, y nunca `transfers/`, que va por su lado.
+ */
+const WRITABLE_FOLDERS = ['ai-generated/covers/', 'covers/', 'documents/', 'badges/'] as const
+
+/** Nombre de un fichero nuevo de la plataforma: un UUID y su extensión, como los de `saveUpload`. */
+const NEW_FILE_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]{1,10}$/
+
+/**
+ * El fichero al que apunta una clave apuntada por una tarea (la URL que devuelve
+ * `saveUpload`), con su carpeta, si es de las que una tarea puede escribir y se
+ * llama como un fichero nuevo; si no, null.
+ */
+export function writableKeyOf(
+  key: string,
+  resolve: ResolveUpload
+): { stored: StoredUpload; folder: string } | null {
+  if (typeof key !== 'string' || key.length === 0 || key.length > 2048) return null
+  // Tal cual la escribe `saveUpload`: sin `.`, `..`, barras de más ni `\`.
+  const path = key.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')
+  if (/\\|\/\/|(^|\/)\.{1,2}(\/|$)/.test(path)) return null
+  const stored = resolve(key)
+  if (!stored) return null
+  const folder = WRITABLE_FOLDERS.find(prefix => stored.key.startsWith(prefix))
+  if (!folder || !NEW_FILE_NAME.test(stored.key.slice(folder.length))) return null
+  return { stored, folder }
+}
+
+/**
+ * Borra lo que apuntó una tarea. Solo lo que una tarea puede haber escrito
+ * (`writableKeyOf`) y nunca un fichero que apunte alguna fila: lo que escribió
+ * una importación que llegó a crear su clase ya es de la clase, aunque la tarea
+ * no se haya podido cerrar. Lo que se salta por eso no se reintenta. Devuelve
+ * los que no se han podido borrar.
+ */
 export async function deleteStoredKeys(keys: string[]): Promise<string[]> {
   const unique = [...new Set(keys)]
-  const results = await Promise.allSettled(unique.map(key => deleteUpload(key)))
-  return unique.filter((_, i) => {
-    const result = results[i]!
-    return result.status === 'rejected' || !result.value
-  })
+  if (unique.length === 0) return []
+  const resolve = await uploadResolver()
+  const failed: string[] = []
+  // De diez en diez: cada una mira seis columnas antes de borrar.
+  for (let i = 0; i < unique.length; i += 10) {
+    const batch = unique.slice(i, i + 10)
+    const results = await Promise.allSettled(
+      batch.map(async key => {
+        const writable = writableKeyOf(key, resolve)
+        if (!writable) {
+          console.warn('[class-transfers] clave apuntada que no es de una tarea; no se borra')
+          return true
+        }
+        if (await uploadInUse(writable.stored, resolve)) return true
+        return deleteUpload(key)
+      })
+    )
+    results.forEach((result, j) => {
+      if (result.status === 'rejected' || !result.value) failed.push(batch[j]!)
+    })
+  }
+  return failed
 }
 
 /**
@@ -82,6 +136,8 @@ export async function discardTransferLeftovers(leftovers: TransferLeftovers): Pr
  * Borra las tareas que cumplan `where` y devuelve lo que hay que borrar después
  * de confirmar. Las claves de una tarea hecha no se tocan: lo que escribió una
  * importación terminada ya es de la clase (y al terminar se vacían igualmente).
+ * Es para el borrado de una cuenta; la purga de una clase usa
+ * `detachClassTransfersInTx`, que deja las filas.
  */
 export async function takeTransfersInTx(
   tx: Db,
@@ -95,6 +151,42 @@ export async function takeTransfersInTx(
   await tx.classTransfer.deleteMany({ where: { id: { in: rows.map(r => r.id) } } })
   return {
     ids: rows.map(r => r.id),
+    keys: rows.filter(r => r.status !== 'done').flatMap(r => writtenKeysOf(r.writtenKeys)),
+  }
+}
+
+/**
+ * La purga de una clase: sus tareas se quedan, sin la clase y sin fichero, para
+ * que sigan contando en el cupo del día de quien las pidió. Las que no habían
+ * acabado fallan con `CLASS_DELETED` (si una está en marcha, su ejecutor ya no
+ * la puede cerrar y borra lo suyo) y las exportaciones hechas caducan. Devuelve
+ * lo que hay que borrar después de confirmar.
+ */
+export async function detachClassTransfersInTx(
+  tx: Db,
+  classId: string,
+  now = new Date()
+): Promise<TransferLeftovers> {
+  const rows = await tx.classTransfer.findMany({
+    where: { classId },
+    select: { id: true, status: true, writtenKeys: true },
+  })
+  if (rows.length === 0) return NO_LEFTOVERS
+  const ids = rows.map(r => r.id)
+  await tx.classTransfer.updateMany({
+    where: { id: { in: ids }, status: { in: ['uploading', 'queued', 'running'] } },
+    data: { status: 'failed', error: 'CLASS_DELETED', finishedAt: now },
+  })
+  await tx.classTransfer.updateMany({
+    where: { id: { in: ids }, kind: 'export', status: 'done' },
+    data: { status: 'expired' },
+  })
+  await tx.classTransfer.updateMany({
+    where: { id: { in: ids } },
+    data: { classId: null, fileKey: null },
+  })
+  return {
+    ids,
     keys: rows.filter(r => r.status !== 'done').flatMap(r => writtenKeysOf(r.writtenKeys)),
   }
 }

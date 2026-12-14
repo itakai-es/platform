@@ -26,18 +26,25 @@ import {
  * Sin acceso, 404. Nada de esto se cachea.
  */
 
+/** Sustitutos sueltos (medio emoji, de un nombre cortado): `encodeURIComponent` no los acepta. */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
+
 /**
  * Cabecera con el nombre original: en ASCII para navegadores viejos y en UTF-8
  * para el resto. En la versión ASCII las letras con tilde pierden la tilde
- * («Matemáticas» queda «Matematicas») y lo demás que no es ASCII pasa a `_`.
+ * («Matemáticas» queda «Matematicas») y lo demás que no es ASCII pasa a `_`. Un
+ * medio emoji (un nombre cortado a mitad) pasa a `�`; un nombre que se queda en
+ * nada, en cualquiera de las dos, es `archivo`.
  */
-function contentDisposition(disposition: FileDisposition, fileName: string): string {
-  const safe = fileName.replace(/[\\/\r\n]/g, '_').trim() || 'archivo'
-  const ascii = safe
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\x20-\x7e]/g, '_')
-    .replace(/"/g, '_')
+export function contentDisposition(disposition: FileDisposition, fileName: string): string {
+  const safe = fileName.replace(LONE_SURROGATE, '\uFFFD').replace(/[\\/\r\n]/g, '_').trim() || 'archivo'
+  const ascii =
+    safe
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\x20-\x7e]/g, '_')
+      .replace(/"/g, '_')
+      .trim() || 'archivo'
   return `${disposition}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(safe)}`
 }
 
