@@ -54,7 +54,10 @@ export const REVIEW_CODES = {
   FILE_HASH_MISMATCH: 'file_hash_mismatch',
   /** Su contenido no es del tipo que dice (por su firma), o no es de un tipo admitido ahí. */
   FILE_TYPE_MISMATCH: 'file_type_mismatch',
-  /** Pasa del tope de tamaño de un fichero. */
+  /**
+   * Pasa del tope de tamaño de un fichero. Con `detail.reason: 'compression'`,
+   * descomprimido ocuparía mucho más de lo que pesa (ver `IMPORT_LIMITS.compressionRatio`).
+   */
   FILE_TOO_LARGE: 'file_too_large',
   /** Una dirección de fuera donde solo vale un fichero de la plataforma: se quita, nunca se descarga. */
   FILE_EXTERNAL_REMOVED: 'file_external_removed',
@@ -401,6 +404,11 @@ export const ZIP_INVALID_REASONS = {
   SYMLINK: 'symlink',
   /** Una entrada cifrada. `detail.entry`. */
   ENCRYPTED: 'encrypted',
+  /**
+   * Sus ficheros, juntos, ocuparían descomprimidos más de `detail.max` veces
+   * lo que pesan: unos pocos MB que llenarían el disco.
+   */
+  TOO_COMPRESSED: 'too_compressed',
 } as const
 
 export type ZipInvalidReason = (typeof ZIP_INVALID_REASONS)[keyof typeof ZIP_INVALID_REASONS]

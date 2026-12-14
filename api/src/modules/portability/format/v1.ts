@@ -93,7 +93,14 @@ export const COUNT_KEYS = {
  * una clase grande de verdad (50 misiones, 300 enigmas): cortan un archivo
  * manipulado, no una clase.
  */
+/** Entradas de un ZIP del formato, como mucho: el manifiesto, los ficheros de datos y cada fichero. */
+const ZIP_ENTRIES = 5000
+
 export const FORMAT_LIMITS = {
+  /** Entradas del ZIP. */
+  zipEntries: ZIP_ENTRIES,
+  /** Bytes del ZIP, y de todo lo que lleva descomprimido. */
+  zipBytes: 2 * 1024 * 1024 * 1024,
   /** Bytes de cada JSON. */
   jsonBytes: 16 * 1024 * 1024,
   /**
@@ -109,9 +116,18 @@ export const FORMAT_LIMITS = {
    */
   jsonContainers: 200_000,
   jsonValues: 2_000_000,
+  /**
+   * Lo más que puede ocupar descomprimido un fichero del archivo por cada byte
+   * que pesa, a partir de `compressionCheckedFrom` bytes (ver `import-files.ts`).
+   * El exportador guarda tal cual, sin comprimir, los ficheros de ese tamaño o
+   * más: así ninguno que escriba Itakai se queda fuera al importarlo.
+   */
+  compressionRatio: 100,
+  compressionCheckedFrom: 1024 * 1024,
   /** Bytes de cada fichero: el tope de una subida. */
   fileBytes: 50 * 1024 * 1024,
-  files: 5000,
+  /** Los ficheros que caben en el ZIP con el manifiesto y los ficheros de datos. */
+  files: ZIP_ENTRIES - 1 - DATA_ENTITIES.length,
   missions: 1000,
   enigmas: 20_000,
   /** 10 por misión. */

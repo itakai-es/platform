@@ -276,7 +276,11 @@ export function previewOf(snapshot: ClassSnapshot, files: number): ImportPreview
 // ---- El informe ----
 
 /** Los datos de un aviso sobre un fichero del archivo: para qué se usaba y su nombre, si lo tenía. */
-const fileDetail = (file: ImportFile, use: FileUse): ReviewDetail => ({ use, fileName: file.originalName })
+const fileDetail = (file: ImportFile, use: FileUse, problem?: { reason?: string }): ReviewDetail => ({
+  use,
+  fileName: file.originalName,
+  ...(problem?.reason ? { reason: problem.reason } : {}),
+})
 
 /**
  * `items` sin los avisos de `code`, también de la cuenta de los omitidos: «como
@@ -401,8 +405,8 @@ export async function analyzeImport(taskId: string, { now = new Date() } = {}): 
     // Primero lo de la instalación y los ficheros: así el tope del informe nunca los deja fuera.
     report.addAll(review.items)
     for (const file of parsed.files) {
-      const code = precheckFile(archive, file)
-      if (code) for (const use of file.uses) report.add(code, 'files', file.id, fileDetail(file, use))
+      const problem = precheckFile(archive, file)
+      if (problem) for (const use of file.uses) report.add(problem.code, 'files', file.id, fileDetail(file, use, problem))
     }
     report.addAll(parsed.report)
     return {
@@ -514,7 +518,7 @@ async function saveArchiveFiles(
       throw signal.aborted ? aborted() : error
     })
     if (!read.ok) {
-      for (const use of file.uses) report.add(read.code, 'files', file.id, fileDetail(file, use))
+      for (const use of file.uses) report.add(read.code, 'files', file.id, fileDetail(file, use, read))
     } else {
       for (const use of file.uses) {
         const as = storedAs(file, use, read.data, read.sniffed)

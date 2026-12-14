@@ -46,14 +46,12 @@ import {
  * un fichero que no pasa sus comprobaciones se queda fuera y va al informe.
  */
 
-const GIB = 1024 * 1024 * 1024
-
 const openFd = promisify(open)
 const fstatFd = promisify(fstat)
 
 export const IMPORT_LIMITS = {
   /** Entradas del ZIP. */
-  entries: 5000,
+  entries: FORMAT_LIMITS.zipEntries,
   /** Bytes de cada JSON (`manifest.json` y `data/*.json`). */
   jsonBytes: FORMAT_LIMITS.jsonBytes,
   /** Bytes de todos los JSON que se leen, juntos. */
@@ -61,7 +59,16 @@ export const IMPORT_LIMITS = {
   /** Bytes de cada fichero de `files/`: el tope de una subida. */
   fileBytes: FORMAT_LIMITS.fileBytes,
   /** Bytes del ZIP, y de todo lo que lleva descomprimido. */
-  totalBytes: 2 * GIB,
+  totalBytes: FORMAT_LIMITS.zipBytes,
+  /**
+   * Lo más que puede ocupar descomprimido un fichero de `files/` por cada byte
+   * que pesa en el ZIP. Un fichero que pasa (y es de más de
+   * `compressionCheckedFrom` bytes) se queda fuera; si lo pasan todos juntos
+   * (con más de `compressionTotalFrom` bytes), se rechaza el ZIP entero.
+   */
+  compressionRatio: FORMAT_LIMITS.compressionRatio,
+  compressionCheckedFrom: FORMAT_LIMITS.compressionCheckedFrom,
+  compressionTotalFrom: 16 * 1024 * 1024,
 } as const
 
 /** Los primeros bytes de un ZIP (la cabecera local de su primera entrada). */
@@ -179,6 +186,8 @@ export async function openImportArchive(path: string): Promise<ImportArchive> {
     const jsonEntries = new Map<string, Entry>()
     const fileEntries = new Map<string, Entry>()
     let total = 0
+    let filesUncompressed = 0
+    let filesCompressed = 0
     try {
       for await (const entry of opened.eachEntry()) {
         const name = rawName(entry)
@@ -193,6 +202,10 @@ export async function openImportArchive(path: string): Promise<ImportArchive> {
         }
         total += entry.uncompressedSize
         if (total > IMPORT_LIMITS.totalBytes) rejectZip(ZIP_INVALID_REASONS.TOO_LARGE, { max: IMPORT_LIMITS.totalBytes })
+        if (!isJson) {
+          filesUncompressed += entry.uncompressedSize
+          filesCompressed += entry.compressedSize
+        }
         // Los de una versión más nueva no se leen (ver `readJson`): su tamaño no importa.
         if (isJson && isKnownJson(name) && entry.uncompressedSize > IMPORT_LIMITS.jsonBytes) {
           throw new ImportRejectedError(REJECT_CODES.JSON_TOO_LARGE, entityOf(name), null, { entry: name })
@@ -203,6 +216,11 @@ export async function openImportArchive(path: string): Promise<ImportArchive> {
       if (error instanceof ImportRejectedError) throw error
       // El directorio central no se puede leer: roto, truncado, un ZIP64 mal hecho…
       rejectZip(ZIP_INVALID_REASONS.UNREADABLE)
+    }
+    // Entre todos los ficheros, lo que ocuparían en el disco para lo que pesan:
+    // unos pocos MB que se vuelven gigas (40 documentos de 50 MB de ceros).
+    if (overCompressed(filesUncompressed, filesCompressed, IMPORT_LIMITS.compressionTotalFrom)) {
+      rejectZip(ZIP_INVALID_REASONS.TOO_COMPRESSED, { max: IMPORT_LIMITS.compressionRatio })
     }
 
     const archive = new OpenArchive(opened, jsonEntries, fileEntries)
@@ -256,7 +274,7 @@ class OpenArchive implements ImportArchive {
     const entry = this.fileEntries.get(fileEntry(file))
     if (!entry) return { ok: false, code: REVIEW_CODES.FILE_MISSING_IN_ARCHIVE }
     const declared = declaredFileProblem(file, entry)
-    if (declared) return { ok: false, code: declared }
+    if (declared) return { ok: false, ...declared }
     let data: Buffer
     try {
       data = await readEntry(this.zip, entry, Math.min(file.size, IMPORT_LIMITS.fileBytes), signal)
@@ -278,13 +296,34 @@ class OpenArchive implements ImportArchive {
   }
 }
 
+/** Un problema de un fichero: su código y, si hace falta, por qué (`reason`, para su aviso). */
+export interface FileProblem {
+  code: ReviewCode
+  reason?: 'compression'
+}
+
+/**
+ * ¿Ocuparía descomprimido más de `compressionRatio` veces lo que pesa? Solo a
+ * partir de `from` bytes: un fichero pequeño puede comprimir mucho sin que
+ * importe. Ni las imágenes, ni los vídeos, ni el audio se acercan; un texto o
+ * un PDF de verdad se quedan muy por debajo (y el exportador guarda sin
+ * comprimir los que pasan de `compressionCheckedFrom`).
+ */
+export function overCompressed(uncompressed: number, compressed: number, from: number): boolean {
+  return uncompressed > from && uncompressed > IMPORT_LIMITS.compressionRatio * Math.max(compressed, 1)
+}
+
 /**
  * Lo que ya se ve, sin leer el fichero, en lo que dice de él el ZIP: que pasa
- * del tope o que no mide lo que dice el manifiesto. Null si nada.
+ * del tope, que comprime demasiado o que no mide lo que dice el manifiesto.
+ * Null si nada.
  */
-function declaredFileProblem(file: ImportFile, entry: Entry): ReviewCode | null {
-  if (entry.uncompressedSize > IMPORT_LIMITS.fileBytes) return REVIEW_CODES.FILE_TOO_LARGE
-  if (entry.uncompressedSize !== file.size) return REVIEW_CODES.FILE_HASH_MISMATCH
+function declaredFileProblem(file: ImportFile, entry: Entry): FileProblem | null {
+  if (entry.uncompressedSize > IMPORT_LIMITS.fileBytes) return { code: REVIEW_CODES.FILE_TOO_LARGE }
+  if (entry.uncompressedSize !== file.size) return { code: REVIEW_CODES.FILE_HASH_MISMATCH }
+  if (overCompressed(entry.uncompressedSize, entry.compressedSize, IMPORT_LIMITS.compressionCheckedFrom)) {
+    return { code: REVIEW_CODES.FILE_TOO_LARGE, reason: 'compression' }
+  }
   return null
 }
 
@@ -293,9 +332,9 @@ function declaredFileProblem(file: ImportFile, entry: Entry): ReviewCode | null 
  * en el ZIP o no cuadra con lo que dice el manifiesto. Para el informe de la
  * vista previa; al importar se comprueba todo otra vez, leyéndolo.
  */
-export function precheckFile(archive: ImportArchive, file: ImportFile): ReviewCode | null {
+export function precheckFile(archive: ImportArchive, file: ImportFile): FileProblem | null {
   const entry = archive.fileEntries.get(fileEntry(file))
-  if (!entry) return REVIEW_CODES.FILE_MISSING_IN_ARCHIVE
+  if (!entry) return { code: REVIEW_CODES.FILE_MISSING_IN_ARCHIVE }
   return declaredFileProblem(file, entry)
 }
 
@@ -331,7 +370,7 @@ async function readEntry(zip: ZipFile, entry: Entry, max: number, signal?: Abort
 
 export type ReadFileResult =
   | { ok: true; data: Buffer; sniffed: SniffedType | null }
-  | { ok: false; code: ReviewCode }
+  | ({ ok: false } & FileProblem)
 
 // ---- La firma, la extensión y el uso ----
 

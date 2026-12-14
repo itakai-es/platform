@@ -14,9 +14,15 @@ import { join } from 'node:path'
 import {
   IMPORT_LIMITS,
   openImportArchive,
+  overCompressed,
+  precheckFile,
   storedAs,
   type ImportArchive,
 } from '../../src/modules/portability/import-files.js'
+import { shouldCompress } from '../../src/modules/portability/export-files.js'
+import { fitsImportLimits } from '../../src/modules/portability/class-export.js'
+import { FORMAT_LIMITS } from '../../src/modules/portability/format/v1.js'
+import { deflateRawSync } from 'node:zlib'
 import { parseExport, type ImportFile } from '../../src/modules/portability/format/parse.js'
 import { fileEntry } from '../../src/modules/portability/format/v1.js'
 import { sniff } from '../../src/utils/file-signature.js'
@@ -323,18 +329,101 @@ describe('un fichero que no pasa sus comprobaciones se queda fuera, con su aviso
     })
   })
 
-  it('una bomba dentro de files/: dice ocupar más del tope de un fichero y ni se descomprime', async () => {
+  it('uno que pasa del tope de un fichero se queda fuera, sin descomprimirlo', async () => {
     const coverName = fileEntry({ sha256: sha256(PNG), ext: 'png' })
     const result = await check(
       zipWith({}, list =>
-        list.map(entry =>
-          entry.name === coverName
-            ? { ...entry, data: Buffer.alloc(IMPORT_LIMITS.fileBytes + 1), method: 8 as const }
-            : entry
-        )
+        // Tal cual, sin comprimir: pesa lo que dice, y aun así pasa del tope.
+        list.map(entry => (entry.name === coverName ? { ...entry, data: Buffer.alloc(IMPORT_LIMITS.fileBytes + 1), method: 0 as const } : entry))
       )
     )
     expect(result.cover).toEqual({ ok: false, code: REVIEW_CODES.FILE_TOO_LARGE })
+  })
+
+  it('una bomba dentro de files/ (50 MB de ceros en unos KB) rechaza el ZIP entero', async () => {
+    const coverName = fileEntry({ sha256: sha256(PNG), ext: 'png' })
+    const zip = zipWith({}, list =>
+      list.map(entry => (entry.name === coverName ? { ...entry, data: Buffer.alloc(IMPORT_LIMITS.fileBytes + 1), method: 8 as const } : entry))
+    )
+    expect(zip.length).toBeLessThan(1024 * 1024)
+    const error = await rejection(open(zip))
+    expect(error).toMatchObject({ code: 'EXPORT_ZIP_INVALID', detail: { reason: 'too_compressed' } })
+  })
+})
+
+describe('lo que comprime demasiado: unos pocos MB que llenarían el disco', () => {
+  const zeros = (bytes: number) => Buffer.alloc(bytes)
+
+  it('un fichero grande que ocuparía más de 100 veces lo que pesa se queda fuera, con su aviso', async () => {
+    const snap = snapshot()
+    snap.missions[0]!.documents[0]!.fileName = 'ceros.bin'
+    const doc = zeros(2 * 1024 * 1024)
+    const zip = archiveOf(snap, {
+      files: new Map([
+        ['f1', { data: PNG, ext: 'png', mimeType: 'image/png' }],
+        ['f2', { data: doc, ext: 'bin', mimeType: 'application/octet-stream', originalName: 'ceros.bin' }],
+        ['f3', { data: SVG, ext: 'svg', mimeType: 'image/svg+xml' }],
+      ]),
+      info: new Map([
+        ['f4', { kind: 'link', url: 'https://example.invalid/lectura' }],
+        ['f5', { kind: 'static', path: '/app/ayuda/portada.svg' }],
+      ]),
+      entries: list => list.map(entry => (entry.name.endsWith('.bin') ? { ...entry, method: 8 as const } : entry)),
+    })
+    const { archive, parsed } = await readAll(zip)
+    try {
+      const file = parsed.files.find(f => f.ext === 'bin')!
+      expect(precheckFile(archive, file)).toEqual({ code: REVIEW_CODES.FILE_TOO_LARGE, reason: 'compression' })
+      expect(await archive.readFile(file)).toEqual({ ok: false, code: REVIEW_CODES.FILE_TOO_LARGE, reason: 'compression' })
+      // Los demás, bien.
+      const cover = parsed.files.find(f => f.ext === 'png')!
+      expect(await archive.readFile(cover)).toMatchObject({ ok: true })
+    } finally {
+      await archive.close()
+    }
+  })
+
+  it('si comprimen demasiado todos juntos, se rechaza el ZIP entero sin descomprimir nada', async () => {
+    // 40 ficheros de 1 MiB de ceros: cada uno, por debajo del tope de uno; juntos, unos KB que serían 40 MB.
+    const many = Array.from({ length: 40 }, (_, i) => ({
+      name: `files/${sha256(Buffer.from(String(i)))}.bin`,
+      data: zeros(1024 * 1024),
+    }))
+    const error = await rejection(open(buildZip([json('manifest.json', {}), ...many])))
+    expect(error).toMatchObject({ code: 'EXPORT_ZIP_INVALID', detail: { reason: 'too_compressed', max: 100 } })
+  })
+
+  it('un texto o un PDF de verdad no se acercan', async () => {
+    const words = ['misión', 'enigma', 'faro', 'mapa', 'ruta', 'pista', 'bitácora', 'isla', 'tormenta', 'luz']
+    let seed = 7
+    const text = Buffer.from(
+      Array.from({ length: 400_000 }, () => {
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        return words[seed % words.length]
+      }).join(' ')
+    )
+    expect(text.length).toBeGreaterThan(IMPORT_LIMITS.compressionCheckedFrom)
+    const compressed = deflateRawSync(text).length
+    expect(overCompressed(text.length, compressed, IMPORT_LIMITS.compressionCheckedFrom)).toBe(false)
+    expect(text.length / compressed).toBeLessThan(IMPORT_LIMITS.compressionRatio / 4)
+  })
+
+  it('el exportador guarda tal cual lo que podría comprimir demasiado', () => {
+    expect(shouldCompress({ ext: 'pdf', size: 100_000 })).toBe(true)
+    expect(shouldCompress({ ext: 'pdf', size: IMPORT_LIMITS.compressionCheckedFrom })).toBe(false)
+    expect(shouldCompress({ ext: 'png', size: 10 })).toBe(false)
+  })
+})
+
+describe('el exportador no escribe lo que no se podría importar', () => {
+  const json = { 'manifest.json': '{}', 'data/class.json': '{}' }
+
+  it('ni más bytes de los que admite el ZIP, ni más entradas, ni JSON que pasen de sus topes', () => {
+    expect(fitsImportLimits(json, [{ size: 1000 }])).toBe(true)
+    expect(fitsImportLimits(json, [{ size: FORMAT_LIMITS.zipBytes }])).toBe(false)
+    expect(fitsImportLimits(json, Array.from({ length: FORMAT_LIMITS.zipEntries - 1 }, () => ({ size: 1 })))).toBe(false)
+    expect(fitsImportLimits({ ...json, 'data/missions.json': `[${'[],'.repeat(FORMAT_LIMITS.jsonContainers)}[]]` }, [])).toBe(false)
+    expect(FORMAT_LIMITS.files + 10).toBe(FORMAT_LIMITS.zipEntries)
   })
 })
 

@@ -80,7 +80,11 @@ import { createTransferFile, transferFilePath } from '../../src/modules/storage/
 import { readClassSnapshot, snapshotTransaction, type ClassSnapshot } from '../../src/modules/portability/snapshot.js'
 import { ImportRejectedError, REVIEW_CODES, type ReviewItem } from '../../src/modules/portability/report.js'
 import type { TransferContext } from '../../src/modules/transfers/transfer-handlers.js'
-import type { ExportFileInfo } from '../../src/modules/portability/format/v1.js'
+import { FORMAT_LIMITS, type ExportFileInfo } from '../../src/modules/portability/format/v1.js'
+import { exportClassTask } from '../../src/modules/portability/class-export.js'
+import { createClassWithOwner } from '../../src/utils/class-owner.js'
+import { readZip } from '../helpers/zip-reader.js'
+import { mkdir } from 'node:fs/promises'
 import type { FileRef } from '../../src/modules/portability/snapshot.js'
 
 const PNG = Buffer.concat([
@@ -201,7 +205,10 @@ describeWithDatabase('importar una clase desde un archivo, sin la cola', () => {
     await f?.cleanup()
     await app?.close()
     for (const key of writtenKeys) await rm(pathOf(key), { force: true })
-    for (const id of taskIds) await rm(transferFilePath(id, 'upload'), { force: true })
+    for (const id of taskIds) {
+      await rm(transferFilePath(id, 'upload'), { force: true })
+      await rm(transferFilePath(id, 'export'), { force: true })
+    }
   })
 
   it('analizar solo lee: ni una fila ni un fichero nuevos', async () => {
@@ -512,6 +519,59 @@ describeWithDatabase('importar una clase desde un archivo, sin la cola', () => {
       expect(JSON.stringify(system)).not.toMatch(/Clase de prueba|Primera|apuntes/)
       // El fichero subido ya no está.
       expect(await exists(transferFilePath(id, 'upload'))).toBe(false)
+    })
+  })
+
+  describe('exportar respeta los topes de importar', () => {
+    /** Exporta `classId` con el exportador de verdad, como lo haría la tarea. */
+    async function exportOf(classId: string) {
+      const id = randomUUID()
+      taskIds.push(id)
+      const ctx: TransferContext = {
+        task: { id, kind: 'export', classId, requestedById: f.users.owner.id, options: null, uploadSize: null },
+        signal: new AbortController().signal,
+        setProgress: vi.fn(async () => {}),
+        recordWrittenKey: vi.fn(async () => {}),
+      }
+      return { ctx, zipPath: transferFilePath(id, 'export') }
+    }
+    const newClass = (name: string) =>
+      prisma.$transaction(tx =>
+        createClassWithOwner(tx, { name, invitationCode: randomUUID().slice(0, 6).toUpperCase() }, f.users.owner.id)
+      )
+
+    it('una clase con más de lo que admite el formato no se exporta (EXPORT_TOO_LARGE) y no deja ZIP', async () => {
+      const cls = await newClass('Demasiadas misiones')
+      await prisma.mission.createMany({
+        data: Array.from({ length: FORMAT_LIMITS.missions + 1 }, (_, i) => ({ classId: cls.id, title: `M${i}`, orderIndex: i })),
+      })
+      const { ctx, zipPath } = await exportOf(cls.id)
+      await expect(exportClassTask(ctx)).rejects.toMatchObject({ name: 'TransferFailure', code: 'EXPORT_TOO_LARGE' })
+      expect(await exists(zipPath)).toBe(false)
+    })
+
+    it('un documento grande que comprime mucho va en el ZIP tal cual, y al importarlo llega', async () => {
+      const cls = await newClass('Con un documento enorme')
+      const mission = await prisma.mission.create({ data: { classId: cls.id, title: 'Con anexos' } })
+      const big = Buffer.from(`${'línea de un registro que se repite mucho\n'.repeat(60_000)}`)
+      expect(big.length).toBeGreaterThan(FORMAT_LIMITS.compressionCheckedFrom)
+      const key = `documents/${randomUUID()}.txt`
+      await mkdir(join(UPLOADS_ROOT, 'documents'), { recursive: true })
+      await writeFile(join(UPLOADS_ROOT, key), big)
+      writtenKeys.push(`/uploads/${key}`)
+      await prisma.missionDocument.create({
+        data: { missionId: mission.id, name: 'Registro', fileUrl: `/uploads/${key}`, fileName: 'registro.txt', fileSize: big.length, mimeType: 'text/plain' },
+      })
+      const { ctx, zipPath } = await exportOf(cls.id)
+      await exportClassTask(ctx)
+      const entries = await readZip(zipPath)
+      const entry = entries.find(e => e.name.endsWith('.txt'))!
+      expect(entry.compressionMethod).toBe(0)
+
+      const { report, snap } = await importArchive(await readFile(zipPath))
+      expect(codes(report.items)).not.toContain(REVIEW_CODES.FILE_TOO_LARGE)
+      expect(snap.missions[0]!.documents).toEqual([expect.objectContaining({ name: 'Registro', fileSize: big.length })])
+      await rm(zipPath, { force: true })
     })
   })
 

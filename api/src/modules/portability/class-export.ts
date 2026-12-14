@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { open, type FileHandle } from 'node:fs/promises'
+import { open, stat, type FileHandle } from 'node:fs/promises'
 import type { WriteStream } from 'node:fs'
 import type { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { ZipFile } from 'yazl'
 import { prisma } from '../../config/database.js'
 import { activeTeacherWhere, recordClassAction } from '../../utils/class-access.js'
+import { jsonShapeOverflow } from '../../utils/json-shape.js'
 import { createTransferFile, deleteTransferFile } from '../storage/transfer-files.js'
 import {
   TransferFailure,
@@ -17,14 +18,14 @@ import {
 import { exportableClass } from '../transfers/export-access.js'
 import {
   describeSnapshotFiles,
-  isPrecompressed,
   openVerifiedSource,
   separateDocumentFiles,
+  shouldCompress,
   zipSources,
   type ZipFileSource,
 } from './export-files.js'
-import { exportEntries, serializeSnapshot } from './format/serialize.js'
-import type { SerializedExport } from './format/v1.js'
+import { exportEntries, ExportTooLargeError, serializeSnapshot } from './format/serialize.js'
+import { FORMAT_LIMITS, type SerializedExport } from './format/v1.js'
 import { ALL_SNAPSHOT_PARTS, readClassSnapshot, snapshotTransaction } from './snapshot.js'
 
 /**
@@ -153,7 +154,7 @@ async function writeZip(
       zip.addBuffer(Buffer.from(text, 'utf8'), name, { mtime, compress: true })
     }
     for (const source of sources) {
-      zip.addReadStreamLazy(source.entry, { mtime, compress: !isPrecompressed(source.ext) }, callback => {
+      zip.addReadStreamLazy(source.entry, { mtime, compress: shouldCompress(source) }, callback => {
         if (state.failure) return
         openVerifiedSource(source, fail, onBytes).then(
           stream => {
@@ -185,6 +186,30 @@ async function writeZip(
     signal.removeEventListener('abort', onAbort)
     if (state.failure) state.current?.destroy()
   }
+}
+
+/**
+ * ¿Se podría importar un ZIP con estos JSON y estos ficheros? Los topes del
+ * importador (`import-files.ts`, ficheros-y-seguridad.md §5.4): entradas,
+ * bytes de cada JSON y de todos juntos, sus piezas y lo que ocupa todo
+ * descomprimido. Sin esto, una clase muy grande se exportaba bien y luego no
+ * había forma de importarla. La compresión de cada fichero ya la cuida
+ * `shouldCompress`.
+ */
+export function fitsImportLimits(json: Record<string, string>, sources: readonly { size: number }[]): boolean {
+  if (Object.keys(json).length + sources.length > FORMAT_LIMITS.zipEntries) return false
+  let jsonBytes = 0
+  for (const text of Object.values(json)) {
+    const bytes = Buffer.byteLength(text, 'utf8')
+    if (bytes > FORMAT_LIMITS.jsonBytes) return false
+    if (jsonShapeOverflow(text, { containers: FORMAT_LIMITS.jsonContainers, values: FORMAT_LIMITS.jsonValues })) {
+      return false
+    }
+    jsonBytes += bytes
+  }
+  if (jsonBytes > FORMAT_LIMITS.jsonTotalBytes) return false
+  const total = sources.reduce((sum, source) => sum + source.size, jsonBytes)
+  return total <= FORMAT_LIMITS.zipBytes
 }
 
 /**
@@ -221,13 +246,21 @@ export async function exportClassTask(ctx: TransferContext): Promise<TransferRes
     const files = await describeSnapshotFiles(snapshot, { signal, onFile: progress.file })
 
     const exportId = randomUUID()
-    const serialized = serializeSnapshot(snapshot, {
-      locale: await requesterLocale(task.requestedById),
-      files: files.meta,
-      exportId,
-      omitted: { teachers: read.teachers, teamMissions: snapshot.teamMissions ?? [] },
-    })
+    let serialized: SerializedExport
+    try {
+      serialized = serializeSnapshot(snapshot, {
+        locale: await requesterLocale(task.requestedById),
+        files: files.meta,
+        exportId,
+        omitted: { teachers: read.teachers, teamMissions: snapshot.teamMissions ?? [] },
+      })
+    } catch (error) {
+      if (error instanceof ExportTooLargeError) throw new TransferFailure('EXPORT_TOO_LARGE')
+      throw error
+    }
     const sources = zipSources(serialized.manifest, files)
+    // Lo que no se podría volver a importar, no se exporta.
+    if (!fitsImportLimits(exportEntries(serialized), sources)) throw new TransferFailure('EXPORT_TOO_LARGE')
     progress.startWriting(sources.reduce((sum, source) => sum + source.size, 0))
     throwIfAborted(signal)
 
@@ -236,6 +269,8 @@ export async function exportClassTask(ctx: TransferContext): Promise<TransferRes
     handle = null
     await writeZip(output, serialized, sources, { signal, onBytes: progress.written })
     throwIfAborted(signal)
+    // Y el ZIP entero, con sus cabeceras, tiene que poder subirse.
+    if ((await stat(path)).size > FORMAT_LIMITS.zipBytes) throw new TransferFailure('EXPORT_TOO_LARGE')
 
     // En el historial de la clase: quién y cuándo, con el id del archivo para
     // cruzarlo con la clase que salga de importarlo. Sin nombres de fichero.

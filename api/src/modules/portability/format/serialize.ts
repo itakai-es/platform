@@ -189,6 +189,17 @@ function resolveSchedule(raw: unknown): ExportClass['scheduleConfig'] {
  * formato: si no, lanza, porque el error es de quien llama (un fichero sin
  * describir, un id que no es un id local).
  */
+/**
+ * La clase pasa de lo que admite el formato (más misiones, ficheros… de los que
+ * un archivo puede llevar): no se puede exportar, porque no se podría importar.
+ */
+export class ExportTooLargeError extends Error {
+  constructor(readonly entity: string) {
+    super(`La clase pasa de lo que admite el formato en ${entity}`)
+    this.name = 'ExportTooLargeError'
+  }
+}
+
 export function serializeSnapshot(snapshot: ClassSnapshot, meta: SerializeMeta): SerializedExport {
   // Cada fichero, con lo que dice de él quien exporta: los que no viajan,
   // fuera, y cada contenido, una vez.
@@ -346,14 +357,17 @@ export function serializeSnapshot(snapshot: ClassSnapshot, meta: SerializeMeta):
     files,
   }
 
-  // Lo que se escribe tiene que poder leerse: si no, el error es de quien llama.
+  // Lo que se escribe tiene que poder leerse: si no, el error es de quien llama,
+  // salvo que la clase pase de lo que admite el formato (`ExportTooLargeError`).
   const checked = STRICT_SCHEMAS.manifest.safeParse(manifest)
   if (!checked.success) {
+    if (checked.error.issues.some(issue => issue.code === 'too_big')) throw new ExportTooLargeError('manifest')
     throw new Error(`El manifiesto no cumple el formato: ${checked.error.issues[0]?.message}`)
   }
   for (const entity of DATA_ENTITIES) {
     const result = STRICT_SCHEMAS.data[entity].safeParse(data[entity])
     if (!result.success) {
+      if (result.error.issues.some(issue => issue.code === 'too_big')) throw new ExportTooLargeError(entity)
       const issue = result.error.issues[0]
       throw new Error(`${dataEntry(entity)} no cumple el formato en ${issue?.path.join('.')}: ${issue?.message}`)
     }

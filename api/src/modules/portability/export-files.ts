@@ -72,6 +72,15 @@ const STORED_EXTENSIONS = new Set([
 /** ¿Va ya comprimido el fichero de esta extensión? */
 export const isPrecompressed = (ext: string) => STORED_EXTENSIONS.has(ext)
 
+/**
+ * ¿Se comprime en el ZIP? Lo que ya va comprimido, no; lo demás, sí, salvo a
+ * partir de `compressionCheckedFrom` bytes: al importarlo, un fichero grande
+ * que comprime demasiado se queda fuera (un PDF o un texto muy repetitivos), y
+ * guardado tal cual nunca pasa del tope.
+ */
+export const shouldCompress = (source: { ext: string; size: number }) =>
+  !isPrecompressed(source.ext) && source.size < FORMAT_LIMITS.compressionCheckedFrom
+
 /** Lo que se sabe de un documento que usa el fichero: su tipo y su nombre original. */
 interface DocumentInfo {
   mimeType: string | null
