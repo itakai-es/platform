@@ -89,6 +89,10 @@ export function useImportReport() {
       const date = formatDate(detail.deadline)
       return date ? t(key, { date }) : t(`teacher.classes.import.codes_extra.deadline_past_any`)
     }
+    // Un fichero que descomprimido ocuparía mucho más de lo que pesa: sospechoso.
+    if (code === 'file_too_large' && detail.reason === 'compression') {
+      return t(`teacher.classes.import.codes_extra.file_too_large_compression`)
+    }
     if (code === 'text_clipped' && LIST_FIELDS.has(String(detail.field))) {
       return t(`teacher.classes.import.codes_extra.text_clipped_list`, params)
     }
@@ -237,11 +241,12 @@ export function useImportReport() {
         const reasonKey = `teacher.classes.import.rejects_zip.${String(detail.reason ?? '')}`
         return te(reasonKey) ? t(reasonKey) : t('teacher.classes.import.rejects.EXPORT_ZIP_INVALID')
       }
-      // La subida ya no está: cancelada, caducada o cerrada por la API.
+      // La subida ya no está: cancelada, abandonada o cerrada por la API.
       case 'IMPORT_NOT_UPLOADING':
       case 'IMPORT_UPLOAD_MISSING':
+      case 'UPLOAD_ABANDONED':
       case 'CANCELLED':
-        return t('teacher.classes.import.rejects.IMPORT_EXPIRED')
+        return t('teacher.classes.import.rejects.IMPORT_GONE')
     }
     const key = `teacher.classes.import.rejects.${error.code}`
     return te(key) ? t(key, params) : unknown()

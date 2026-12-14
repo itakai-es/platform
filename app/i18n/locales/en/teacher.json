@@ -1099,12 +1099,17 @@
           "deadline_past_any": "Its deadline has already passed: change it or remove it.",
           "text_clipped_list": "It had more than {max} items and has been shortened.",
           "images_cover": "Nor the cover: add a new one or create it with AI.",
-          "images_missions": "Nor the one from 1 mission. | Nor those from {missions} missions."
+          "images_missions": "Nor the one from 1 mission. | Nor those from {missions} missions.",
+          "file_too_large_compression": "Unzipped, it would take up far more than it weighs, which is suspicious: it arrives without it."
         },
         "rejects": {
           "unknown": "This file can’t be imported.",
           "IMPORT_TOO_LARGE": "The file is larger than {max}, the most that can be imported.",
-          "IMPORT_EXPIRED": "The upload has expired or was cancelled. Choose the file again.",
+          "IMPORT_EXPIRED": "More than 2 hours have passed since the file was reviewed without creating the class, so it has been deleted for safety. Upload it again.",
+          "IMPORT_GONE": "The upload has expired or was cancelled. Choose the file again.",
+          "IMPORT_ANALYSIS_IN_PROGRESS": "This file is already being read. Please wait a moment.",
+          "IMPORT_ANALYSIS_INTERRUPTED": "Reading the file was cut off halfway. Upload it again.",
+          "IMPORT_ANALYSIS_FAILED": "The file could not be read and has been discarded. Choose the file again.",
           "IMPORT_START_FAILED": "The upload couldn’t start. Please try again.",
           "IMPORT_REJECTED": "This file can’t be imported.",
           "EXPORT_ENTRY_UNEXPECTED": "The file contains something that isn’t part of an ITAKAI class. It may have been tampered with: export the class again.",
@@ -1145,7 +1150,8 @@
           "too_large": "Once unzipped, the ZIP would take up more than can be imported.",
           "duplicate_entry": "The ZIP contains two files with the same name. It may have been tampered with.",
           "symlink": "The ZIP contains links or special files, which aren’t allowed.",
-          "encrypted": "The ZIP contains encrypted or password-protected files, which aren’t allowed."
+          "encrypted": "The ZIP contains encrypted or password-protected files, which aren’t allowed.",
+          "too_compressed": "The file is compressed in a suspicious way (unzipped, it would take up far more than it weighs) and can’t be imported."
         }
       }
     },

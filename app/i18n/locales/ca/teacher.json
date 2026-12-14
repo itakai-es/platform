@@ -1099,12 +1099,17 @@
           "deadline_past_any": "La seva data límit ja ha passat: canvia-la o treu-la.",
           "text_clipped_list": "Tenia més de {max} elements i s’ha retallat.",
           "images_cover": "Tampoc la portada: posa’n una de nova o crea-la amb IA.",
-          "images_missions": "Ni la d’1 missió. | Ni les de {missions} missions."
+          "images_missions": "Ni la d’1 missió. | Ni les de {missions} missions.",
+          "file_too_large_compression": "Descomprimit ocuparia molt més del que pesa, cosa sospitosa: arriba sense."
         },
         "rejects": {
           "unknown": "Aquest fitxer no es pot importar.",
           "IMPORT_TOO_LARGE": "El fitxer pesa més de {max}, el màxim que es pot importar.",
-          "IMPORT_EXPIRED": "La pujada ha caducat o s’ha cancel·lat. Torna a triar el fitxer.",
+          "IMPORT_EXPIRED": "Han passat més de 2 hores des que es va revisar el fitxer sense crear la classe i, per seguretat, s’ha esborrat. Torna’l a pujar.",
+          "IMPORT_GONE": "La pujada ha caducat o s’ha cancel·lat. Torna a triar el fitxer.",
+          "IMPORT_ANALYSIS_IN_PROGRESS": "Ja s’està llegint aquest fitxer. Espera un moment.",
+          "IMPORT_ANALYSIS_INTERRUPTED": "La lectura del fitxer es va tallar a mitges. Torna’l a pujar.",
+          "IMPORT_ANALYSIS_FAILED": "No s’ha pogut llegir el fitxer i s’ha descartat. Torna a triar el fitxer.",
           "IMPORT_START_FAILED": "No s’ha pogut començar a pujar el fitxer. Torna-ho a provar.",
           "IMPORT_REJECTED": "Aquest fitxer no es pot importar.",
           "EXPORT_ENTRY_UNEXPECTED": "El fitxer porta alguna cosa que no és d’una classe d’ITAKAI. Pot ser que estigui manipulat: torna a exportar la classe.",
@@ -1145,7 +1150,8 @@
           "too_large": "Descomprimit, el ZIP ocuparia més del que es pot importar.",
           "duplicate_entry": "El ZIP té dos fitxers amb el mateix nom. Pot ser que estigui manipulat.",
           "symlink": "El ZIP té enllaços o fitxers especials, que no s’admeten.",
-          "encrypted": "El ZIP té fitxers xifrats o amb contrasenya, que no s’admeten."
+          "encrypted": "El ZIP té fitxers xifrats o amb contrasenya, que no s’admeten.",
+          "too_compressed": "El fitxer està comprimit d’una manera sospitosa (descomprimit ocuparia moltíssim més del que pesa) i no es pot importar."
         }
       }
     },

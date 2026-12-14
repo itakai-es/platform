@@ -1099,12 +1099,17 @@
           "deadline_past_any": "A súa data límite xa pasou: cámbiaa ou quítaa.",
           "text_clipped_list": "Tiña máis de {max} elementos e recortouse.",
           "images_cover": "Tampouco a portada: pon unha nova ou créaa con IA.",
-          "images_missions": "Nin a de 1 misión. | Nin as de {missions} misións."
+          "images_missions": "Nin a de 1 misión. | Nin as de {missions} misións.",
+          "file_too_large_compression": "Descomprimido ocuparía moito máis do que pesa, algo sospeitoso: chega sen el."
         },
         "rejects": {
           "unknown": "Este ficheiro non se pode importar.",
           "IMPORT_TOO_LARGE": "O ficheiro pesa máis de {max}, o máximo que se pode importar.",
-          "IMPORT_EXPIRED": "A subida caducou ou cancelouse. Escolle o ficheiro outra vez.",
+          "IMPORT_EXPIRED": "Pasaron máis de 2 horas desde que se revisou o ficheiro sen crear a clase e, por seguridade, borrouse. Súbeo outra vez.",
+          "IMPORT_GONE": "A subida caducou ou cancelouse. Escolle o ficheiro outra vez.",
+          "IMPORT_ANALYSIS_IN_PROGRESS": "Xa se está lendo este ficheiro. Agarda un momento.",
+          "IMPORT_ANALYSIS_INTERRUPTED": "A lectura do ficheiro cortouse a medias. Súbeo outra vez.",
+          "IMPORT_ANALYSIS_FAILED": "Non se puido ler o ficheiro e descartouse. Escolle o ficheiro outra vez.",
           "IMPORT_START_FAILED": "Non se puido comezar a subir o ficheiro. Téntao de novo.",
           "IMPORT_REJECTED": "Este ficheiro non se pode importar.",
           "EXPORT_ENTRY_UNEXPECTED": "O ficheiro trae algo que non é dunha clase de ITAKAI. Pode que estea manipulado: exporta a clase outra vez.",
@@ -1145,7 +1150,8 @@
           "too_large": "Descomprimido, o ZIP ocuparía máis do que se pode importar.",
           "duplicate_entry": "O ZIP ten dous ficheiros co mesmo nome. Pode que estea manipulado.",
           "symlink": "O ZIP ten ligazóns ou ficheiros especiais, que non se admiten.",
-          "encrypted": "O ZIP ten ficheiros cifrados ou con contrasinal, que non se admiten."
+          "encrypted": "O ZIP ten ficheiros cifrados ou con contrasinal, que non se admiten.",
+          "too_compressed": "O ficheiro está comprimido de forma sospeitosa (descomprimido ocuparía moitísimo máis do que pesa) e non se pode importar."
         }
       }
     },

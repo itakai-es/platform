@@ -1099,12 +1099,17 @@
           "deadline_past_any": "La so fecha llende yá pasó: cámbiala o quítala.",
           "text_clipped_list": "Tenía más de {max} elementos y recortóse.",
           "images_cover": "Tampoco la portada: pon una nueva o creala con IA.",
-          "images_missions": "Nin la de 1 misión. | Nin les de {missions} misiones."
+          "images_missions": "Nin la de 1 misión. | Nin les de {missions} misiones.",
+          "file_too_large_compression": "Descomprimíu ocuparía muncho más de lo que pesa, daqué sospechoso: llega ensin él."
         },
         "rejects": {
           "unknown": "Esti ficheru nun se pue importar.",
           "IMPORT_TOO_LARGE": "El ficheru pesa más de {max}, lo más que se pue importar.",
-          "IMPORT_EXPIRED": "La xubida caducó o encaboxóse. Escueyi'l ficheru otra vegada.",
+          "IMPORT_EXPIRED": "Pasaron más de 2 hores dende que se revisó'l ficheru ensin crear la clase y, por seguranza, borróse. Xúbilu otra vegada.",
+          "IMPORT_GONE": "La xubida caducó o encaboxóse. Escueyi'l ficheru otra vegada.",
+          "IMPORT_ANALYSIS_IN_PROGRESS": "Yá se ta lleendo esti ficheru. Espera un momentu.",
+          "IMPORT_ANALYSIS_INTERRUPTED": "La llectura del ficheru cortóse a medies. Xúbilu otra vegada.",
+          "IMPORT_ANALYSIS_FAILED": "Nun se pudo lleer el ficheru y descartóse. Escueyi'l ficheru otra vegada.",
           "IMPORT_START_FAILED": "Nun se pudo entamar a xubir el ficheru. Vuelvi intentalo.",
           "IMPORT_REJECTED": "Esti ficheru nun se pue importar.",
           "EXPORT_ENTRY_UNEXPECTED": "El ficheru trai daqué que nun ye d'una clase d'ITAKAI. Pue que tea manipuláu: esporta la clase otra vegada.",
@@ -1145,7 +1150,8 @@
           "too_large": "Descomprimíu, el ZIP ocuparía más de lo que se pue importar.",
           "duplicate_entry": "El ZIP tien dos ficheros col mesmu nome. Pue que tea manipuláu.",
           "symlink": "El ZIP tien enllaces o ficheros especiales, que nun s'almiten.",
-          "encrypted": "El ZIP tien ficheros cifraos o con contraseña, que nun s'almiten."
+          "encrypted": "El ZIP tien ficheros cifraos o con contraseña, que nun s'almiten.",
+          "too_compressed": "El ficheru ta comprimíu de forma sospechosa (descomprimíu ocuparía muchísimo más de lo que pesa) y nun se pue importar."
         }
       }
     },

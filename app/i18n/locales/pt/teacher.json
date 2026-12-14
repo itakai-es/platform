@@ -1099,12 +1099,17 @@
           "deadline_past_any": "O seu prazo já passou: muda-o ou retira-o.",
           "text_clipped_list": "Tinha mais de {max} elementos e foi encurtado.",
           "images_cover": "Nem a capa: põe uma nova ou cria-a com IA.",
-          "images_missions": "Nem a de 1 missão. | Nem as de {missions} missões."
+          "images_missions": "Nem a de 1 missão. | Nem as de {missions} missões.",
+          "file_too_large_compression": "Descomprimido ocuparia muito mais do que pesa, o que é suspeito: chega sem ele."
         },
         "rejects": {
           "unknown": "Este ficheiro não pode ser importado.",
           "IMPORT_TOO_LARGE": "O ficheiro tem mais de {max}, o máximo que se pode importar.",
-          "IMPORT_EXPIRED": "O carregamento expirou ou foi cancelado. Escolhe o ficheiro outra vez.",
+          "IMPORT_EXPIRED": "Passaram mais de 2 horas desde que o ficheiro foi revisto sem criar a turma e, por segurança, foi apagado. Carrega-o outra vez.",
+          "IMPORT_GONE": "O carregamento expirou ou foi cancelado. Escolhe o ficheiro outra vez.",
+          "IMPORT_ANALYSIS_IN_PROGRESS": "Este ficheiro já está a ser lido. Aguarda um momento.",
+          "IMPORT_ANALYSIS_INTERRUPTED": "A leitura do ficheiro foi interrompida a meio. Carrega-o outra vez.",
+          "IMPORT_ANALYSIS_FAILED": "Não foi possível ler o ficheiro e foi descartado. Escolhe o ficheiro outra vez.",
           "IMPORT_START_FAILED": "Não foi possível começar a carregar o ficheiro. Tenta novamente.",
           "IMPORT_REJECTED": "Este ficheiro não pode ser importado.",
           "EXPORT_ENTRY_UNEXPECTED": "O ficheiro traz algo que não é de uma turma do ITAKAI. Pode ter sido manipulado: exporta a turma outra vez.",
@@ -1145,7 +1150,8 @@
           "too_large": "Descomprimido, o ZIP ocuparia mais do que se pode importar.",
           "duplicate_entry": "O ZIP tem dois ficheiros com o mesmo nome. Pode ter sido manipulado.",
           "symlink": "O ZIP tem ligações ou ficheiros especiais, que não são aceites.",
-          "encrypted": "O ZIP tem ficheiros cifrados ou protegidos por palavra-passe, que não são aceites."
+          "encrypted": "O ZIP tem ficheiros cifrados ou protegidos por palavra-passe, que não são aceites.",
+          "too_compressed": "O ficheiro está comprimido de forma suspeita (descomprimido ocuparia muitíssimo mais do que pesa) e não pode ser importado."
         }
       }
     },

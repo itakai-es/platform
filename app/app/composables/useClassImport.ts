@@ -62,6 +62,9 @@ function toImportError(error: unknown, fallback: string): ImportError {
 /** La subida ya no está: no existe, caducó o la API ya no la deja cambiar (`IMPORT_NOT_UPLOADING`). */
 const isGone = (status: number | undefined) => status === 404 || status === 409 || status === 410
 
+/** Cada cuánto se vuelve a pedir la lectura de un archivo que ya se está leyendo. */
+const ANALYZE_WAIT_MS = 2500
+
 /** Fallos que no se arreglan reintentando el mismo trozo. */
 const isFinal = (status: number | undefined) =>
   status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429
@@ -115,6 +118,27 @@ export function useClassImport() {
     pollTimer = null
   }
 
+  /** Cómo está la importación en la API, o null si no responde. */
+  async function taskState(id: string): Promise<ClassImportTask | null> {
+    try {
+      return await $fetch<ClassImportTask>(api(`/teacher/imports/${id}`))
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Por qué ya no está la subida: el código con el que la cerró la API
+   * (`IMPORT_EXPIRED`, `IMPORT_ANALYSIS_FAILED`…) o, sin saberlo, el general de
+   * una subida que ya no está (`IMPORT_GONE`, solo de la pantalla).
+   */
+  async function goneReason(id: string): Promise<ImportError> {
+    const state = await taskState(id)
+    return state && state.status !== 'uploading' && state.error?.code
+      ? state.error
+      : { code: 'IMPORT_GONE' }
+  }
+
   // ---- Subir ----
 
   /** Manda un trozo, reintentándolo si falla la red o la API. */
@@ -162,7 +186,7 @@ export function useClassImport() {
       retrying.value = false
       // Ya no se puede seguir (cancelada, caducada o cerrada): hay que volver a elegir.
       if (isGone(errorStatus(error))) {
-        rejection.value = { code: 'IMPORT_EXPIRED' }
+        rejection.value = await goneReason(current.id)
         phase.value = 'rejected'
       } else {
         phase.value = 'interrupted'
@@ -202,14 +226,14 @@ export function useClassImport() {
     try {
       const state = await $fetch<ClassImportTask>(api(`/teacher/imports/${current.id}`))
       if (state.status !== 'uploading') {
-        rejection.value = { code: 'IMPORT_EXPIRED' }
+        rejection.value = state.error?.code ? state.error : { code: 'IMPORT_GONE' }
         phase.value = 'rejected'
         return
       }
       received.value = [...state.received]
     } catch (error) {
       if (isGone(errorStatus(error))) {
-        rejection.value = { code: 'IMPORT_EXPIRED' }
+        rejection.value = { code: 'IMPORT_GONE' }
         phase.value = 'rejected'
         return
       }
@@ -235,20 +259,44 @@ export function useClassImport() {
       phase.value = 'ready'
     } catch (error) {
       if (upload.value?.id !== current.id) return
+      const code = errorData(error)?.code
       // Le faltaba algún trozo: se sigue subiendo lo que falte.
-      if (errorData(error)?.code === 'IMPORT_UPLOAD_INCOMPLETE') {
+      if (code === 'IMPORT_UPLOAD_INCOMPLETE') {
         await resume()
+        return
+      }
+      // Ya se está leyendo (un reintento que se cruza con la lectura en marcha):
+      // no es un fallo, se espera y se vuelve a preguntar.
+      if (code === 'IMPORT_ANALYSIS_IN_PROGRESS') {
+        const own = controller ?? (controller = new AbortController())
+        await wait(ANALYZE_WAIT_MS, own.signal)
+        if (own.signal.aborted || upload.value?.id !== current.id) return
+        await analyze()
         return
       }
       const status = errorStatus(error)
       if (status === 400 || status === 413) {
         rejection.value = toImportError(error, 'IMPORT_REJECTED')
         phase.value = 'rejected'
+      } else if (code === 'IMPORT_ANALYSIS_INTERRUPTED') {
+        // La lectura anterior se cortó a mitad y la API ha cerrado la subida.
+        rejection.value = { code }
+        phase.value = 'rejected'
       } else if (isGone(status)) {
-        rejection.value = { code: 'IMPORT_EXPIRED' }
+        rejection.value = await goneReason(current.id)
         phase.value = 'rejected'
       } else {
-        phase.value = 'analyze_failed'
+        // Un fallo de la API al leer cierra la subida (`IMPORT_ANALYSIS_FAILED`):
+        // entonces hay que volver a subirlo. Uno de la red la deja abierta, y
+        // basta con volver a leerla.
+        const state = await taskState(current.id)
+        if (upload.value?.id !== current.id) return
+        if (state && state.status !== 'uploading') {
+          rejection.value = state.error?.code ? state.error : { code: 'IMPORT_ANALYSIS_FAILED' }
+          phase.value = 'rejected'
+        } else {
+          phase.value = 'analyze_failed'
+        }
       }
     }
   }
@@ -291,8 +339,15 @@ export function useClassImport() {
     } catch (error) {
       rejection.value = toImportError(error, 'IMPORT_START_FAILED')
       // Lo que se puede volver a intentar sin subir otra vez (la red, un tope
-      // de hoy) deja la revisión como estaba; lo demás es un fallo.
+      // de hoy) deja la revisión como estaba; lo demás es un fallo. Si la API
+      // ya había cerrado la subida (más de dos horas revisada sin crear la
+      // clase, `IMPORT_EXPIRED`), se dice por qué.
       const status = errorStatus(error)
+      if (isGone(status)) {
+        const state = await taskState(current.id)
+        if (state && state.status !== 'uploading' && state.error?.code)
+          rejection.value = state.error
+      }
       phase.value = status === undefined || status >= 500 || status === 429 ? 'ready' : 'failed'
       return
     }

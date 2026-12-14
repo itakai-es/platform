@@ -1099,12 +1099,17 @@
           "deadline_past_any": "Su fecha límite ya ha pasado: cámbiala o quítala.",
           "text_clipped_list": "Tenía más de {max} elementos y se ha recortado.",
           "images_cover": "Tampoco la portada: pon una nueva o créala con IA.",
-          "images_missions": "Ni la de 1 misión. | Ni las de {missions} misiones."
+          "images_missions": "Ni la de 1 misión. | Ni las de {missions} misiones.",
+          "file_too_large_compression": "Descomprimido ocuparía mucho más de lo que pesa, algo sospechoso: llega sin él."
         },
         "rejects": {
           "unknown": "Este archivo no se puede importar.",
           "IMPORT_TOO_LARGE": "El archivo pesa más de {max}, lo máximo que se puede importar.",
-          "IMPORT_EXPIRED": "La subida ha caducado o se ha cancelado. Elige el archivo otra vez.",
+          "IMPORT_EXPIRED": "Han pasado más de 2 horas desde que se revisó el archivo sin crear la clase y, por seguridad, se ha borrado. Súbelo otra vez.",
+          "IMPORT_GONE": "La subida ha caducado o se ha cancelado. Elige el archivo otra vez.",
+          "IMPORT_ANALYSIS_IN_PROGRESS": "Ya se está leyendo este archivo. Espera un momento.",
+          "IMPORT_ANALYSIS_INTERRUPTED": "La lectura del archivo se cortó a mitad. Súbelo otra vez.",
+          "IMPORT_ANALYSIS_FAILED": "No se ha podido leer el archivo y se ha descartado. Elige el archivo otra vez.",
           "IMPORT_START_FAILED": "No se ha podido empezar a subir el archivo. Inténtalo de nuevo.",
           "IMPORT_REJECTED": "Este archivo no se puede importar.",
           "EXPORT_ENTRY_UNEXPECTED": "El archivo trae algo que no es de una clase de ITAKAI. Puede que esté manipulado: exporta la clase otra vez.",
@@ -1145,7 +1150,8 @@
           "too_large": "Descomprimido, el ZIP ocuparía más de lo que se puede importar.",
           "duplicate_entry": "El ZIP tiene dos ficheros con el mismo nombre. Puede que esté manipulado.",
           "symlink": "El ZIP tiene enlaces o ficheros especiales, que no se admiten.",
-          "encrypted": "El ZIP tiene ficheros cifrados o con contraseña, que no se admiten."
+          "encrypted": "El ZIP tiene ficheros cifrados o con contraseña, que no se admiten.",
+          "too_compressed": "El archivo está comprimido de forma sospechosa (descomprimido ocuparía muchísimo más de lo que pesa) y no se puede importar."
         }
       }
     },

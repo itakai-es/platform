@@ -1099,12 +1099,17 @@
           "deadline_past_any": "Termenul-limită a trecut deja: schimbă-l sau scoate-l.",
           "text_clipped_list": "Avea peste {max} elemente și a fost scurtat.",
           "images_cover": "Nici coperta: pune una nouă sau creeaz-o cu IA.",
-          "images_missions": "Nici cea a unei misiuni. | Nici cele ale misiunilor ({missions})."
+          "images_missions": "Nici cea a unei misiuni. | Nici cele ale misiunilor ({missions}).",
+          "file_too_large_compression": "Dezarhivat, ar ocupa mult mai mult decât cântărește, ceea ce e suspect: ajunge fără el."
         },
         "rejects": {
           "unknown": "Acest fișier nu poate fi importat.",
           "IMPORT_TOO_LARGE": "Fișierul are peste {max}, maximul care se poate importa.",
-          "IMPORT_EXPIRED": "Încărcarea a expirat sau a fost anulată. Alege din nou fișierul.",
+          "IMPORT_EXPIRED": "Au trecut peste 2 ore de când fișierul a fost verificat fără să se creeze clasa și, din motive de siguranță, a fost șters. Încarcă-l din nou.",
+          "IMPORT_GONE": "Încărcarea a expirat sau a fost anulată. Alege din nou fișierul.",
+          "IMPORT_ANALYSIS_IN_PROGRESS": "Acest fișier se citește deja. Așteaptă puțin.",
+          "IMPORT_ANALYSIS_INTERRUPTED": "Citirea fișierului s-a întrerupt la jumătate. Încarcă-l din nou.",
+          "IMPORT_ANALYSIS_FAILED": "Fișierul nu a putut fi citit și a fost eliminat. Alege din nou fișierul.",
           "IMPORT_START_FAILED": "Încărcarea fișierului nu a putut începe. Încearcă din nou.",
           "IMPORT_REJECTED": "Acest fișier nu poate fi importat.",
           "EXPORT_ENTRY_UNEXPECTED": "Fișierul conține ceva ce nu ține de o clasă ITAKAI. Poate a fost modificat: exportă din nou clasa.",
@@ -1145,7 +1150,8 @@
           "too_large": "Dezarhivat, ZIP-ul ar ocupa mai mult decât se poate importa.",
           "duplicate_entry": "ZIP-ul are două fișiere cu același nume. Poate a fost modificat.",
           "symlink": "ZIP-ul are linkuri sau fișiere speciale, care nu sunt acceptate.",
-          "encrypted": "ZIP-ul are fișiere criptate sau protejate cu parolă, care nu sunt acceptate."
+          "encrypted": "ZIP-ul are fișiere criptate sau protejate cu parolă, care nu sunt acceptate.",
+          "too_compressed": "Fișierul este comprimat într-un mod suspect (dezarhivat, ar ocupa mult mai mult decât cântărește) și nu poate fi importat."
         }
       }
     },

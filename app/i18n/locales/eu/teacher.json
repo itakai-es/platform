@@ -1099,12 +1099,17 @@
           "deadline_past_any": "Bere muga-data igaro da dagoeneko: aldatu edo kendu.",
           "text_clipped_list": "{max} elementu baino gehiago zituen, eta moztu egin da.",
           "images_cover": "Azala ere ez: jarri berri bat edo sortu AArekin.",
-          "images_missions": "Ezta misio 1ena ere. | Ezta {missions} misioenak ere."
+          "images_missions": "Ezta misio 1ena ere. | Ezta {missions} misioenak ere.",
+          "file_too_large_compression": "Deskonprimatuta pisatzen duena baino askoz gehiago hartuko luke, eta hori susmagarria da: hura gabe iristen da."
         },
         "rejects": {
           "unknown": "Fitxategi hau ezin da inportatu.",
           "IMPORT_TOO_LARGE": "Fitxategia {max} baino handiagoa da, eta hori da inporta daitekeen gehienekoa.",
-          "IMPORT_EXPIRED": "Igoera iraungi da edo bertan behera utzi da. Aukeratu fitxategia berriro.",
+          "IMPORT_EXPIRED": "2 ordu baino gehiago igaro dira fitxategia berrikusi zenetik klasea sortu gabe, eta, segurtasunagatik, ezabatu egin da. Igo ezazu berriro.",
+          "IMPORT_GONE": "Igoera iraungi da edo bertan behera utzi da. Aukeratu fitxategia berriro.",
+          "IMPORT_ANALYSIS_IN_PROGRESS": "Fitxategi hau irakurtzen ari da jada. Itxaron une batez.",
+          "IMPORT_ANALYSIS_INTERRUPTED": "Fitxategiaren irakurketa erdian eten zen. Igo ezazu berriro.",
+          "IMPORT_ANALYSIS_FAILED": "Ezin izan da fitxategia irakurri, eta baztertu egin da. Aukeratu fitxategia berriro.",
           "IMPORT_START_FAILED": "Ezin izan da fitxategia igotzen hasi. Saiatu berriro.",
           "IMPORT_REJECTED": "Fitxategi hau ezin da inportatu.",
           "EXPORT_ENTRY_UNEXPECTED": "Fitxategiak ITAKAIko klase batekoa ez den zerbait dakar. Manipulatuta egon daiteke: esportatu klasea berriro.",
@@ -1145,7 +1150,8 @@
           "too_large": "Deskonprimatuta, ZIPak inporta daitekeena baino gehiago hartuko luke.",
           "duplicate_entry": "ZIPak izen bera duten bi fitxategi ditu. Manipulatuta egon daiteke.",
           "symlink": "ZIPak estekak edo fitxategi bereziak ditu, eta ez dira onartzen.",
-          "encrypted": "ZIPak fitxategi zifratuak edo pasahitzarekin babestuak ditu, eta ez dira onartzen."
+          "encrypted": "ZIPak fitxategi zifratuak edo pasahitzarekin babestuak ditu, eta ez dira onartzen.",
+          "too_compressed": "Fitxategia modu susmagarrian dago konprimatuta (deskonprimatuta pisatzen duena baino askoz gehiago hartuko luke), eta ezin da inportatu."
         }
       }
     },
