@@ -549,6 +549,16 @@ describe('reglas de la decisión 14, con los números de la copia real', () => {
     })
   })
 
+  it('historia: el título va una vez aunque la descripción lo repita en HTML, como en la copia real', () => {
+    const name = 'En busca del cofre perdido'
+    const html = `<h1 style="text-align: center;"><span style="color: #e03e2d;"><strong>&nbsp;En busca del cofre&nbsp;perdido</strong></span></h1><div>&nbsp;</div>`
+    expect(read(copy({ class: { adventureName: name, adventureDesc: html } })).snapshot.class.narrative).toBe(html)
+    // Si la descripción empieza por otra cosa, el título va delante.
+    const other = '<p>Un mapa viejo señala una isla.</p>'
+    expect(read(copy({ class: { adventureName: name, adventureDesc: other } })).snapshot.class.narrative).toBe(`# ${name}\n\n${other}`)
+    expect(read(copy({ class: { adventureName: name } })).snapshot.class.narrative).toBe(`# ${name}`)
+  })
+
   it('el alumnado no se trae: el resumen dice cuántas personas había', () => {
     const result = read(copy({ students: 45 }))
     expect(item(result.report, REVIEW_CODES.MCG_STUDENTS_NOT_IMPORTED)?.detail).toEqual({ count: 45 })

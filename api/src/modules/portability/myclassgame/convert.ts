@@ -115,9 +115,23 @@ class LocalIds {
   }
 }
 
+/** El texto que se ve de un trozo del editor de MyClassGame, que guarda HTML: sin etiquetas ni espacios de más. */
+function visibleText(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;|\u00a0/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleLowerCase('es')
+}
+
 function narrative(c: McgClass): string | null {
   const parts: string[] = []
-  if (c.adventureName) parts.push(`# ${c.adventureName}`)
+  // El editor de MyClassGame suele repetir el título al principio de la
+  // descripción (en un <h1> con estilo): entonces el título va una sola vez.
+  const repeated = Boolean(c.adventureName && c.adventureDesc && visibleText(c.adventureDesc).startsWith(visibleText(c.adventureName)))
+  if (c.adventureName && !repeated) parts.push(`# ${c.adventureName}`)
   if (c.adventureDesc) parts.push(c.adventureDesc)
   // Los enlaces de la aventura (corto y web), como texto.
   for (const extra of [c.adventureTiny, c.adventureWeb]) if (extra) parts.push(extra)
