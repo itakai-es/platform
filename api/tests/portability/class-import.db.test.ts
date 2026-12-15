@@ -639,10 +639,10 @@ describeWithDatabase('importar una clase desde un archivo, sin la cola', () => {
 
     it('se quitan al leer el archivo: el análisis y la clase creada dicen lo mismo', async () => {
       const snap = cleanSnapshot()
-      // Un título de nivel que la norma de los niveles corta en unidades de UTF-16, por mitad de un emoji.
+      // Un título de nivel de 41 caracteres: la norma de los niveles lo corta en 40, sin partir el emoji.
       ;(snap.class.levelConfig as { tiers: { title: string }[] }).tiers.push({
         ...(snap.class.levelConfig as { tiers: { title: string }[] }).tiers[0]!,
-        title: `${'x'.repeat(39)}😀`,
+        title: `${'x'.repeat(39)}😀😀`,
       })
       const zip = archiveOf(snap, {
         files: filesOf(),
@@ -666,7 +666,7 @@ describeWithDatabase('importar una clase desde un archivo, sin la cola', () => {
       expect(cls.missions[0]!.title).toBe(analysis.preview.template.missions[0]!.title)
       expect((cls.levelConfig as { tiers: { title: string }[] }).tiers.map(t => t.title)).toEqual([
         'Aprendiz ',
-        'x'.repeat(39),
+        `${'x'.repeat(39)}😀`,
       ])
       const [log] = await prisma.classActionLog.findMany({ where: { classId: cls.id, action: 'class.imported' } })
       expect(log!.metadata).toMatchObject({ appVersion: '0.9.0', transferId: id })
