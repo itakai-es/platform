@@ -149,7 +149,7 @@
         <p v-if="alsoText" class="mt-4 text-sm">{{ alsoText }}</p>
       </div>
 
-      <ImportReport :items="visibleReport" :heading-level="3" />
+      <ImportReport :items="visibleReport" :heading-level="3" open-first-only />
 
       <!-- Crear la clase: por qué no ha empezado, al final del cuerpo (junto al
            botón) y a la vista. -->

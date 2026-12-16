@@ -24,9 +24,10 @@ import {
 
 /**
  * Un estado con su icono delante: cada fila de la revisión de una lista de
- * alumnado («Lista para crear», «Falta el nombre»…) y cada aviso del informe de
- * una clase importada. El tono elige el icono y su color; `icon` cambia el
- * icono si el del tono no es el que mejor lo cuenta.
+ * alumnado («Lista para crear», «Falta el nombre»…). El tono elige el icono y
+ * su color; `icon` cambia el icono si el del tono no es el que mejor lo cuenta.
+ * Sus tonos son también los de los grupos del informe de una clase importada
+ * (`ImportReviewList`).
  */
 export type StatusTone = 'success' | 'warning' | 'error' | 'info' | 'neutral'
 

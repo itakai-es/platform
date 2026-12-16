@@ -6,6 +6,7 @@
     :groups="groups"
     :footnote="footnoteOf(items)"
     :heading-level="headingLevel"
+    :open-first-only="openFirstOnly"
   >
     <template v-if="$slots['item-action']" #item-action="slotProps">
       <slot name="item-action" v-bind="slotProps" />
@@ -24,9 +25,15 @@ import type { ReviewItem } from '~/types/transfer.types'
  * aviso de la clase nueva (`ImportedClassNotice`). En `#item-action`, lo que
  * quien lo usa quiera ofrecer junto a un aviso («Crear cuentas»).
  */
-const props = withDefaults(defineProps<{ items: ReviewItem[]; headingLevel?: 2 | 3 | 4 }>(), {
-  headingLevel: 3,
-})
+const props = withDefaults(
+  defineProps<{
+    items: ReviewItem[]
+    headingLevel?: 2 | 3 | 4
+    /** Empezar con solo el primer grupo abierto, si hay muchos avisos (ver `ImportReviewList`). */
+    openFirstOnly?: boolean
+  }>(),
+  { headingLevel: 3, openFirstOnly: false }
+)
 
 defineSlots<{
   'item-action'?: (props: { entry: ReviewListEntry; group: ReviewListGroup }) => unknown
