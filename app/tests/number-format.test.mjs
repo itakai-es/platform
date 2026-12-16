@@ -6,9 +6,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-const { formatNumber, formatCompactNumber, formatSignedNumber, formatFileSize, formatSizeLimit } = await import(
-  'http://localhost:4000/_nuxt/utils/number-format.ts'
-)
+const { formatNumber, formatCompactNumber, formatSignedNumber, formatFileSize, formatSizeLimit } =
+  await import('http://localhost:4000/_nuxt/utils/number-format.ts')
 
 test('con los separadores de cada idioma, no con los del castellano siempre', () => {
   assert.equal(formatNumber(12345, 'es'), '12.345')

@@ -10,7 +10,10 @@ const { isValidUsername, parseStudentList } = await import(
   'http://localhost:4000/_nuxt/utils/student-list.ts'
 )
 
-const HEADERS = { headerNames: ['Nombre', 'nombre', 'name'], usernameHeaders: ['Usuario', 'usuario', 'username'] }
+const HEADERS = {
+  headerNames: ['Nombre', 'nombre', 'name'],
+  usernameHeaders: ['Usuario', 'usuario', 'username'],
+}
 
 /** La lista del alumnado que exporta MyClassGame (como api/tests/fixtures/myclassgame/alumnado.csv). */
 const MCG_CSV = [
@@ -38,12 +41,18 @@ test('la misma lista pegada (sin subirla) también se lee por su cabecera', () =
 })
 
 test('la cabecera manda aunque el nombre no vaya en la primera columna', () => {
-  const rows = parseStudentList('Usuario;Nombre\nana.g;Ana García\n;Luis Pérez', { fromFile: true, ...HEADERS })
+  const rows = parseStudentList('Usuario;Nombre\nana.g;Ana García\n;Luis Pérez', {
+    fromFile: true,
+    ...HEADERS,
+  })
   assert.deepEqual(rows, [{ name: 'Ana García', username: 'ana.g' }, { name: 'Luis Pérez' }])
 })
 
 test('la plantilla de siempre: nombre y usuario', () => {
-  const rows = parseStudentList('﻿Nombre;Usuario\r\nAna García;\r\nLuis Pérez;luis.p\r\n', { fromFile: true, ...HEADERS })
+  const rows = parseStudentList('﻿Nombre;Usuario\r\nAna García;\r\nLuis Pérez;luis.p\r\n', {
+    fromFile: true,
+    ...HEADERS,
+  })
   assert.deepEqual(rows, [{ name: 'Ana García' }, { name: 'Luis Pérez', username: 'luis.p' }])
 })
 

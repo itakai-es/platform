@@ -626,10 +626,7 @@ export const useTeacherStore = defineStore('teacher', () => {
    * listados de clases se vuelven a pedir en la próxima visita, y el que esté a
    * la vista lo refresca la página.
    */
-  async function duplicateClass(
-    classId: string,
-    options?: DuplicateOptions
-  ) {
+  async function duplicateClass(classId: string, options?: DuplicateOptions) {
     const config = useRuntimeConfig()
     const response = await $fetch<{ class: { id: string; name: string }; message: string }>(
       `${config.public.apiBase}/teacher/classes/${classId}/duplicate`,

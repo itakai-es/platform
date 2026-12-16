@@ -17,14 +17,8 @@ const {
   uploadPercent,
 } = await import('http://localhost:4000/_nuxt/utils/import-upload.ts')
 
-const {
-  groupReport,
-  noticeCount,
-  omittedCount,
-  reportForMode,
-  reviewCount,
-  reviewGroupOf,
-} = await import('http://localhost:4000/_nuxt/utils/import-report.ts')
+const { groupReport, noticeCount, omittedCount, reportForMode, reviewCount, reviewGroupOf } =
+  await import('http://localhost:4000/_nuxt/utils/import-report.ts')
 
 const MiB = 1024 * 1024
 
@@ -83,7 +77,13 @@ test('se anuncia de 10 en 10', () => {
 
 // ---- El informe ----
 
-const item = (code, detail = null, extra = {}) => ({ code, entity: null, ref: null, detail, ...extra })
+const item = (code, detail = null, extra = {}) => ({
+  code,
+  entity: null,
+  ref: null,
+  detail,
+  ...extra,
+})
 
 test('cada código en su grupo; uno desconocido, para revisar', () => {
   assert.equal(reviewGroupOf('deadline_past'), 'review')
@@ -97,9 +97,18 @@ test('cada código en su grupo; uno desconocido, para revisar', () => {
 })
 
 test('como clase nueva no cuentan las fechas ya pasadas; al restaurar, sí', () => {
-  const report = [item('deadline_past', { deadline: '2026-01-10T00:00:00.000Z' }), item('team_mission')]
-  assert.deepEqual(reportForMode(report, 'new').map(i => i.code), ['team_mission'])
-  assert.deepEqual(reportForMode(report, 'restore').map(i => i.code), ['deadline_past', 'team_mission'])
+  const report = [
+    item('deadline_past', { deadline: '2026-01-10T00:00:00.000Z' }),
+    item('team_mission'),
+  ]
+  assert.deepEqual(
+    reportForMode(report, 'new').map(i => i.code),
+    ['team_mission']
+  )
+  assert.deepEqual(
+    reportForMode(report, 'restore').map(i => i.code),
+    ['deadline_past', 'team_mission']
+  )
   assert.equal(reportForMode(report, null).length, 2)
 })
 
@@ -138,10 +147,19 @@ test('se agrupa en orden y se juntan los avisos que solo cambian de fila', () =>
     item('report_truncated', { omitted: 3 }),
   ]
   const groups = groupReport(report)
-  assert.deepEqual(groups.map(g => g.key), ['review', 'adjusted', 'skipped'])
+  assert.deepEqual(
+    groups.map(g => g.key),
+    ['review', 'adjusted', 'skipped']
+  )
   const [review, adjusted, skipped] = groups
   assert.equal(review.count, 3)
-  assert.deepEqual(review.items.map(e => [e.item.entity, e.times]), [['enigmas', 2], ['missions', 1]])
+  assert.deepEqual(
+    review.items.map(e => [e.item.entity, e.times]),
+    [
+      ['enigmas', 2],
+      ['missions', 1],
+    ]
+  )
   assert.equal(adjusted.items.length, 2)
   assert.equal(skipped.items[0].item.detail.count, 45)
   assert.deepEqual(groupReport([item('report_truncated', { omitted: 3 })]), [])
