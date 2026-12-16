@@ -7,6 +7,7 @@ import type {
 import { getAiSettings } from '../../settings/settings.service.js'
 import type { ReasoningEffortSetting } from '../../settings/settings.types.js'
 import { openAiEndpoint } from './openai-endpoint.js'
+import { generateGeminiImage, isGoogleAiBaseUrl } from './gemini-image.js'
 
 const DEFAULT_SPARK_ROUTER_BASE_URL = 'http://localhost:8000'
 const DEFAULT_SPARK_ROUTER_API_KEY = 'local-testing-key'
@@ -424,6 +425,19 @@ export class SparkRouterProvider implements AIProvider {
     }
 
     try {
+      if (isGoogleAiBaseUrl(baseUrl)) {
+        console.log(`[AI] 🎨 Image request → Google Gemini (${options?.type || 'image'}, model: ${imageModel})`)
+        const result = await generateGeminiImage({
+          apiKey,
+          model: imageModel,
+          prompt,
+          timeoutMs: DEFAULT_IMAGE_TIMEOUT_MS,
+        })
+        this.lastUsedProvider = 'gemini'
+        console.log(`[AI] ✅ Image generated via Google Gemini (model: ${imageModel}, ${(result.buffer.byteLength / 1024).toFixed(0)}KB)`)
+        return result
+      }
+
       console.log(`[AI] 🎨 Image request → SparkRouter (${options?.type || 'image'}, model: ${imageModel})`)
       console.log(`[AI] 🎨 Image prompt → SparkRouter:\n${prompt}`)
 

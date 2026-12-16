@@ -1,5 +1,6 @@
 import { createHash } from 'crypto'
 import { BADGE_IMAGE, FALLBACK_IMAGE } from '../prompts/index.js'
+import { generateGeminiImage } from './gemini-image.js'
 import type {
   AIProvider,
   GeneratedImageResult,
@@ -359,6 +360,23 @@ export class GoogleAdkProvider implements AIProvider {
         imagePrompt = BADGE_IMAGE.build(prompt)
       } else {
         imagePrompt = FALLBACK_IMAGE.build(prompt, resolveLocale(options?.locale))
+      }
+
+      const googleKey = process.env.GOOGLE_API_KEY
+      if (googleKey) {
+        try {
+          const geminiModel = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-lite-image'
+          const result = await generateGeminiImage({
+            apiKey: googleKey,
+            model: geminiModel,
+            prompt: imagePrompt,
+            timeoutMs: 90_000,
+          })
+          console.log(`[AI] ✅ Image generated via Google Gemini fallback (model: ${geminiModel}, ${(result.buffer.byteLength / 1024).toFixed(0)}KB)`)
+          return result
+        } catch (geminiError) {
+          console.warn('[AI] ⚠️ Google Gemini image fallback failed → trying OpenRouter:', (geminiError as Error).message)
+        }
       }
 
       const result = await this.generateImageWithFlux(imagePrompt)

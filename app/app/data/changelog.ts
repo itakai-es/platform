@@ -41,6 +41,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.10.1',
+    date: '2026-12-16',
+    title: 'Generación de imágenes directa con Google Gemini',
+    changes: [
+      {
+        type: 'improved',
+        text: 'Las portadas e insignias generadas con IA admiten directamente modelos de imagen de Google Gemini (como gemini-3.1-flash-lite-image) para respuestas más rápidas y estables.',
+      },
+    ],
+  },
+  {
     version: '0.10.0',
     date: '2026-12-16',
     title: 'Exporta, importa y trae tus clases de MyClassGame',
