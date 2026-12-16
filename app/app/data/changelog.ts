@@ -41,6 +41,45 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-16',
+    title: 'Exporta, importa y trae tus clases de MyClassGame',
+    changes: [
+      {
+        type: 'new',
+        text: '«Exportar la clase», en «Ajustes → Gestión»: descarga un archivo con el diseño de la clase (historia, misiones con sus enigmas, pistas, documentos e insignias, tienda, comportamientos y ajustes) para guardarlo como copia o llevarlo a otra instalación de ITAKAI. No lleva a tu alumnado. Se prepara en segundo plano, te avisa cuando está lista y se puede descargar durante 48 horas. Desde la papelera, con «Descargar copia».',
+      },
+      {
+        type: 'new',
+        text: '«Importar», en Mis clases: crea una clase nueva desde un archivo de ITAKAI, de esta instalación o de otra. Antes de crearla ves lo que trae y lo que conviene revisar, y eliges «Como clase nueva» (sin fechas límite) o «Restaurar la copia tal cual» (con sus fechas). Nunca cambia una clase que ya exista.',
+      },
+      {
+        type: 'new',
+        text: 'Trae tus clases de MyClassGame: con «Importar», sube la copia que descargas en MyClassGame. Llegan la historia, los niveles, los retos como misiones con sus tareas, la tienda, las cartas como poderes y los comportamientos. Lo que no se puede convertir, como el alumnado o las imágenes, queda en un resumen, y desde ahí puedes crear las cuentas de tu alumnado.',
+      },
+      {
+        type: 'improved',
+        text: 'Al duplicar una clase, el interruptor «Documentos e insignias» copia también los documentos y la insignia de cada misión.',
+      },
+      {
+        type: 'improved',
+        text: 'Mejor con el teclado y en todos los idiomas: los interruptores dicen qué hacen, cada botón es una sola parada de tabulador, el foco no se pierde mientras un botón está cargando y quedan traducidos los textos que faltaban en Mis misiones y en la administración.',
+      },
+      {
+        type: 'fixed',
+        text: 'Una misión ya no puede quedarse con dos insignias, y la imagen de una insignia tiene que ser una imagen de la plataforma.',
+      },
+      {
+        type: 'fixed',
+        text: 'Al duplicar una clase o importar una plantilla, la tienda y los comportamientos mantienen su orden.',
+      },
+      {
+        type: 'fixed',
+        text: 'Se ha reforzado la seguridad de las imágenes de insignias que genera la IA.',
+      },
+    ],
+  },
+  {
     version: '0.9.0',
     date: '2026-11-21',
     title: 'Cursos y vídeos en el centro de soporte',
