@@ -29,6 +29,7 @@
     <!-- En la papelera: no se abre como una clase normal (solo lectura por interfaz) -->
     <ClassInTrashNotice
       v-else-if="state.classData.deletedAt"
+      :class-id="classId"
       :name="state.classData.name"
       :deleted-at="state.classData.deletedAt"
       :can-restore="can('class.restore')"
@@ -97,6 +98,16 @@
         </template>
       </ClassDetailHeader>
 
+      <!-- Viene de un archivo: su informe, para quien la importó y hasta que lo
+           cierre. El alumnado de MyClassGame, que no se trae, lleva a «Crear cuentas». -->
+      <ImportedClassNotice
+        class="mb-6 print:hidden"
+        :class-id="classId"
+        :can-create-accounts="can('class.inviteCode') && !state.classData.archived"
+        @create-accounts="openAccountsList"
+        @dismissed="focusClassTitle"
+      />
+
       <!-- Tab Content (hijo via NuxtPage). El key cuelga del classId para que al
            navegar entre clases las páginas hijas no reutilicen estado de otra clase. -->
       <NuxtPage :key="classId" />
@@ -109,6 +120,7 @@
       :class-id="classId"
       :invitation-code="state.classData.invitationCode || ''"
       :can-create-accounts="!state.classData.archived"
+      :start-with-list="inviteWithList"
       @created="onAccountsCreated"
     />
 
@@ -184,6 +196,7 @@ useHead({
 })
 
 const route = useRoute()
+const router = useRouter()
 
 const classId = computed(() => route.params.id as string)
 const detail = useTeacherClassDetail(classId)
@@ -221,6 +234,40 @@ async function restore() {
     restoring.value = false
   }
 }
+
+/** El aviso de la clase importada, cerrado: el foco pasa al nombre de la clase. */
+function focusClassTitle() {
+  rootRef.value?.querySelector('h1')?.focus()
+}
+
+// «Crear cuentas» con la lista: desde el informe de una clase de MyClassGame
+// (cuyo alumnado no se trae) o al llegar con `?cuentas=lista` desde el
+// importador. El botón de la cabecera abre la ventana por el código, como siempre.
+const inviteWithList = ref(false)
+function openAccountsList() {
+  if (!can('class.inviteCode') || state.value.classData?.archived) return
+  inviteWithList.value = true
+  state.value.showInviteModal = true
+}
+watch(
+  () => state.value.showInviteModal,
+  open => {
+    if (!open) inviteWithList.value = false
+  }
+)
+watch(
+  () => state.value.classData?.id,
+  async id => {
+    if (!id || route.query.cuentas !== 'lista') return
+    const { cuentas: _cuentas, ...query } = route.query
+    void router.replace({ query })
+    // La ventana se monta con la clase: se abre en la vuelta siguiente, como al
+    // pulsar un botón (foco dentro, scroll bloqueado y ya en la lista).
+    await nextTick()
+    openAccountsList()
+  },
+  { immediate: true }
+)
 
 /** Las cuentas nuevas ya están matriculadas: se cuentan sin volver a pedir la clase. */
 function onAccountsCreated(count: number) {

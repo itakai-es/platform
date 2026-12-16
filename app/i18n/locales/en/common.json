@@ -532,6 +532,13 @@
       "copied": "Copied to clipboard",
       "error": "Couldn't copy"
     },
+    "file_drop": {
+      "drop": "Drag the file here or select to choose it",
+      "change": "Choose another file",
+      "chosen": "File chosen: {name}, {size}",
+      "invalid_type": "This type of file isn’t accepted. Choose one of these: {types}.",
+      "too_large": "The file is larger than {max}, the maximum allowed."
+    },
     "change_password": {
       "title": "Password",
       "current_password": "Current password",

@@ -249,8 +249,8 @@
     </fieldset>
 
     <!-- Section: Gestión (acciones sobre la clase: publicar como plantilla,
-         duplicar y eliminar). Separada del formulario para que ninguna acción
-         cuelgue del botón de "Guardar cambios". -->
+         duplicar, exportar y eliminar). Separada del formulario para que ninguna
+         acción cuelgue del botón de "Guardar cambios". -->
     <SettingsSection
       v-else-if="activeSection === 'management'"
       :title="t('teacher.classes.detail.settings.management.title')"
@@ -267,7 +267,7 @@
       >
         <!-- Publicada, junto al interruptor, el enlace de su ficha pública: el
              que se comparte para que la vean sin cuenta. -->
-        <template #action>
+        <template #action="{ labelId, descriptionId }">
           <div class="flex items-center gap-3">
             <Button
               v-if="isTemplate"
@@ -282,6 +282,8 @@
             <Toggle
               :model-value="isTemplate"
               :disabled="publishing"
+              :aria-labelledby="labelId"
+              :aria-describedby="descriptionId"
               @update:model-value="togglePublish"
             />
           </div>
@@ -306,6 +308,9 @@
           </Button>
         </template>
       </SettingsActionRow>
+
+      <!-- Exportar: una copia del diseño en un archivo, en segundo plano -->
+      <ClassExportRow v-if="canExport" :class-id="classId" />
 
       <!-- Eliminar: a la papelera, con el aviso de lo que se perderá (solo el propietario) -->
       <ClassTrashAction
@@ -426,6 +431,7 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 const { coinLabel } = useCoinLabel()
+const route = useRoute()
 const router = useRouter()
 const teacherStore = useTeacherStore()
 const classesStore = useClassesStore()
@@ -450,10 +456,35 @@ const closedNote = computed(() => {
   return ''
 })
 const canEditFeatures = computed(() => canEditSettings.value && !closedNote.value)
+/** Exportar: con lectura; con la clase en la papelera, solo quien tiene la propiedad. */
+const canExport = computed(
+  () => can('class.export') && (!props.classData?.deletedAt || props.access?.isOwner === true)
+)
 
 // --------- Sub-navegación (pills) ---------
 type SectionId = 'general' | 'features' | 'levels' | 'management' | 'teachers'
-const activeSection = ref<SectionId>('general')
+// Va en la URL (`?seccion=gestion`), como la vista de Alumnado (`?vista=`): el
+// aviso de «copia lista» lleva a Gestión, y atrás y recargar la conservan. Sin
+// `seccion`, Datos generales.
+const SECTION_IN_URL: Record<Exclude<SectionId, 'general'>, string> = {
+  features: 'funcionalidades',
+  levels: 'niveles',
+  management: 'gestion',
+  teachers: 'profesorado',
+}
+const activeSection = computed<SectionId>({
+  get: () => {
+    const found = Object.entries(SECTION_IN_URL).find(([, slug]) => slug === route.query.seccion)
+    return found ? (found[0] as SectionId) : 'general'
+  },
+  set: section => {
+    if (section === activeSection.value) return
+    const query = { ...route.query }
+    if (section === 'general') delete query.seccion
+    else query.seccion = SECTION_IN_URL[section]
+    void router.replace({ query })
+  },
+})
 const sections = computed<{ id: SectionId; label: string }[]>(() => [
   { id: 'general', label: t('teacher.classes.detail.settings.general.title') },
   { id: 'features', label: t('teacher.classes.detail.settings.features.title') },

@@ -28,6 +28,9 @@ export type NotificationType =
   | 'class_teacher_removed' // Te han quitado del profesorado de una clase
   | 'class_ownership_received' // Ahora eres el propietario de una clase
   | 'class_purge_soon' // Una clase de tu papelera se borra en unos días
+  | 'class_export_ready' // La copia exportada de una clase ya se puede descargar
+  | 'class_import_done' // Una clase importada desde un archivo ya está en Mis clases
+  | 'class_import_failed' // No se ha podido importar una clase desde un archivo
 
 export type NotificationPriority = 'low' | 'medium' | 'high' | 'urgent'
 

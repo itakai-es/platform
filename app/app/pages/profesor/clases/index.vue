@@ -14,19 +14,22 @@
     @unarchive-class="unarchiveClass"
   >
     <template #header-action>
-      <div class="flex items-center gap-2">
-        <NuxtLink to="/profesor/plantillas">
-          <Button variant="outline">
-            <RectangleStackIcon class="w-4 h-4 mr-2" />
-            {{ t('teacher.classes.index.templates') }}
-          </Button>
-        </NuxtLink>
-        <NuxtLink to="/profesor/clases/crear">
-          <Button variant="primary">
-            <PlusIcon class="w-4 h-4 mr-2" />
-            {{ t('teacher.classes.index.new_class') }}
-          </Button>
-        </NuxtLink>
+      <!-- `Button` con `to` es ya el enlace: una sola parada de tabulador, sin
+           anidar un botón dentro de un enlace. -->
+      <div class="flex flex-wrap items-center gap-2">
+        <Button variant="outline" to="/profesor/plantillas">
+          <RectangleStackIcon class="w-4 h-4 mr-2" />
+          {{ t('teacher.classes.index.templates') }}
+        </Button>
+        <!-- Un ZIP de ITAKAI o la copia de MyClassGame: el importador los distingue -->
+        <Button variant="outline" @click="importOpen = true">
+          <ArrowDownTrayIcon class="w-4 h-4 mr-2" aria-hidden="true" />
+          {{ t('teacher.classes.import.cta') }}
+        </Button>
+        <Button variant="primary" to="/profesor/clases/crear">
+          <PlusIcon class="w-4 h-4 mr-2" />
+          {{ t('teacher.classes.index.new_class') }}
+        </Button>
       </div>
     </template>
 
@@ -37,19 +40,31 @@
       </Button>
     </template>
 
+    <!-- Quien llega de otra instalación o de MyClassGame empieza aquí -->
     <template #empty-action>
-      <NuxtLink to="/profesor/clases/crear">
-        <Button variant="primary">
+      <div class="flex flex-col items-center justify-center gap-2 sm:flex-row">
+        <Button variant="primary" to="/profesor/clases/crear">
           <PlusIcon class="w-4 h-4 mr-2" />
           {{ t('teacher.classes.index.create_first') }}
         </Button>
-      </NuxtLink>
+        <Button variant="outline" @click="importOpen = true">
+          <ArrowDownTrayIcon class="w-4 h-4 mr-2" aria-hidden="true" />
+          {{ t('teacher.classes.import.cta') }}
+        </Button>
+      </div>
     </template>
+
+    <ClassImportModal v-model="importOpen" @imported="onImported" />
   </ClassListTemplate>
 </template>
 
 <script setup lang="ts">
-import { PlusIcon, RectangleStackIcon, TrashIcon } from '@heroicons/vue/24/outline'
+import {
+  ArrowDownTrayIcon,
+  PlusIcon,
+  RectangleStackIcon,
+  TrashIcon,
+} from '@heroicons/vue/24/outline'
 
 const { t } = useI18n()
 
@@ -90,6 +105,35 @@ async function loadTrashCount() {
   }
 }
 
+// Importar una clase desde un archivo: la nueva sale en la lista en cuanto está,
+// también si se cerró la ventana mientras se creaba: al llegar su aviso («Clase
+// importada») o al volver aquí con una importación pendiente.
+const importOpen = ref(false)
+const notificationsStore = useNotificationsStore()
+const pendingImport = useState<string | null>('class-import:pending', () => null)
+
+function onImported() {
+  void classesStore.ensureTeacherClasses(true)
+}
+
+const importNotices = computed(() =>
+  notificationsStore.notifications.filter(
+    n => n.type === 'class_import_done' || n.type === 'class_import_failed'
+  )
+)
+watch(
+  () => importNotices.value.map(n => n.id),
+  (_ids, before) => {
+    const fresh = importNotices.value.filter(n => !before.includes(n.id))
+    if (fresh.length === 0) return
+    if (fresh.some(n => n.type === 'class_import_done')) onImported()
+    const pendingId = pendingImport.value
+    if (pendingId && fresh.some(n => n.metadata?.transferId === pendingId)) {
+      pendingImport.value = null
+    }
+  }
+)
+
 const navigateToClass = (classId: string) => {
   router.push(`/profesor/clases/${classId}`)
 }
@@ -115,10 +159,15 @@ const archiveClass = (classId: string) => setArchived(classId, true)
 const unarchiveClass = (classId: string) => setArchived(classId, false)
 
 onMounted(async () => {
+  // Si su aviso ya ha llegado, la lista que se pide ahora ya la trae: ya no está pendiente.
+  const pendingId = pendingImport.value
+  const arrived = importNotices.value.some(n => n.metadata?.transferId === pendingId)
   await Promise.all([
-    classesStore.ensureTeacherClasses(),
+    // Con una importación pendiente, la lista de antes puede no tener la clase nueva.
+    classesStore.ensureTeacherClasses(!!pendingImport.value),
     teacherStore.ensureArchivedClasses(),
     loadTrashCount(),
   ])
+  if (pendingId && arrived) pendingImport.value = null
 })
 </script>

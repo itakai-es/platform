@@ -1,35 +1,43 @@
 <template>
+  <!-- El pie se queda fijo y solo hace scroll el cuerpo: en el móvil, con las
+       seis partes, «Duplicar» no se queda fuera de la pantalla. -->
   <Modal
     :model-value="modelValue"
     size="md"
     :title="t('teacher.classes.index.duplicate.title')"
+    sticky-chrome
+    fit-content
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <p class="text-sm text-text-secondary">
+    <p class="text-sm text-navy-700/80">
       {{ t('teacher.classes.index.duplicate.subtitle', { name: className }) }}
     </p>
 
+    <!-- Cada parte, con la misma fila que las funcionalidades de la clase (con
+         borde, sobre el blanco del diálogo): su nombre y su explicación son el
+         nombre y la descripción accesibles del interruptor. -->
     <div class="mt-4 space-y-2">
-      <div
+      <ClassFeatureRow
         v-for="row in rows"
         :key="row.key"
-        class="flex items-center gap-3 rounded-2xl border border-border-primary p-3"
+        :icon="row.icon"
+        :label="t(`teacher.classes.index.duplicate.items.${row.key}.label`)"
+        :description="rowDescription(row.key)"
+        :dimmed="isBlocked(row.key)"
+        bordered
       >
-        <span
-          class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-navy-700/5 text-navy-700"
-        >
-          <component :is="row.icon" class="h-5 w-5" />
-        </span>
-        <div class="min-w-0 flex-1">
-          <p class="font-semibold leading-tight text-navy-700">
-            {{ t(`teacher.classes.index.duplicate.items.${row.key}.label`) }}
-          </p>
-          <p class="mt-0.5 text-xs text-text-secondary">
-            {{ t(`teacher.classes.index.duplicate.items.${row.key}.desc`) }}
-          </p>
-        </div>
-        <Toggle v-model="selected[row.key]" />
-      </div>
+        <template #action="{ labelId, descriptionId }">
+          <!-- Bloqueada, se ve y se anuncia apagada, porque no se copia; la
+               elección se guarda para cuando vuelvan las misiones. -->
+          <Toggle
+            :model-value="selected[row.key] && !isBlocked(row.key)"
+            :disabled="isBlocked(row.key)"
+            :aria-labelledby="labelId"
+            :aria-describedby="descriptionId"
+            @update:model-value="setPart(row.key, $event)"
+          />
+        </template>
+      </ClassFeatureRow>
     </div>
 
     <template #footer>
@@ -47,6 +55,7 @@
 import {
   BookOpenIcon,
   Cog6ToothIcon,
+  DocumentTextIcon,
   ShoppingBagIcon,
   HandRaisedIcon,
   FlagIcon,
@@ -58,7 +67,11 @@ export interface DuplicateOptions {
   shop: boolean
   behaviors: boolean
   missions: boolean
+  /** Con las misiones, sus documentos y su insignia. */
+  documentsAndBadges: boolean
 }
+
+type DuplicatePart = keyof DuplicateOptions
 
 const props = defineProps<{
   modelValue: boolean
@@ -74,13 +87,15 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 // Misiones va primero: es lo que motivó el modal (copiar el contenido de verdad).
+// Sus documentos e insignias, justo debajo: van con ellas.
 const rows = [
   { key: 'missions', icon: FlagIcon },
+  { key: 'documentsAndBadges', icon: DocumentTextIcon },
   { key: 'narrative', icon: BookOpenIcon },
   { key: 'features', icon: Cog6ToothIcon },
   { key: 'shop', icon: ShoppingBagIcon },
   { key: 'behaviors', icon: HandRaisedIcon },
-] as const
+] as const satisfies readonly { key: DuplicatePart; icon: unknown }[]
 
 const fullCopy = (): DuplicateOptions => ({
   narrative: true,
@@ -88,9 +103,29 @@ const fullCopy = (): DuplicateOptions => ({
   shop: true,
   behaviors: true,
   missions: true,
+  documentsAndBadges: true,
 })
 
 const selected = ref<DuplicateOptions>(fullCopy())
+
+function setPart(key: DuplicatePart, value: boolean) {
+  selected.value[key] = value
+}
+
+/** Los documentos e insignias son de las misiones: sin ellas, no hay qué copiar. */
+function isBlocked(key: DuplicatePart): boolean {
+  return key === 'documentsAndBadges' && !selected.value.missions
+}
+
+/** Bloqueada, dice qué le falta, con palabras y no solo con el tono de la fila. */
+function rowDescription(key: DuplicatePart): string {
+  if (isBlocked(key)) {
+    return t('teacher.classes.detail.settings.requires', {
+      feature: t('teacher.classes.index.duplicate.items.missions.label'),
+    })
+  }
+  return t(`teacher.classes.index.duplicate.items.${key}.desc`)
+}
 
 // Cada vez que se abre, resetea a copia completa (todo marcado).
 watch(
@@ -101,6 +136,8 @@ watch(
 )
 
 function confirm() {
-  emit('confirm', { ...selected.value })
+  const options = { ...selected.value }
+  options.documentsAndBadges = options.missions && options.documentsAndBadges
+  emit('confirm', options)
 }
 </script>

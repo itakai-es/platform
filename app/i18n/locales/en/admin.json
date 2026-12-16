@@ -159,6 +159,10 @@
         "warned": "Deletion notice sent on {date}",
         "restored": "\"{name}\" is out of the trash. It goes back, archived, to its owner's classes.",
         "restore_error": "The class could not be restored. Please try again."
+      },
+      "card": {
+        "students": "Students",
+        "missions": "Missions"
       }
     },
     "missions": {
@@ -297,7 +301,7 @@
         "security": "Security",
         "performance": "Performance",
         "maintenance": "Maintenance",
-        "backup": "Backup"
+        "backup": "Backups"
       },
       "empty": {
         "title": "No system logs found",

@@ -99,6 +99,11 @@ const ALLOWED_TEACHER_ID: Record<string, Allowed> = {
     reason:
       'Badge.teacherId es el autor de la insignia: la que se copia al importar una misión pasa a ser de quien la importa (autoría, no acceso)',
   },
+  'modules/portability/fields.ts': {
+    count: 2,
+    reason:
+      'el mapa de columnas del archivo de una clase: Class.teacherId y Badge.teacherId no viajan (nombre de columna con su motivo, no acceso)',
+  },
 }
 
 /**

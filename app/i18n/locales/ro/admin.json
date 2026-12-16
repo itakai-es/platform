@@ -159,6 +159,10 @@
         "warned": "Aviz de ștergere trimis pe {date}",
         "restored": "«{name}» a ieșit din coșul de gunoi. Revine arhivată printre clasele persoanei care o deține.",
         "restore_error": "Clasa nu a putut fi restaurată. Încearcă din nou."
+      },
+      "card": {
+        "students": "Elevi",
+        "missions": "Misiuni"
       }
     },
     "missions": {
@@ -297,7 +301,7 @@
         "security": "Securitate",
         "performance": "Performanță",
         "maintenance": "Mentenanță",
-        "backup": "Copie de siguranță"
+        "backup": "Copii de siguranță"
       },
       "empty": {
         "title": "Nu s-au găsit jurnale de sistem",

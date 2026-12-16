@@ -87,13 +87,17 @@ describe('sitios que crean clases', () => {
     const users = files.filter(f => /createClassWithOwner\(/.test(f.source)).map(f => f.path)
     expect(users.sort()).toEqual([
       'modules/ai/tools/teacher-tools.ts',
+      'modules/portability/snapshot.ts',
       'modules/teachers/teachers.service.ts',
       'utils/class-owner.ts',
     ])
 
-    const teachers = files.find(f => f.path === 'modules/teachers/teachers.service.ts')!.source
-    // Una llamada en createClass y otra en copyClass (duplicar e importar plantilla).
-    expect(teachers.match(/createClassWithOwner\(/g)).toHaveLength(2)
+    const calls = (path: string) =>
+      files.find(f => f.path === path)!.source.match(/createClassWithOwner\(/g)
+    // Una llamada en createClass; copiar una clase (duplicar e importar
+    // plantilla) la crea desde su instantánea, con otra en createClassFromSnapshot.
+    expect(calls('modules/teachers/teachers.service.ts')).toHaveLength(1)
+    expect(calls('modules/portability/snapshot.ts')).toHaveLength(1)
     // Siempre dentro de una transacción: nunca con el cliente global.
     for (const f of files) expect(f.source).not.toMatch(/createClassWithOwner\(\s*prisma\b/)
   })

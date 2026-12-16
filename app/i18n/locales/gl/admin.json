@@ -159,6 +159,10 @@
         "warned": "Aviso de borrado enviado o {date}",
         "restored": "«{name}» saíu da papeleira. Volve arquivada ás clases de quen ten a súa propiedade.",
         "restore_error": "Non se puido restaurar a clase. Téntao de novo."
+      },
+      "card": {
+        "students": "Estudantes",
+        "missions": "Misións"
       }
     },
     "missions": {
@@ -292,12 +296,12 @@
         "success": "OK"
       },
       "categories": {
-        "health_check": "Health check",
+        "health_check": "Estado do sistema",
         "service_status": "Estado de servizo",
         "security": "Seguridade",
         "performance": "Rendemento",
         "maintenance": "Mantemento",
-        "backup": "Backup"
+        "backup": "Copias de seguridade"
       },
       "empty": {
         "title": "Non se atoparon logs do sistema",

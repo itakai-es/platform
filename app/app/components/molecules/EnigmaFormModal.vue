@@ -20,6 +20,7 @@
         </label>
         <Input
           v-model="form.title"
+          :maxlength="ENIGMA_TEXT_LIMITS.title"
           :placeholder="t('teacher.components.enigma_form_modal.placeholder_title')"
           :error="!!errors.title"
           required
@@ -77,6 +78,7 @@
         </label>
         <textarea
           v-model="form.description"
+          :maxlength="ENIGMA_TEXT_LIMITS.description"
           rows="3"
           class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none"
           :class="{ 'border-red-500': errors.description }"
@@ -104,6 +106,7 @@
             <input
               v-model="form.objectives[index]"
               type="text"
+              :maxlength="ENIGMA_TEXT_LIMITS.objective"
               class="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               :placeholder="t('teacher.components.enigma_form_modal.placeholder_objective')"
             />
@@ -152,6 +155,7 @@ import { PlusIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import XpIcon from '~/components/atoms/XpIcon.vue'
 import CoinIcon from '~/components/atoms/CoinIcon.vue'
 import ManaIcon from '~/components/atoms/ManaIcon.vue'
+import { ENIGMA_TEXT_LIMITS } from '~/utils/design-limits'
 import {
   ENIGMA_XP_PRESETS,
   ENIGMA_MANA_PRESETS,

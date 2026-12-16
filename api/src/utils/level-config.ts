@@ -4,6 +4,7 @@
 // tope de niveles) y sus tramos visuales (título + color por rango de niveles).
 // Si una clase no tiene `levelConfig`, se usa DEFAULT_LEVEL_CONFIG, que reproduce
 // exactamente el sistema global anterior (retrocompatibilidad total).
+import { clipChars } from './design-rules.js'
 
 export interface LevelTier {
   fromLevel: number
@@ -68,7 +69,8 @@ export function resolveLevelConfig(raw: unknown): LevelConfig {
         .map((t) => ({
           fromLevel: clamp(Math.round(Number(t.fromLevel) || 1), 1, cap),
           toLevel: clamp(Math.round(Number(t.toLevel) || 1), 1, cap),
-          title: String(t.title ?? '').slice(0, 40) || 'Nivel',
+          // Por caracteres, no por unidades: cortar en 40 unidades podía partir un emoji.
+          title: clipChars(String(t.title ?? ''), 40) || 'Nivel',
           color: /^#[0-9a-fA-F]{6}$/.test(String(t.color)) ? String(t.color) : '#9CA3AF',
         }))
         .filter((t) => t.toLevel >= t.fromLevel)

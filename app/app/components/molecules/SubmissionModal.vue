@@ -42,55 +42,21 @@
         </div>
       </div>
 
-      <!-- File Upload -->
-      <div>
-        <label class="block text-sm font-medium text-navy-700 mb-1.5">
-          {{ t('student.components.submission_modal.file_label') }}
-          <span class="text-red-500">{{
-            t('student.components.submission_modal.file_required')
-          }}</span>
-        </label>
-        <div
-          class="relative border-2 border-dashed rounded-xl p-6 text-center transition-colors"
-          :class="[
-            errors.file
-              ? 'border-red-300 bg-red-50'
-              : 'border-gray-200 hover:border-primary hover:bg-gray-50',
-            selectedFile ? 'bg-primary/5 border-primary/40' : '',
-            isDragging ? 'border-primary bg-gray-50' : '',
-          ]"
-          @dragover.prevent="isDragging = true"
-          @dragleave="isDragging = false"
-          @drop.prevent="handleDrop"
-        >
-          <input
-            ref="fileInput"
-            type="file"
-            accept=".zip,.rar,.7z"
-            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-            @change="handleFileSelect"
-          />
-          <div v-if="selectedFile" class="flex flex-col items-center gap-2">
-            <div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-              <ArchiveBoxIcon class="w-6 h-6 text-primary" />
-            </div>
-            <div class="text-center">
-              <p class="text-sm font-medium text-navy-700">{{ selectedFile.name }}</p>
-              <p class="text-xs text-navy-700/70">{{ formatFileSize(selectedFile.size) }}</p>
-            </div>
-          </div>
-          <div v-else class="text-gray-500">
-            <ArrowUpTrayIcon class="w-10 h-10 mx-auto mb-3 text-gray-400" />
-            <p class="text-sm font-medium">
-              {{ t('student.components.submission_modal.drag_hint') }}
-            </p>
-            <p class="text-xs text-gray-400 mt-1">
-              {{ t('student.components.submission_modal.file_types') }}
-            </p>
-          </div>
-        </div>
-        <p v-if="errors.file" class="mt-1 text-xs text-red-500">{{ errors.file }}</p>
-      </div>
+      <!-- El archivo de la entrega: campo con su etiqueta, zona para arrastrar y
+           el error anunciado (`FileDropField`) -->
+      <FileDropField
+        ref="fileField"
+        v-model="selectedFile"
+        :label="t('student.components.submission_modal.file_label')"
+        required
+        accept=".zip,.rar,.7z"
+        :max-bytes="MAX_BYTES"
+        :drop-text="t('student.components.submission_modal.drag_hint')"
+        :types-text="t('student.components.submission_modal.file_types')"
+        :invalid-type-text="t('student.components.submission_modal.validation.invalid_type')"
+        :too-large-text="t('student.components.submission_modal.validation.file_too_large')"
+        :error="errors.file"
+      />
     </div>
 
     <template #footer>
@@ -109,8 +75,6 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowUpTrayIcon, ArchiveBoxIcon } from '@heroicons/vue/24/outline'
-
 const { t } = useI18n()
 
 interface Enigma {
@@ -144,10 +108,12 @@ const emit = defineEmits<{
   submit: [data: { enigmaId: string; file: File }]
 }>()
 
+/** Lo más que puede pesar una entrega. */
+const MAX_BYTES = 50 * 1024 * 1024
+
 const isSubmitting = ref(false)
-const isDragging = ref(false)
 const selectedFile = ref<File | null>(null)
-const fileInput = ref<HTMLInputElement | null>(null)
+const fileField = ref<{ reset: () => void } | null>(null)
 
 const errors = reactive({
   file: '',
@@ -163,58 +129,15 @@ watch(
   }
 )
 
+// Elegido un archivo, el aviso de que faltaba ya no vale.
+watch(selectedFile, file => {
+  if (file) errors.file = ''
+})
+
 const resetForm = () => {
-  selectedFile.value = null
   errors.file = ''
-  if (fileInput.value) {
-    fileInput.value.value = ''
-  }
-}
-
-const handleFileSelect = (event: Event) => {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  validateAndSetFile(file)
-}
-
-const handleDrop = (event: DragEvent) => {
-  isDragging.value = false
-  const file = event.dataTransfer?.files[0]
-  validateAndSetFile(file)
-}
-
-const validateAndSetFile = (file?: File) => {
-  if (!file) return
-
-  // Check file type
-  const validExtensions = ['.zip', '.rar', '.7z']
-  const extension = '.' + file.name.split('.').pop()?.toLowerCase()
-  if (!validExtensions.includes(extension)) {
-    errors.file = t('student.components.submission_modal.validation.invalid_type')
-    return
-  }
-
-  // Check file size (max 50MB)
-  if (file.size > 50 * 1024 * 1024) {
-    errors.file = t('student.components.submission_modal.validation.file_too_large')
-    return
-  }
-
-  selectedFile.value = file
-  errors.file = ''
-}
-
-const clearFile = () => {
   selectedFile.value = null
-  if (fileInput.value) {
-    fileInput.value.value = ''
-  }
-}
-
-const formatFileSize = (bytes: number): string => {
-  if (bytes < 1024) return bytes + ' B'
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
-  return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
+  fileField.value?.reset()
 }
 
 const validate = (): boolean => {

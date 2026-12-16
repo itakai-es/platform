@@ -234,6 +234,117 @@ export const NOTIFICATION_COPY = {
       ro: 'Clasa «{class}» este în coșul tău de gunoi și se va șterge definitiv pe {date}. Dacă vrei s-o păstrezi, restaureaz-o din coșul de gunoi înainte de această dată.',
     },
   },
+  // Exportar e importar una clase (bloque 7): a quien lo pidió, al terminar la
+  // tarea en segundo plano. Solo en la aplicación, sin correo. Los nombres de
+  // los apartados son los de la app (`teacher.classes.detail.settings.management.title`
+  // y `common.nav.my_classes`): si cambian allí, cámbialos aquí.
+  class_export_ready: {
+    title: {
+      es: 'La copia de tu clase está lista',
+      en: 'Your class export is ready',
+      ca: 'La còpia de la teva classe ja està a punt',
+      val: 'La còpia de la teua classe ja està a punt',
+      eu: 'Zure klasearen kopia prest dago',
+      gl: 'A copia da túa clase xa está lista',
+      ast: 'La copia de la to clase yá ta llista',
+      pt: 'A cópia da tua turma está pronta',
+      el: 'Το αντίγραφο της τάξης σου είναι έτοιμο',
+      ro: 'Copia clasei tale este gata',
+    },
+    message: {
+      es: 'Ya puedes descargar la copia de «{class}» desde sus ajustes, apartado «Gestión». Estará disponible durante {hours} horas.',
+      en: 'You can now download the export of "{class}" from its settings, "Management" section. It will be available for {hours} hours.',
+      ca: 'Ja pots baixar la còpia de «{class}» des dels seus ajustos, apartat «Gestió». Estarà disponible durant {hours} hores.',
+      val: 'Ja pots descarregar la còpia de «{class}» des dels seus ajustos, apartat «Gestió». Estarà disponible durant {hours} hores.',
+      eu: '«{class}» klasearen kopia deskarga dezakezu orain, haren ezarpenetako «Kudeaketa» atalean. {hours} orduz egongo da eskuragarri.',
+      gl: 'Xa podes descargar a copia de «{class}» desde os seus axustes, apartado «Xestión». Estará dispoñible durante {hours} horas.',
+      ast: 'Yá pues descargar la copia de «{class}» dende los sos axustes, apartáu «Xestión». Va tar disponible {hours} hores.',
+      pt: 'Já podes descarregar a cópia de «{class}» nas definições da turma, secção «Gestão». Vai estar disponível durante {hours} horas.',
+      el: 'Μπορείς πλέον να κατεβάσεις το αντίγραφο της τάξης «{class}» από τις ρυθμίσεις της, ενότητα «Διαχείριση». Θα είναι διαθέσιμο για {hours} ώρες.',
+      ro: 'Acum poți descărca copia clasei «{class}» din setările ei, secțiunea «Administrare». Va fi disponibilă timp de {hours} ore.',
+    },
+  },
+  // La misma copia, pedida con la clase en la papelera: se baja desde la
+  // papelera («Descargar copia»), porque la clase no se abre mientras esté en ella.
+  // El nombre del botón es el de la app (`teacher.classes.export.trash_cta`).
+  class_export_ready_trash: {
+    title: {
+      es: 'La copia de tu clase está lista',
+      en: 'Your class export is ready',
+      ca: 'La còpia de la teva classe ja està a punt',
+      val: 'La còpia de la teua classe ja està a punt',
+      eu: 'Zure klasearen kopia prest dago',
+      gl: 'A copia da túa clase xa está lista',
+      ast: 'La copia de la to clase yá ta llista',
+      pt: 'A cópia da tua turma está pronta',
+      el: 'Το αντίγραφο της τάξης σου είναι έτοιμο',
+      ro: 'Copia clasei tale este gata',
+    },
+    message: {
+      es: 'Ya puedes descargar la copia de «{class}» desde la papelera, con «Descargar copia». Estará disponible durante {hours} horas.',
+      en: 'You can now download the export of "{class}" from the trash, with "Download copy". It will be available for {hours} hours.',
+      ca: 'Ja pots baixar la còpia de «{class}» des de la paperera, amb «Baixa una còpia». Estarà disponible durant {hours} hores.',
+      val: 'Ja pots descarregar la còpia de «{class}» des de la paperera, amb «Descarregar còpia». Estarà disponible durant {hours} hores.',
+      eu: '«{class}» klasearen kopia zakarrontzitik deskarga dezakezu orain, «Deskargatu kopia» sakatuta. {hours} orduz egongo da eskuragarri.',
+      gl: 'Xa podes descargar a copia de «{class}» desde a papeleira, con «Descargar copia». Estará dispoñible durante {hours} horas.',
+      ast: 'Yá pues descargar la copia de «{class}» dende la papelera, con «Descargar copia». Va tar disponible {hours} hores.',
+      pt: 'Já podes descarregar a cópia de «{class}» a partir do lixo, com «Descarregar cópia». Vai estar disponível durante {hours} horas.',
+      el: 'Μπορείς πλέον να κατεβάσεις το αντίγραφο της τάξης «{class}» από τον κάδο, με το «Λήψη αντιγράφου». Θα είναι διαθέσιμο για {hours} ώρες.',
+      ro: 'Acum poți descărca copia clasei «{class}» din coșul de gunoi, cu «Descarcă o copie». Va fi disponibilă timp de {hours} ore.',
+    },
+  },
+  class_import_done: {
+    title: {
+      es: 'Clase importada',
+      en: 'Class imported',
+      ca: 'Classe importada',
+      val: 'Classe importada',
+      eu: 'Klasea inportatu da',
+      gl: 'Clase importada',
+      ast: 'Clase importada',
+      pt: 'Turma importada',
+      el: 'Η τάξη εισήχθη',
+      ro: 'Clasă importată',
+    },
+    message: {
+      es: '«{class}» ya está en Mis clases. Si hay algo por revisar, lo verás al abrirla.',
+      en: '"{class}" is now in My classes. If anything needs checking, you will see it when you open it.',
+      ca: '«{class}» ja és a Les meves classes. Si hi ha res per revisar, ho veuràs en obrir-la.',
+      val: '«{class}» ja està en Les meues classes. Si hi ha res per revisar, ho voràs en obrir-la.',
+      eu: '«{class}» Nire klaseak atalean dago orain. Zerbait berrikusi behar bada, irekitzean ikusiko duzu.',
+      gl: '«{class}» xa está en As miñas clases. Se hai algo por revisar, verálo ao abrila.',
+      ast: '«{class}» yá ta en Les mios clases. Si hai daqué por revisar, vas velo al abrila.',
+      pt: '«{class}» já está em As minhas turmas. Se houver alguma coisa a rever, vais vê-la ao abri-la.',
+      el: 'Η τάξη «{class}» βρίσκεται πλέον στις «Οι τάξεις μου». Αν κάτι χρειάζεται έλεγχο, θα το δεις όταν την ανοίξεις.',
+      ro: '«{class}» este acum în Clasele mele. Dacă e ceva de verificat, vei vedea când o deschizi.',
+    },
+  },
+  class_import_failed: {
+    title: {
+      es: 'No se ha podido importar la clase',
+      en: 'The class could not be imported',
+      ca: 'No s\'ha pogut importar la classe',
+      val: 'No s\'ha pogut importar la classe',
+      eu: 'Ezin izan da klasea inportatu',
+      gl: 'Non se puido importar a clase',
+      ast: 'Nun se pudo importar la clase',
+      pt: 'Não foi possível importar a turma',
+      el: 'Δεν ήταν δυνατή η εισαγωγή της τάξης',
+      ro: 'Clasa nu a putut fi importată',
+    },
+    message: {
+      es: 'No se ha creado ninguna clase ni ha cambiado nada. Puedes volver a intentarlo desde Mis clases.',
+      en: 'No class was created and nothing has changed. You can try again from My classes.',
+      ca: 'No s\'ha creat cap classe ni ha canviat res. Pots tornar-ho a provar des de Les meves classes.',
+      val: 'No s\'ha creat cap classe ni ha canviat res. Pots tornar a intentar-ho des de Les meues classes.',
+      eu: 'Ez da klaserik sortu, eta ez da ezer aldatu. Berriro saia zaitezke Nire klaseak ataletik.',
+      gl: 'Non se creou ningunha clase nin cambiou nada. Podes tentalo de novo desde As miñas clases.',
+      ast: 'Nun se creó nenguna clase nin camudó nada. Pues volver a intentalo dende Les mios clases.',
+      pt: 'Não foi criada nenhuma turma e nada mudou. Podes tentar novamente a partir de As minhas turmas.',
+      el: 'Δεν δημιουργήθηκε καμία τάξη και δεν άλλαξε τίποτα. Μπορείς να δοκιμάσεις ξανά από τις «Οι τάξεις μου».',
+      ro: 'Nu s-a creat nicio clasă și nu s-a schimbat nimic. Poți încerca din nou din Clasele mele.',
+    },
+  },
 } as const satisfies Record<string, NotificationCopy>
 
 export type NotificationCopyKey = keyof typeof NOTIFICATION_COPY

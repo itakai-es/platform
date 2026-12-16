@@ -183,6 +183,7 @@
 import type { Component } from 'vue'
 import {
   ArchiveBoxXMarkIcon,
+  ArrowDownTrayIcon,
   ArrowTrendingUpIcon,
   BellIcon,
   ChatBubbleLeftRightIcon,
@@ -261,6 +262,9 @@ const TYPE_ICONS: Partial<Record<NotificationType, { icon: Component; tone: stri
   class_teacher_removed: { icon: UserMinusIcon, tone: 'bg-red-light' },
   class_ownership_received: { icon: KeyIcon, tone: 'bg-yellow-light' },
   class_purge_soon: { icon: ArchiveBoxXMarkIcon, tone: 'bg-red-light' },
+  class_export_ready: { icon: ArrowDownTrayIcon, tone: 'bg-mint-light' },
+  class_import_done: { icon: ArrowDownTrayIcon, tone: 'bg-mint-light' },
+  class_import_failed: { icon: ArrowDownTrayIcon, tone: 'bg-red-light' },
 }
 
 const iconFor = (type: NotificationType) =>

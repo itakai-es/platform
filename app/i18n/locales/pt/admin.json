@@ -159,6 +159,10 @@
         "warned": "Aviso de eliminação enviado a {date}",
         "restored": "«{name}» saiu do lixo. Volta arquivada às turmas de quem tem a sua propriedade.",
         "restore_error": "Não foi possível restaurar a turma. Tenta novamente."
+      },
+      "card": {
+        "students": "Estudantes",
+        "missions": "Missões"
       }
     },
     "missions": {
@@ -297,7 +301,7 @@
         "security": "Segurança",
         "performance": "Desempenho",
         "maintenance": "Manutenção",
-        "backup": "Cópia de segurança"
+        "backup": "Cópias de segurança"
       },
       "empty": {
         "title": "Não foram encontrados registos do sistema",

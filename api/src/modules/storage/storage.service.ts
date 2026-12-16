@@ -1,6 +1,6 @@
-import { mkdir, writeFile, unlink, stat } from 'fs/promises'
-import { createReadStream, existsSync } from 'fs'
-import { dirname, join, posix, resolve, sep } from 'path'
+import { mkdir, writeFile, unlink, stat, open, realpath, type FileHandle } from 'fs/promises'
+import { constants, createReadStream, existsSync } from 'fs'
+import { basename, dirname, join, posix, resolve, sep } from 'path'
 import type { Readable } from 'stream'
 import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3'
 import { getStorageSettings } from '../settings/settings.service.js'
@@ -20,17 +20,21 @@ import type { S3StorageConfig, StorageSettings } from '../settings/settings.type
  *
  * PREFIJOS PRIVADOS (`PRIVATE_PREFIXES`): `submissions/` y `documents/` guardan
  * trabajo del alumnado y material de clase, y solo se entregan tras comprobar el
- * acceso (módulo `files`). Por eso:
+ * acceso (módulo `files`). `transfers/` guarda las exportaciones e importaciones
+ * de clases en curso: va siempre en disco, nunca en el almacenamiento externo, y
+ * solo se toca con `transfer-files.ts`. Por eso:
  *  - el servido estático de `/uploads` los deja fuera;
- *  - con driver `s3` se leen desde el bucket con `readUpload`, nunca por su URL
- *    pública, y el bucket debería mantener esos dos prefijos sin acceso público
- *    (solo las credenciales de la instancia). Si el bucket es público de raíz —el
- *    caso habitual de R2 con dominio propio—, hay que restringir esos prefijos en
- *    el propio bucket o en el borde; el resto (`badges/`, `covers/`, `help/`,
+ *  - con driver `s3`, las entregas y los documentos se leen desde el bucket con
+ *    `readUpload`, nunca por su URL pública, y el bucket debería mantener
+ *    `submissions/` y `documents/` sin acceso público (solo las credenciales de
+ *    la instancia). Si el bucket es público de raíz —el caso habitual de R2 con
+ *    dominio propio—, hay que restringir esos prefijos en el propio bucket o en
+ *    el borde; el resto (`badges/`, `covers/`, `help/`,
  *    `ai-generated/`, avatares) sí es público a propósito.
  */
 
-const UPLOADS_ROOT = join(process.cwd(), 'uploads')
+/** Carpeta de subidas en disco (el volumen de subidas en los contenedores). */
+export const UPLOADS_ROOT = join(process.cwd(), 'uploads')
 
 // Cliente S3 cacheado por firma de configuración (se recrea si cambia en el panel).
 let _s3: { client: S3Client; sig: string } | null = null
@@ -91,8 +95,22 @@ function locateUpload(fileUrl: string, s3: S3StorageConfig): StoredUpload | null
 
 // ─────────────────────────── Ficheros privados ───────────────────────────
 
-/** Carpetas cuyo contenido solo se entrega tras comprobar el acceso. */
-export const PRIVATE_PREFIXES = ['submissions/', 'documents/'] as const
+/** Carpetas privadas con ficheros de las clases: se entregan por `/files`. */
+const CLASS_PRIVATE_PREFIXES = ['submissions/', 'documents/'] as const
+
+/**
+ * Carpeta privada de las tareas de exportar e importar clases. Solo en disco y
+ * solo con `transfer-files.ts`: ni `saveUpload`, ni `readUpload`, ni
+ * `readStoredFile`, ni `deleteUpload` la tocan.
+ */
+export const TRANSFERS_PREFIX = 'transfers/'
+
+/**
+ * Carpetas que el estático de `/uploads` no sirve nunca: lo de las clases solo
+ * sale por `/files`, tras comprobar el acceso, y lo de las transferencias, por
+ * su propia descarga.
+ */
+export const PRIVATE_PREFIXES = [...CLASS_PRIVATE_PREFIXES, TRANSFERS_PREFIX] as const
 
 /** Un fichero guardado, localizado: su clave y dónde está. */
 export interface StoredUpload {
@@ -115,10 +133,31 @@ function normalizeUploadKey(raw: string): string | null {
   return key
 }
 
+/**
+ * ¿Nombra esta clave alguna de esas carpetas, en cualquier tramo? También la
+ * carpeta misma, sin nada detrás (`transfers`).
+ */
+function inFolder(key: string, prefixes: readonly string[]): boolean {
+  const lower = key.toLowerCase()
+  return prefixes.some(prefix => {
+    const name = prefix.slice(0, -1)
+    return (
+      lower.startsWith(prefix) ||
+      lower.includes(`/${prefix}`) ||
+      lower === name ||
+      lower.endsWith(`/${name}`)
+    )
+  })
+}
+
 /** ¿Nombra esta clave una de las carpetas privadas, en cualquier tramo? */
 function inPrivateFolder(key: string): boolean {
-  const lower = key.toLowerCase()
-  return PRIVATE_PREFIXES.some(prefix => lower.startsWith(prefix) || lower.includes(`/${prefix}`))
+  return inFolder(key, PRIVATE_PREFIXES)
+}
+
+/** ¿Es de la carpeta de las transferencias, aunque venga disfrazada? */
+function inTransfersFolder(key: string): boolean {
+  return inFolder(key, [TRANSFERS_PREFIX])
 }
 
 /**
@@ -259,7 +298,10 @@ function localPath(key: string): string | null {
  */
 export async function readUpload(upload: StoredUpload, range?: string): Promise<UploadRead | null> {
   const { key } = upload
-  if (!isPrivateKey(key)) return null
+  // Solo entregas y documentos: las transferencias tienen su propia descarga.
+  if (!isPrivateKey(key) || !CLASS_PRIVATE_PREFIXES.some(prefix => key.startsWith(prefix))) {
+    return null
+  }
 
   if (upload.origin === 's3') {
     const storage = await getStorageSettings()
@@ -303,6 +345,111 @@ export async function readUpload(upload: StoredUpload, range?: string): Promise<
   }
 }
 
+/** Un fichero guardado, leído entero y en flujo. */
+export interface StoredFileRead {
+  stream: Readable
+  /** Bytes del fichero, si se conocen. */
+  length: number | null
+  /** Tipo con el que se guardó, si el almacenamiento lo sabe (el disco no). */
+  contentType: string | null
+}
+
+/** Una carpeta que se puede pedir a `readStoredFile`: `covers/`, `ai-generated/covers/`… */
+const READABLE_FOLDER = /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/$/
+
+/**
+ * Lee entero y en flujo un fichero guardado de la plataforma, público o
+ * privado, en disco o en el almacenamiento externo. Es para la API por dentro
+ * (exportar una clase): no comprueba el acceso de nadie. Devuelve null si el
+ * fichero no está, no se puede abrir o no es de las carpetas pedidas, para que
+ * quien llama lo cuente como ausente; nunca un error con la ruta en disco.
+ *
+ * El fichero sale de una URL guardada ya resuelta (`uploadResolver`), así que se
+ * lee de donde está (`origin`), no de donde guardaría el driver de ahora, como
+ * `readUpload`. Esas URL las escribe a veces quien edita la clase, así que
+ * `folders` es obligatorio: quien llama dice de qué carpetas puede ser cada
+ * fichero (una portada, de `covers/` o `ai-generated/covers/`…) y lo que caiga
+ * fuera no se lee. Una carpeta privada (`documents/`, `submissions/`) solo vale
+ * si se pide ella misma, nunca por colgar de otra. La de las transferencias no
+ * se lee nunca.
+ *
+ * En disco el fichero ya queda abierto al volver: si luego lo borran o lo
+ * cambian, el flujo sigue leyendo lo que se abrió. El flujo aún puede fallar a
+ * medias (el almacenamiento externo se corta): quien lo consuma tiene que
+ * escuchar su `error`, porque yazl no lo hace.
+ */
+export async function readStoredFile(
+  stored: StoredUpload,
+  folders: readonly string[]
+): Promise<StoredFileRead | null> {
+  if (
+    folders.length === 0 ||
+    !folders.every(folder => READABLE_FOLDER.test(folder) && !inTransfersFolder(folder))
+  ) {
+    throw new Error('readStoredFile: carpetas no válidas')
+  }
+  const { key } = stored
+  if (normalizeUploadKey(key) !== key || inTransfersFolder(key)) return null
+  if (!folders.some(folder => key.startsWith(folder))) return null
+  if (
+    inPrivateFolder(key) &&
+    !CLASS_PRIVATE_PREFIXES.some(prefix => key.startsWith(prefix) && folders.includes(prefix))
+  ) {
+    return null
+  }
+
+  if (stored.origin === 's3') {
+    const storage = await getStorageSettings()
+    if (!storage.s3.bucket || !storage.s3.accessKeyId) return null
+    try {
+      const res = await getS3Client(storage.s3).send(
+        new GetObjectCommand({ Bucket: storage.s3.bucket, Key: key })
+      )
+      if (!res.Body) return null
+      return {
+        stream: res.Body as Readable,
+        length: res.ContentLength ?? null,
+        contentType: res.ContentType ?? null,
+      }
+    } catch {
+      return null
+    }
+  }
+
+  return openLocalFile(key)
+}
+
+/**
+ * Abre ya un fichero de las subidas en disco. Las carpetas del camino, con los
+ * enlaces simbólicos resueltos, tienen que seguir dentro de las subidas, y el
+ * último tramo no puede ser un enlace (`O_NOFOLLOW`). Solo ficheros normales:
+ * ni carpetas, ni tuberías (`O_NONBLOCK` para no quedarse esperando a una).
+ */
+async function openLocalFile(key: string): Promise<StoredFileRead | null> {
+  const abs = localPath(key)
+  if (!abs) return null
+  let handle: FileHandle | null = null
+  try {
+    const root = await realpath(UPLOADS_ROOT)
+    const dir = await realpath(dirname(abs))
+    if (dir !== root && !dir.startsWith(root + sep)) return null
+
+    handle = await open(
+      join(dir, basename(abs)),
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK
+    )
+    const info = await handle.stat()
+    if (!info.isFile()) return null
+    const stream = handle.createReadStream()
+    handle = null // ahora es del flujo, que lo cierra al acabar o al fallar
+    return { stream, length: info.size, contentType: null }
+  } catch {
+    return null
+  } finally {
+    if (handle) await handle.close().catch(() => {})
+  }
+}
+
 /**
  * Guarda un fichero y devuelve su URL pública.
  * @param key  ruta relativa dentro de uploads, sin barra inicial
@@ -315,6 +462,10 @@ export async function saveUpload(
   contentType?: string
 ): Promise<string> {
   const cleanKey = key.replace(/^\/+/, '')
+  // Las transferencias van siempre en disco y por su lado (`transfer-files.ts`).
+  if (inTransfersFolder(normalizeUploadKey(cleanKey) ?? cleanKey)) {
+    throw new Error('Los ficheros de transferencias no se guardan con saveUpload')
+  }
   const buffer = typeof body === 'string' ? Buffer.from(body, 'utf-8') : body
   const storage = await getStorageSettings()
 
@@ -338,6 +489,17 @@ export async function saveUpload(
 }
 
 /**
+ * La URL que devolverá `saveUpload` con esta clave y el almacenamiento de
+ * ahora, sin guardar nada: para apuntar un fichero antes de escribirlo (las
+ * tareas de importar una clase, ver `recordWrittenKey`).
+ */
+export async function plannedUploadUrl(key: string): Promise<string> {
+  const cleanKey = key.replace(/^\/+/, '')
+  const storage = await getStorageSettings()
+  return useS3(storage) ? s3PublicUrl(storage.s3, cleanKey) : `/uploads/${cleanKey}`
+}
+
+/**
  * Borra un fichero previamente guardado (best-effort: nunca lanza).
  * Acepta la URL almacenada (relativa `/uploads/...` o absoluta del
  * almacenamiento externo), y solo borra dentro de la carpeta de subidas: una URL
@@ -353,8 +515,9 @@ export async function deleteUpload(fileUrl: string | null | undefined): Promise<
     const storage = await getStorageSettings()
     const found = locateUpload(fileUrl, storage.s3)
     // Solo se borra lo que es un fichero de `uploads/`: la URL puede venir de un
-    // documento de tipo enlace, que la escribe quien crea el documento.
-    if (!found) return true
+    // documento de tipo enlace, que la escribe quien crea el documento. Y nunca
+    // una transferencia, que no es de ninguna fila: se borra con su tarea.
+    if (!found || inTransfersFolder(found.key)) return true
 
     if (found.origin === 'local') {
       const abs = localPath(found.key)

@@ -19,7 +19,7 @@
       "
     >
       <template #action>
-        <div class="mx-auto flex max-w-md flex-col items-center gap-4">
+        <div class="mx-auto flex max-w-xl flex-col items-center gap-4">
           <InfoNote class="text-left">
             {{
               canRestore
@@ -37,6 +37,12 @@
             >
               {{ t('teacher.classes.trash.restore') }}
             </Button>
+            <!-- Guardar antes su diseño en un archivo, como desde la papelera -->
+            <ClassExportTrashButton
+              v-if="canRestore"
+              :class-id="classId"
+              :disabled="restoring"
+            />
             <Button v-if="canRestore" variant="outline" to="/profesor/clases/papelera">
               {{ t('teacher.classes.detail.in_trash.go_trash') }}
             </Button>
@@ -44,6 +50,14 @@
               {{ t('teacher.classes.detail.btn_back') }}
             </Button>
           </div>
+          <!-- Cómo va su copia, si se ha pedido una -->
+          <ClassExportStatus
+            v-if="canRestore"
+            :class-id="classId"
+            :with-actions="false"
+            spacing=""
+            class="items-center text-center"
+          />
         </div>
       </template>
     </EmptyState>
@@ -57,9 +71,12 @@ import { classPurgeAt, formatTrashDate } from '~/utils/class-trash'
 /**
  * Lo que se ve al entrar por su dirección en una clase que está en la
  * papelera: no se abre como una clase normal. Quien tiene la propiedad puede
- * restaurarla desde aquí; el resto del profesorado solo ve el aviso.
+ * restaurarla desde aquí o bajarse antes una copia de su diseño («Descargar
+ * copia», el mismo circuito que en la papelera); el resto del profesorado solo
+ * ve el aviso.
  */
 const props = defineProps<{
+  classId: string
   name: string
   deletedAt: string
   canRestore: boolean

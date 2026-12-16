@@ -6,6 +6,12 @@ import { z } from 'zod'
 // en vez de rechazar: un valor raro en un campo no debe tumbar el guardado.
 
 const MAX_SLOTS = 50
+/**
+ * Excepciones por tramo (días quitados o añadidos): un curso entero día a día
+ * cabe de sobra. La pantalla del horario no las crea, solo conserva las que
+ * hay; lo que pase de aquí se queda fuera al guardar.
+ */
+export const MAX_SCHEDULE_OVERRIDES = 1000
 const TIME_RE = /^\d{2}:\d{2}(:\d{2})?$/
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -37,7 +43,10 @@ const scheduleSlotSchema = z.object({
       afterCount: z.coerce.number().int().positive().optional().catch(undefined),
     })
     .catch({ type: 'never' }),
-  overrides: z.record(z.string().regex(DATE_RE), z.enum(['on', 'off'])).catch({}),
+  overrides: z
+    .record(z.string().regex(DATE_RE), z.enum(['on', 'off']))
+    .transform(days => Object.fromEntries(Object.entries(days).slice(0, MAX_SCHEDULE_OVERRIDES)))
+    .catch({}),
 })
 
 // Acepta la lista de tramos, el objeto único de las clases antiguas (se guarda

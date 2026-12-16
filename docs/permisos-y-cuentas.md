@@ -29,10 +29,10 @@ para saber quién es quién. Además, cada clase tiene **un único propietario**
 
 | Nivel | Qué permite, en resumen |
 |---|---|
-| **Lectura** | Ver la clase: misiones, entregas, tienda, comportamientos, alumnado (nombre y correo, sin exportar), profesorado e historial. Duplicar la clase. |
-| **Edición** | Lo de lectura y, además, tocar el contenido: misiones, enigmas, documentos, tienda y comportamientos; aplicar comportamientos, aprobar entregas y generar avatares del alumnado. |
+| **Lectura** | Ver la clase: misiones, entregas, tienda, comportamientos, alumnado (nombre y correo, sin exportar), equipos, asistencia, analítica, profesorado e historial. Duplicar la clase y exportar su diseño a un archivo. |
+| **Edición** | Lo de lectura y, además, tocar el contenido: misiones, enigmas, documentos, tienda y comportamientos; aplicar comportamientos, dar recompensas a mano, aprobar entregas, pasar lista, formar y premiar equipos, generar avatares del alumnado y descargar la asistencia. |
 | **Administración** | Lo de edición y, además, los ajustes de la clase, el código de invitación, el alumnado (altas, contraseñas, alias, quitar de la clase), archivar la clase y gestionar el profesorado. |
-| **Propietario** | Todo lo anterior y, en exclusiva, publicar la clase como plantilla y traspasar su propiedad. |
+| **Propietario** | Todo lo anterior y, en exclusiva, publicar la clase como plantilla, traspasar su propiedad, enviarla a la papelera, sacarla de ella y borrarla para siempre. |
 
 Cada nivel incluye a los anteriores. El propietario no es un nivel guardado
 aparte: es una marca sobre una fila de profesorado que, a efectos de permisos,
@@ -54,26 +54,32 @@ guarda aparte y se puede cambiar sin tocar el perfil.
 Esta es la tabla de la API (`CLASS_ACTION_LEVEL` en
 [`api/src/utils/class-access.ts`](../api/src/utils/class-access.ts)). Toda
 decisión de permisos sobre una clase pasa por ella. La interfaz usa una copia
-(`app/app/utils/class-access.ts`) para mostrar u ocultar botones; las pruebas
-comprueban que las dos coinciden. Si cambias una, cambia la otra.
+(`app/app/utils/class-access.ts`) para mostrar u ocultar botones; el script
+`scripts/class-access-check.py` comprueba que las dos coinciden. Si cambias
+una, cambia la otra.
 
 | Acción | Nivel mínimo | Qué cubre |
 |---|---|---|
 | `class.view` | Lectura | Ver la clase y sus datos. |
 | `class.duplicate` | Lectura | Duplicar la clase (la copia es de quien la duplica). |
-| `class.editContent` | Edición | Cambiar el contenido de la clase (historia, guía y datos que no son ajustes). |
-| `class.editSettings` | Administración | Cambiar los ajustes de la clase. |
+| `class.export` | Lectura | Exportar la clase a un archivo ZIP con su diseño, sin nada del alumnado, y descargarlo durante 48 horas. Con la clase en la papelera, solo quien tiene la propiedad. |
+| `class.editContent` | Edición | Cambiar el nombre, la historia, la portada, el horario y la guía de la clase. |
+| `class.editSettings` | Administración | Cambiar los ajustes de la clase: funcionalidades, niveles, ranking y sus datos de catálogo (asignatura, idioma, nivel educativo y provincia). |
 | `class.archive` | Administración | Archivar y desarchivar la clase. |
 | `class.inviteCode` | Administración | Ver el código de invitación de la clase. |
 | `class.publishTemplate` | Propietario | Publicar la clase como plantilla o retirarla. |
 | `class.transfer` | Propietario | Traspasar la propiedad de la clase. |
+| `class.delete` | Propietario | Enviar la clase a la papelera y ver antes qué se perderá cuando se borre de verdad. |
+| `class.restore` | Propietario | Sacar la clase de la papelera. |
+| `class.purge` | Propietario | Borrar para siempre una clase que ya está en la papelera, sin esperar a que pasen sus días. |
 | `mission.view` | Lectura | Ver las misiones, sus enigmas y documentos. |
-| `mission.edit` | Edición | Crear, editar y bloquear misiones; crear, editar y borrar enigmas y documentos; usar las insignias vinculadas a una misión. |
+| `mission.edit` | Edición | Crear, editar, ordenar y bloquear misiones y marcar qué misiones hay que hacer antes; crear, editar y borrar enigmas, pistas y documentos; poner la insignia de una misión. |
 | `shop.view` | Lectura | Ver la tienda y su historial. |
 | `shop.edit` | Edición | Cambiar los artículos de la tienda. |
 | `behavior.view` | Lectura | Ver los comportamientos. |
 | `behavior.edit` | Edición | Crear, editar y borrar comportamientos. |
 | `behavior.apply` | Edición | Aplicar un comportamiento a un alumno. |
+| `reward.grant` | Edición | Dar o quitar a mano XP, monedas, maná o vidas a uno o varios estudiantes, con un motivo y sin usar un comportamiento. |
 | `submission.view` | Lectura | Ver las entregas y descargar sus ficheros. |
 | `submission.approve` | Edición | Aprobar entregas con su porcentaje de completado. |
 | `student.view` | Lectura | Ver el alumnado y su ficha. |
@@ -84,6 +90,13 @@ comprueban que las dos coinciden. Si cambias una, cambia la otra.
 | `teachers.manage` | Administración | Añadir profesores, cambiar su perfil o su nivel y quitarlos. |
 | `teachers.leave` | Lectura | Salir de la clase (cualquiera menos el propietario). |
 | `class.history` | Lectura | Consultar el historial de la clase. |
+| `attendance.view` | Lectura | Ver la lista de asistencia de cada día y su histórico. |
+| `attendance.take` | Edición | Pasar lista, cambiarla y borrar una sesión. |
+| `attendance.export` | Edición | Descargar la asistencia en CSV (son datos del alumnado que salen de la plataforma). |
+| `team.manage` | Edición | Formar equipos (a mano o al azar), cambiarlos de nombre, mover a alguien de equipo y archivar una agrupación. Los equipos los ve cualquiera que pueda ver el alumnado. |
+| `team.award` | Edición | Premiar a un equipo: sumarle puntos y, si se quiere, repartir un comportamiento o recursos entre sus integrantes. |
+| `analytics.view` | Lectura | Ver la analítica de la clase y la de cada estudiante dentro de ella. |
+| `analytics.export` | Edición | Exportar la analítica. Aún no hay ninguna exportación: el nivel queda fijado para cuando la haya. |
 
 Algunos detalles del comportamiento:
 
@@ -97,6 +110,12 @@ Algunos detalles del comportamiento:
   persona deja de tener acceso. De momento no hay pantalla para ponerla.
 - Los avisos de entregas nuevas llegan a quien tiene edición o más. Quien solo
   tiene lectura no recibe avisos.
+- **Importar una clase desde un archivo** (el de `class.export` o la copia de
+  MyClassGame) no es una acción sobre una clase y no está en la tabla: basta con
+  una cuenta de profesorado (rutas `/teacher/imports`). Siempre crea una clase
+  nueva, de quien la importa y con esa persona como única docente; nunca toca una
+  que exista. La administración de la plataforma no importa clases, porque no
+  tiene clases. Cada tarea de importar o exportar solo la ve quien la pidió.
 
 ### Añadir, cambiar y quitar profesorado
 
@@ -135,7 +154,11 @@ Algunos detalles del comportamiento:
 
 Las acciones relevantes del profesorado quedan registradas con su autor:
 entregas aprobadas, comportamientos, misiones, enigmas y sus recompensas,
-documentos, tienda, ajustes, alumnado y profesorado. Se consultan en la pestaña
+documentos, tienda, ajustes, alumnado y profesorado, y lo que se hace con la
+clase entera: archivarla, duplicarla, exportarla (`class.exported`, con el id
+del archivo), importarla desde un archivo (`class.imported`, en la clase nueva,
+con cuántos avisos tuvo de cada tipo y sin nombres), la papelera y los cambios
+de propiedad. Se consultan en la pestaña
 «Historial» de la clase, con filtros por profesor y por tipo.
 
 - El registro guarda el nombre de quien actuó copiado, así que sobrevive al
@@ -163,7 +186,10 @@ respaldo del profesorado, es:
 - cambiar la clase de origen de una cuenta sin correo;
 - suspender y reactivar cuentas (suspender cierra sus sesiones al momento; no se
   permite sobre otra cuenta de administración) y borrarlas, con las reglas de
-  traspaso de clases del apartado anterior.
+  traspaso de clases del apartado anterior;
+- sacar de la papelera o borrar ya cualquier clase que esté en ella, desde
+  Clases → Papelera: por ejemplo, si la cuenta de quien tiene su propiedad está
+  suspendida.
 
 Además puede ver el profesorado de cualquier clase y traspasar su propiedad
 (ver arriba), pero por ahora solo desde la API
@@ -343,12 +369,13 @@ La variable está documentada, comentada, en `.env.selfhost.example`,
 
 ## 7. Ficheros privados y almacenamiento externo
 
-Los ficheros subidos se guardan por carpetas. Dos de ellas son **privadas**:
+Los ficheros subidos se guardan por carpetas. Tres de ellas son **privadas**:
 
 | Carpeta | Contenido | Quién puede descargarlo |
 |---|---|---|
 | `submissions/` | Ficheros de las entregas del alumnado | Su autor y el profesorado de la clase (lectura o más). |
 | `documents/` | Documentos de las misiones | El profesorado de la clase y el alumnado matriculado (el alumno no, si la clase está archivada o la misión bloqueada). |
+| `transfers/` | El archivo de una clase exportada y el que se sube para importar | Solo quien pidió la copia, durante 48 horas y mientras siga pudiendo exportar la clase. El que se sube no se descarga nunca. |
 
 El resto (portadas, insignias, avatares, imágenes de la ayuda e imágenes
 generadas con IA) es **público a propósito**.
@@ -358,7 +385,12 @@ generadas con IA) es **público a propósito**.
   que si el fichero no existiera.
 - Para lo que el navegador abre por su cuenta (un vídeo en otra pestaña, un
   fichero incrustado), la API emite un **enlace firmado de un solo fichero que
-  caduca a los 5 minutos**. No sirve como sesión ni para nada más.
+  caduca a los 5 minutos**. No sirve como sesión ni para nada más. La copia de
+  una clase se descarga igual.
+- `transfers/` va **siempre en el disco de la API**, en el volumen de subidas,
+  aunque haya un almacenamiento externo configurado: nunca en el bucket. Sus
+  ficheros se borran solos al caducar (ver
+  [SELF_HOSTING.md](../SELF_HOSTING.md#4-llevar-tus-clases-a-otra-instalación)).
 - Las direcciones `/uploads/submissions/…` y `/uploads/documents/…` guardadas
   en la base de datos se resuelven por esas rutas con sesión, sin migrar nada, y
   los ficheros se leen de donde se guardaron aunque después cambie el

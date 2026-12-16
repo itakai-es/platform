@@ -19,15 +19,17 @@ import type { Component } from 'vue'
  * o a cada punto de una línea de tiempo (`RecentActivityCard`).
  *
  * - `tone`: `navy` (azul marino, por defecto) o `purple` (el morado oscuro de
- *   marca, que da contraste con el blanco). De token: lo cambian las paletas de
- *   daltonismo y el alto contraste.
+ *   marca, que da contraste con el blanco). Y dos con el icono en azul marino,
+ *   porque el blanco no se leería: `warning` (el amarillo de los avisos) y
+ *   `soft` (un azul marino muy claro, para lo que solo informa). De token: lo
+ *   cambian las paletas de daltonismo y el alto contraste.
  * - `size`: `xs` (para ir encima de un avatar), `sm`, `md` y `lg`, en rem.
  * - `iconProps`: lo que haga falta pasarle al icono (`{ mono: true }` para la
  *   estrella de la XP, que así sale en blanco).
  *
  * Va oculto al lector de pantalla: el texto que acompaña dice lo mismo.
  */
-type Tone = 'navy' | 'purple'
+type Tone = 'navy' | 'purple' | 'warning' | 'soft'
 type Size = 'xs' | 'sm' | 'md' | 'lg'
 
 withDefaults(
@@ -43,6 +45,8 @@ withDefaults(
 const TONE: Record<Tone, string> = {
   navy: 'bg-navy-700 text-white',
   purple: 'bg-purple-dark text-white',
+  warning: 'bg-warning text-navy-700',
+  soft: 'bg-navy-700/10 text-navy-700',
 }
 
 const SIZE: Record<Size, { box: string; icon: string }> = {

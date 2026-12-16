@@ -1,0 +1,326 @@
+{
+ "classId": "BtY4uoTuBpDtgnhvn",
+ "classes": [
+  {
+   "_id": "BtY4uoTuBpDtgnhvn",
+   "className": "Taller de inventos",
+   "evaluation": 1,
+   "groupImg": "YrEfqHGuY2T7MFWtp",
+   "stored": true,
+   "teacherId": "WsD4Lm74EcWJARtCe",
+   "gcId": "",
+   "iniHP": 10,
+   "studentImg": "kXhqCPvPXmdLWgxLi",
+   "CoinXP": true,
+   "CoinsRel": 1,
+   "XPsRel": "2",
+   "createdOn": "2026-09-01T09:00:00.000Z",
+   "alive": true,
+   "envelopePrice": 100,
+   "stickersEnvelope": 2,
+   "levelXPRatio": "1.5",
+   "backImg": "",
+   "chromeTypes": [],
+   "avatarVisible": true,
+   "adventureName": "La fábrica de ideas",
+   "adventureDesc": "Cada invento abre una puerta nueva.",
+   "adventureTiny": "https://tinyurl.example/inventos",
+   "adventureWeb": "",
+   "chatVisible": true,
+   "medalsVisible": true,
+   "mapImg": "A7aTeyZ3zSDjnfrDS",
+   "visibleClass": false,
+   "myClassWords": {
+    "myMoneyName": "Tornillos",
+    "myXPName": "Chispa",
+    "myHPName": ""
+   },
+   "levelXP": 150,
+   "xpChangeLevel": false
+  }
+ ],
+ "students": [
+  {
+   "_id": "W2kZnsT95mR3SvrvM",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "studentName": "Dani Supuesto",
+   "alias": "Engranaje",
+   "XP": 10,
+   "HP": 10,
+   "level": "0",
+   "coins": "5.00"
+  }
+ ],
+ "images": [],
+ "levels": [
+  {
+   "_id": "S3JEY7teGbZwLWi5H",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "levelDescription": "Aprendiz",
+   "level": "0",
+   "createdOn": "2026-09-01T09:00:00.000Z"
+  },
+  {
+   "_id": "vK7JaNzPHPfm7QHDR",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "levelDescription": "Ayudante de taller",
+   "level": "1",
+   "createdOn": "2026-10-02T09:01:00.000Z"
+  },
+  {
+   "_id": "wj57RzjrBqfjgX8Ch",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "levelDescription": "Inventora con un título larguísimo que no cabe",
+   "level": "2",
+   "createdOn": "2026-11-03T09:02:00.000Z"
+  },
+  {
+   "_id": "5GNwPpMNvmiWm6M75",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "levelDescription": "Repetido",
+   "level": "2",
+   "createdOn": "2026-09-04T09:03:00.000Z"
+  },
+  {
+   "_id": "8wiRZc4yFMjmFLDYh",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "levelDescription": "Fuera del máximo",
+   "level": "60",
+   "createdOn": "2026-10-05T09:04:00.000Z"
+  },
+  {
+   "_id": "HEp5YvCYjQCSa7JjR",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "levelDescription": "Ilegible",
+   "level": "x",
+   "createdOn": "2026-11-06T09:05:00.000Z"
+  }
+ ],
+ "badges": [],
+ "groups": [],
+ "store": [
+  {
+   "_id": "EwhXxojeGbup9oScm",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "itemName": "Herramienta extra",
+   "itemDescription": "Usa una herramienta más en el taller.",
+   "itemLevel": 0,
+   "price": "30",
+   "createdOn": "2026-10-02T09:01:00.000Z",
+   "itemImage": ""
+  }
+ ],
+ "cards": [
+  {
+   "_id": "qdRiFdg7vStZtWL9r",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "cardName": "Turbo",
+   "cardDescription": "Entregas un día más tarde.",
+   "cardLevel": 2,
+   "cardPrice": 50,
+   "cardEnergy": 3,
+   "cardMCG": false,
+   "createdOn": "2026-11-03T09:02:00.000Z",
+   "cardImage": "",
+   "random": false
+  },
+  {
+   "_id": "SYubAtKgA6ydg2ddi",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "cardName": "Escudo",
+   "cardDescription": "No pierdes vida en la próxima falta.",
+   "cardLevel": 0,
+   "cardPrice": 80,
+   "cardEnergy": "5",
+   "cardMCG": false,
+   "createdOn": "2026-09-04T09:03:00.000Z",
+   "cardImage": "",
+   "random": false
+  }
+ ],
+ "chromes": [],
+ "behaviours": [
+  {
+   "_id": "kCZB4iLkgBbNSW2go",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "behaviourName": "Idea brillante",
+   "behaviourDescription": "",
+   "positive": true,
+   "behaviourType": "",
+   "points": 7,
+   "createdOn": "2026-10-02T09:01:00.000Z"
+  },
+  {
+   "_id": "dkJgJNoy7ho2Nj24p",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "behaviourName": "Rompe una pieza",
+   "behaviourDescription": "Sin querer",
+   "positive": false,
+   "behaviourType": "Cuidado",
+   "points": "4",
+   "createdOn": "2026-11-03T09:02:00.000Z"
+  }
+ ],
+ "behavioursLog": [
+  {
+   "_id": "QmxWGjezpu9CKZsD2",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "studentId": "W2kZnsT95mR3SvrvM",
+   "behaviourId": "kCZB4iLkgBbNSW2go",
+   "createdOn": "2026-09-04T09:03:00.000Z"
+  },
+  {
+   "_id": "sKXhaiys2yXiCtzRE",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "studentId": "W2kZnsT95mR3SvrvM",
+   "behaviourId": "dkJgJNoy7ho2Nj24p",
+   "createdOn": "2026-10-05T09:04:00.000Z"
+  }
+ ],
+ "questions": [],
+ "quizzes": [],
+ "randomEvents": [],
+ "convictions": [],
+ "quotes": [],
+ "challenges": [
+  {
+   "_id": "hJLwZm5bN4ssNCs2F",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "type": "Reto",
+   "IoG": "Grupal",
+   "chalName": "Un invento entre todos",
+   "order": "1",
+   "notebookDependence": false,
+   "missionVisible": true,
+   "createdOn": "2026-09-01T09:00:00.000Z",
+   "x": 0,
+   "y": 0,
+   "chalDesc": ""
+  },
+  {
+   "_id": "RrproCBtrY3uk2r48",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "type": "Reto",
+   "IoG": "Individual",
+   "chalName": "El prototipo secreto",
+   "order": "2",
+   "notebookDependence": false,
+   "missionVisible": false,
+   "createdOn": "2026-10-02T09:01:00.000Z",
+   "x": 0,
+   "y": 0,
+   "chalDesc": ""
+  },
+  {
+   "_id": "bZc3QdQo6jGTpirn3",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "type": "Misión",
+   "IoG": "Individual",
+   "chalName": "La gran feria",
+   "order": "3",
+   "notebookDependence": false,
+   "missionVisible": true,
+   "createdOn": "2026-11-03T09:02:00.000Z",
+   "x": 0,
+   "y": 0,
+   "chalDesc": "",
+   "missionImg": "https://res.cloudinary.com/ejemplo-inventado/image/upload/v1/prueba-99.png"
+  }
+ ],
+ "chalMissions": [
+  {
+   "_id": "74JvFpWpwNmJaYXDn",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "missionId": "hJLwZm5bN4ssNCs2F",
+   "order": 1,
+   "chalMissionDesc": "Boceto en equipo",
+   "chalMissionXP": "40",
+   "descTask": "Dibujad el invento.",
+   "visible": true,
+   "r1": "El boceto tiene todas las piezas",
+   "r2": "Cada pieza tiene nombre",
+   "r3": "Se explica para qué sirve",
+   "r4": "",
+   "r5": "",
+   "r6": "",
+   "createdOn": "2026-10-02T09:01:00.000Z"
+  },
+  {
+   "_id": "yW5GHxfP3BNjHzzoS",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "missionId": "RrproCBtrY3uk2r48",
+   "order": 1,
+   "chalMissionDesc": "Pieza escondida",
+   "chalMissionXP": 60,
+   "descTask": "",
+   "visible": false,
+   "r1": "",
+   "r2": "",
+   "r3": "",
+   "r4": "",
+   "r5": "",
+   "r6": "",
+   "createdOn": "2026-11-03T09:02:00.000Z"
+  },
+  {
+   "_id": "qEcyz96zqqqZqLN4u",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "missionId": "bZc3QdQo6jGTpirn3",
+   "order": 2,
+   "chalMissionDesc": "Presenta el invento",
+   "chalMissionXP": 75,
+   "descTask": "",
+   "visible": true,
+   "r1": "",
+   "r2": "",
+   "r3": "",
+   "r4": "",
+   "r5": "",
+   "r6": "",
+   "createdOn": "2026-09-04T09:03:00.000Z"
+  },
+  {
+   "_id": "PKgirTY7RAyExGy9A",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "missionId": "bZc3QdQo6jGTpirn3",
+   "order": 1,
+   "chalMissionDesc": "Monta el puesto",
+   "chalMissionXP": 20,
+   "descTask": "",
+   "visible": true,
+   "r1": "",
+   "r2": "",
+   "r3": "",
+   "r4": "",
+   "r5": "",
+   "r6": "",
+   "createdOn": "2026-10-05T09:04:00.000Z"
+  },
+  {
+   "_id": "dSRefaP5D42KWmFfn",
+   "classId": "BtY4uoTuBpDtgnhvn",
+   "missionId": "rvMyE3PE8trZeR3DP",
+   "order": 1,
+   "chalMissionDesc": "Tarea de un reto borrado",
+   "chalMissionXP": 10,
+   "descTask": "",
+   "visible": true,
+   "r1": "",
+   "r2": "",
+   "r3": "",
+   "r4": "",
+   "r5": "",
+   "r6": "",
+   "createdOn": "2026-11-06T09:05:00.000Z"
+  }
+ ],
+ "challengesXP": [],
+ "diary": [],
+ "notebook": [],
+ "notebookWork": [],
+ "chatClass": [],
+ "chatStudentTeacher": [],
+ "chatTeachers": [],
+ "notifications": [],
+ "villains": []
+}

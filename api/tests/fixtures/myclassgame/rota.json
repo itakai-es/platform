@@ -1,0 +1,100 @@
+{
+ "classId": "r2yr5Dy3ap5zpjyhq",
+ "classes": [
+  {
+   "_id": "XPesWPo6tXuRF3Jo6",
+   "className": "Copia rota",
+   "evaluation": 1,
+   "groupImg": "KGjHGf5HZs3YRJ8oH",
+   "stored": false,
+   "teacherId": "3yRuSyp3BtSiNWBHe",
+   "gcId": "",
+   "iniHP": 12,
+   "studentImg": "bL8LtjNuHAc4X6cFh",
+   "CoinXP": true,
+   "CoinsRel": 1,
+   "XPsRel": 1,
+   "createdOn": "2026-09-01T09:00:00.000Z",
+   "alive": true,
+   "envelopePrice": 100,
+   "stickersEnvelope": 2,
+   "levelXPRatio": "1.2",
+   "backImg": "8jC6MoNTAAa2TCbbX",
+   "chromeTypes": [
+    {
+     "_id": "7ce9d0cdaa4519ea80517ef7",
+     "chromeTypeColor": "#ff0000",
+     "chromeTypeDesc": "Común"
+    },
+    {
+     "_id": "a433ec6605db72c1b6f29589",
+     "chromeTypeColor": "#00aa00",
+     "chromeTypeDesc": "Rara"
+    },
+    {
+     "_id": "092b69707e838fa4e8af7ac8",
+     "chromeTypeColor": "#0000ff",
+     "chromeTypeDesc": "Épica"
+    },
+    {
+     "_id": "95cf58c427baa3bf560220c5",
+     "chromeTypeColor": "#aa00aa",
+     "chromeTypeDesc": "Legendaria"
+    }
+   ],
+   "avatarVisible": true,
+   "adventureName": "La expedición del faro perdido",
+   "adventureDesc": "Una tormenta ha apagado el faro de la isla.\nCada reto superado devuelve un poco de luz a la costa.",
+   "adventureTiny": "",
+   "adventureWeb": "",
+   "chatVisible": true,
+   "medalsVisible": true,
+   "mapImg": "fzavvLLSBMkeF3fJm",
+   "visibleClass": false,
+   "myClassWords": {
+    "myMoneyName": "",
+    "myXPName": "",
+    "myHPName": ""
+   },
+   "levelXP": "200",
+   "xpChangeLevel": true
+  }
+ ],
+ "students": [],
+ "images": [],
+ "levels": [],
+ "badges": [],
+ "groups": [],
+ "store": [],
+ "cards": [],
+ "chromes": [],
+ "behaviours": [],
+ "behavioursLog": [],
+ "questions": [],
+ "quizzes": [],
+ "randomEvents": [],
+ "convictions": [],
+ "quotes": [],
+ "challenges": [
+  {
+   "_id": "hPZrqmY7hqgiCZiqS",
+   "classId": "r2yr5Dy3ap5zpjyhq",
+   "type": "Reto",
+   "IoG": "Individual",
+   "chalName": "Reto suelto",
+   "order": 1,
+   "missionVisible": true,
+   "chalDesc": ""
+  }
+ ],
+ "chalMissions": [],
+ "challengesXP": [],
+ "diary": [],
+ "notebook": [],
+ "notebookWork": [],
+ "chatClass": [],
+ "chatStudentTeacher": [],
+ "chatTeachers": [],
+ "notifications": [],
+ "villains": []
+}

@@ -49,6 +49,15 @@
       >
         <template #details="{ cls }">
           <p class="mt-0.5 text-sm text-text-primary/70">{{ sentLine(cls) }}</p>
+          <!-- Cómo va su copia, si se ha pedido una («Descargar copia») -->
+          <ClassExportStatus :class-id="cls.id" :with-actions="false" spacing="mt-1" />
+        </template>
+        <template #actions="{ cls }">
+          <ClassExportTrashButton
+            :class-id="cls.id"
+            :disabled="restoringId === cls.id"
+            :described-by="`trash-${cls.id}`"
+          />
         </template>
       </ClassTrashList>
     </template>
@@ -67,8 +76,9 @@ import { CLASS_TRASH_DAYS, formatTrashDate } from '~/utils/class-trash'
  * cuántos días les quedan antes de borrarse para siempre. Restaurar no pide
  * confirmación: no pierde nada y la clase vuelve archivada, sin alumnado
  * dentro hasta que se desarchiva. Borrar ya sí (`ClassPurgeConfirm`): no hay
- * vuelta atrás. Es una página aparte de «Mis clases» (no una tercera pestaña)
- * para no estorbar a quien no borra nunca.
+ * vuelta atrás. «Descargar copia» guarda antes el diseño de la clase en un
+ * archivo, como «Exportar la clase» de sus ajustes. Es una página aparte de
+ * «Mis clases» (no una tercera pestaña) para no estorbar a quien no borra nunca.
  */
 definePageMeta({
   layout: 'teacher',

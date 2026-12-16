@@ -13,6 +13,7 @@ import { containsPattern } from '../../utils/like-pattern.js'
 import { missionRewards } from '../../utils/mission-formatter.js'
 import { MISSION_ORDER } from '../../utils/mission-order.js'
 import { publicUploadResolver } from '../storage/storage.service.js'
+import { BEHAVIOR_FIELDS, SHOP_ITEM_FIELDS } from '../portability/fields.js'
 
 /**
  * Catálogo de plantillas: las clases que su propietario ha publicado para que
@@ -84,30 +85,13 @@ const TEMPLATE_CARD = {
 } satisfies Prisma.ClassSelect
 
 /**
- * De cada objeto de la tienda, lo que enseñan las dos fichas: lo que se copia
- * de él, incluido si lo ve el alumnado (`active`), porque el oculto llega oculto.
+ * De cada objeto de la tienda y de cada comportamiento, lo que enseñan las dos
+ * fichas: lo que se copia de ellos al importarla, con la misma lista que la
+ * copia (ver portability/fields.ts). Del objeto, también si lo ve el alumnado
+ * (`active`), porque el oculto llega oculto.
  */
-const TEMPLATE_SHOP_ITEM = {
-  name: true,
-  description: true,
-  price: true,
-  kind: true,
-  manaCost: true,
-  usage: true,
-  lifeRestore: true,
-  active: true,
-} satisfies Prisma.ShopItemSelect
-
-/** De cada comportamiento, lo que enseñan las dos fichas: lo que se copia de él. */
-const TEMPLATE_BEHAVIOR = {
-  kind: true,
-  name: true,
-  description: true,
-  xpDelta: true,
-  coinDelta: true,
-  manaDelta: true,
-  lifeDelta: true,
-} satisfies Prisma.BehaviorTemplateSelect
+const TEMPLATE_SHOP_ITEM = SHOP_ITEM_FIELDS
+const TEMPLATE_BEHAVIOR = BEHAVIOR_FIELDS
 
 /**
  * Lo que se lee para su ficha: lo que se lleva quien la importa (portada,

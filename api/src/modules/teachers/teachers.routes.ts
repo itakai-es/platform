@@ -7,6 +7,7 @@ import { classroomRoutes } from '../behaviors/classroom.routes.js'
 import { attendanceRoutes } from '../attendance/attendance.routes.js'
 import { analyticsRoutes } from '../analytics/analytics.routes.js'
 import { teamsRoutes } from '../teams/teams.routes.js'
+import { classExportRoutes } from '../transfers/class-export.routes.js'
 import { z, ZodError } from 'zod'
 import { scheduleConfigSchema } from './schedule-config.schema.js'
 import { templateFiltersOf, type TemplateFiltersQuery } from '../templates/templates.routes.js'
@@ -14,6 +15,14 @@ import { rethrowHttpError } from '../../utils/errors.js'
 import { RANKING_MODES, RANKING_TOP_SIZES, RANKING_TYPES } from '../../utils/ranking-config.js'
 import { consumeRateLimit, releaseRateLimit } from '../../utils/rate-limit.js'
 import { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from '../../utils/identity.js'
+import {
+  BADGE_RARITIES,
+  BEHAVIOR_KINDS,
+  BEHAVIOR_TEXT_LIMITS,
+  SHOP_ITEM_KINDS,
+  SHOP_ITEM_TEXT_LIMITS,
+  SHOP_ITEM_USAGES,
+} from '../../utils/design-rules.js'
 import {
   createManagedStudent,
   createManagedStudents,
@@ -236,8 +245,10 @@ const updateClassSchema = z.object({
 const createBadgeSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
+  // Una imagen nueva en base64, un fichero público de la plataforma o una de
+  // las del frontend: lo comprueba el servicio (ver `badgeImageToSave`).
   imageUrl: z.string().optional(),
-  rarity: z.enum(['common', 'rare', 'epic', 'legendary']).optional(),
+  rarity: z.enum(BADGE_RARITIES).optional(),
   missionId: z.string().uuid().optional(),
 })
 
@@ -249,13 +260,17 @@ const archiveClassSchema = z.object({
   archived: z.boolean(),
 })
 
-// Qué copiar al duplicar una clase. Todo a true por defecto (copia completa).
+// Qué copiar al duplicar una clase. Todo a true por defecto (copia completa),
+// salvo los documentos y la insignia de cada misión, que llegaron después: sin
+// decir nada, como ha duplicado siempre la API, no van. La pantalla los manda
+// marcados.
 const duplicateClassSchema = z.object({
   narrative: z.boolean().default(true),
   features: z.boolean().default(true),
   shop: z.boolean().default(true),
   behaviors: z.boolean().default(true),
   missions: z.boolean().default(true),
+  documentsAndBadges: z.boolean().optional(),
 })
 
 // Importar una misión a otra clase. Los documentos van siempre; la insignia
@@ -278,22 +293,22 @@ const importTemplateSchema = z
   .strict()
 
 const shopItemSchema = z.object({
-  name: z.string().min(1).max(60),
-  description: z.string().max(200).optional(),
+  name: z.string().min(1).max(SHOP_ITEM_TEXT_LIMITS.name),
+  description: z.string().max(SHOP_ITEM_TEXT_LIMITS.description).optional(),
   price: z.number().int().min(0),
   active: z.boolean().optional(),
-  kind: z.enum(['reward', 'power']).optional(),
+  kind: z.enum(SHOP_ITEM_KINDS).optional(),
   manaCost: z.number().int().min(0).optional(),
-  usage: z.enum(['single', 'unlimited']).optional(),
+  usage: z.enum(SHOP_ITEM_USAGES).optional(),
   lifeRestore: z.number().int().min(0).optional(),
 })
 
 const shopItemUpdateSchema = shopItemSchema.partial()
 
 const behaviorSchema = z.object({
-  kind: z.enum(['positive', 'negative']),
-  name: z.string().min(1).max(60),
-  description: z.string().max(200).optional(),
+  kind: z.enum(BEHAVIOR_KINDS),
+  name: z.string().min(1).max(BEHAVIOR_TEXT_LIMITS.name),
+  description: z.string().max(BEHAVIOR_TEXT_LIMITS.description).optional(),
   xp: z.number().int().min(0).optional(),
   coins: z.number().int().min(0).optional(),
   mana: z.number().int().min(0).optional(),
@@ -450,6 +465,8 @@ export async function teacherRoutes(fastify: FastifyInstance) {
   await fastify.register(attendanceRoutes)
   await fastify.register(analyticsRoutes)
   await fastify.register(teamsRoutes)
+  // Exportar la clase a un archivo (bloque 7): encola la copia en segundo plano.
+  await fastify.register(classExportRoutes)
 
   fastify.get('/classes/:classId/behaviors', async (request: FastifyRequest<{ Params: { classId: string } }>, reply: FastifyReply) => {
     try {
@@ -696,10 +713,10 @@ export async function teacherRoutes(fastify: FastifyInstance) {
       if (error instanceof ZodError) {
         return reply.status(400).send({ message: 'Datos inválidos', errors: error.errors })
       }
+      // La clase que no está da su 404; cualquier otro fallo de la copia, un
+      // 500 sin el detalle interno (el de la base no es para nadie).
       rethrowHttpError(error)
-      if (error instanceof Error) {
-        return reply.status(404).send({ message: error.message })
-      }
+      request.log.error(error, 'Error al duplicar una clase')
       return reply.status(500).send({ message: 'Error interno' })
     }
   })
@@ -1188,10 +1205,10 @@ export async function teacherRoutes(fastify: FastifyInstance) {
         if (error instanceof ZodError) {
           return reply.status(400).send({ message: 'Datos inválidos', errors: error.errors })
         }
+        // Lo que no está o no se puede da su error; cualquier otro fallo de la
+        // copia, un 500 sin el detalle interno.
         rethrowHttpError(error)
-        if (error instanceof Error) {
-          return reply.status(400).send({ message: error.message })
-        }
+        request.log.error(error, 'Error al importar una misión')
         return reply.status(500).send({ message: 'Error interno' })
       }
     }
@@ -1264,10 +1281,10 @@ export async function teacherRoutes(fastify: FastifyInstance) {
       if (error instanceof ZodError) {
         return reply.status(400).send({ message: 'Datos inválidos', errors: error.errors })
       }
+      // La insignia o la misión que no están dan su 404; cualquier otro fallo,
+      // un 500 sin el detalle interno.
       rethrowHttpError(error)
-      if (error instanceof Error) {
-        return reply.status(404).send({ message: error.message })
-      }
+      request.log.error(error, 'Error al cambiar una insignia')
       return reply.status(500).send({ message: 'Error interno' })
     }
   })

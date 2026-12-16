@@ -406,7 +406,6 @@
       "submission_modal": {
         "title": "Entregar enigma",
         "file_label": "Archivo de entrega",
-        "file_required": "*",
         "drag_hint": "Arrastra tu archivo aquí o haz clic para seleccionar",
         "file_types": "ZIP, RAR, 7Z (máx. 50MB)",
         "cancel_button": "Cancelar",

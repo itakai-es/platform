@@ -10,6 +10,10 @@ import { ConflictError } from '../../utils/errors.js'
 import { notifyOwnershipReceived } from '../teachers/class-teachers.service.js'
 import { releaseGeneratedAvatar } from '../storage/upload-usage.js'
 import {
+  discardTransferLeftovers,
+  takeTransfersInTx,
+} from '../transfers/transfer-cleanup.js'
+import {
   PURGE_TRANSACTION_TIMEOUT_MS,
   finishClassPurge,
   purgeClassInTx,
@@ -42,6 +46,9 @@ import {
  * que tenía en ellas se borran después, si ya no los apunta nadie, como al
  * salir de una clase (`releaseGeneratedAvatar`): si no, seguirían a la vista en
  * su dirección.
+ *
+ * Sus tareas de exportar e importar se van con la cuenta, y sus ficheros (los
+ * ZIP, las subidas a medias) se borran después de confirmar.
  */
 
 type Db = Prisma.TransactionClient
@@ -146,7 +153,7 @@ export async function deleteUserAccount(
 ): Promise<{ transferred: OwnedClassSuccession[]; purged: number }> {
   // Cada purga lleva su margen, como la de la tarea programada.
   const inTrash = (await ownedTrashedClasses(userId)).length
-  const { succession: transferred, purged, avatars } = await prisma.$transaction(
+  const { succession: transferred, purged, avatars, transfers } = await prisma.$transaction(
     async tx => {
       const succession = await ownedClassesSuccession(userId, tx)
       const blocked = succession.filter(s => !s.successor)
@@ -187,8 +194,10 @@ export async function deleteUserAccount(
         where: { studentId: userId, avatarUrl: { not: null } },
         select: { avatarUrl: true },
       })
+      // Las suyas, a mano y no por la cascada: para saber qué ficheros borrar luego.
+      const transfers = await takeTransfersInTx(tx, { requestedById: userId })
       await tx.user.delete({ where: { id: userId } })
-      return { succession, purged, avatars: avatars.map(e => e.avatarUrl) }
+      return { succession, purged, avatars: avatars.map(e => e.avatarUrl), transfers }
     },
     { timeout: 5_000 + inTrash * PURGE_TRANSACTION_TIMEOUT_MS }
   )
@@ -200,6 +209,7 @@ export async function deleteUserAccount(
   // se pueda borrar queda en el registro del sistema.
   for (const cls of purged) await finishClassPurge(cls)
   for (const avatarUrl of avatars) await releaseGeneratedAvatar(avatarUrl)
+  await discardTransferLeftovers(transfers)
   return { transferred, purged: purged.length }
 }
 

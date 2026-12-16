@@ -34,3 +34,50 @@ export function formatSignedNumber(value: number, language: string): string {
 export function formatCompactNumber(value: number, language: string): string {
   return formatterFor(language, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
 }
+
+const KB = 1000
+const MB = 1000 * KB
+const GB = 1000 * MB
+
+/**
+ * El tamaño de un fichero con su unidad, en el idioma de la app: «12,4 MB»,
+ * «830 kB», «1,2 GB». En unidades decimales, como las cuentan los sistemas.
+ */
+export function formatFileSize(bytes: number, language: string): string {
+  const [value, unit] =
+    bytes >= GB
+      ? [bytes / GB, 'gigabyte']
+      : bytes >= MB
+        ? [bytes / MB, 'megabyte']
+        : [Math.max(bytes, 1) / KB, 'kilobyte']
+  return formatterFor(language, {
+    style: 'unit',
+    unit,
+    unitDisplay: 'short',
+    maximumFractionDigits: value < 10 ? 1 : 0,
+  }).format(value)
+}
+
+const KiB = 1024
+const MiB = 1024 * KiB
+const GiB = 1024 * MiB
+
+/**
+ * Un tope de tamaño fijado en unidades binarias (2 GiB, 50 MiB), dicho como lo
+ * dicen los sistemas que cuentan así: «2 GB», «50 MB». Con `formatFileSize`, el
+ * de 2 GiB saldría «2,1 GB» y parecería un número raro.
+ */
+export function formatSizeLimit(bytes: number, language: string): string {
+  const [value, unit] =
+    bytes >= GiB
+      ? [bytes / GiB, 'gigabyte']
+      : bytes >= MiB
+        ? [bytes / MiB, 'megabyte']
+        : [Math.max(bytes, 1) / KiB, 'kilobyte']
+  return formatterFor(language, {
+    style: 'unit',
+    unit,
+    unitDisplay: 'short',
+    maximumFractionDigits: value < 10 ? 1 : 0,
+  }).format(value)
+}

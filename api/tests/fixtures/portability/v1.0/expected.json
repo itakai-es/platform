@@ -1,0 +1,549 @@
+{
+  "about": "Lo que tiene que dar class.zip al importarlo. No se regenera nunca: ver tests/portability/format-golden.db.test.ts.",
+  "analysis": {
+    "source": "itakai",
+    "formatVersion": "1.0",
+    "appVersion": "0.9.0",
+    "modes": [
+      "new",
+      "restore"
+    ],
+    "counts": {
+      "missions": 4,
+      "enigmas": 5,
+      "hints": 3,
+      "documents": 3,
+      "badges": 2,
+      "shopItems": 3,
+      "behaviors": 2,
+      "files": 4
+    },
+    "missions": [
+      "La llamada",
+      "El viaje",
+      "La prueba",
+      "El regreso"
+    ],
+    "report": [
+      {
+        "code": "file_missing_in_source",
+        "entity": "documents",
+        "ref": "d4",
+        "detail": {
+          "field": "fileUrl",
+          "title": "Perdido"
+        }
+      },
+      {
+        "code": "deadline_past",
+        "entity": "missions",
+        "ref": "m3",
+        "detail": {
+          "deadline": "2020-05-20T10:00:00.000Z",
+          "title": "La prueba"
+        }
+      },
+      {
+        "code": "team_mission",
+        "entity": "missions",
+        "ref": "m2",
+        "detail": {
+          "title": "El viaje"
+        }
+      },
+      {
+        "code": "teachers_not_imported",
+        "entity": "class",
+        "ref": null,
+        "detail": {
+          "teachers": 2
+        }
+      },
+      {
+        "code": "mission_map_on",
+        "entity": "class",
+        "ref": null,
+        "detail": null
+      },
+      {
+        "code": "schedule_past",
+        "entity": "class",
+        "ref": null,
+        "detail": {
+          "slots": 1
+        }
+      }
+    ]
+  },
+  "reports": {
+    "restore": [
+      {
+        "code": "file_missing_in_source",
+        "entity": "documents",
+        "ref": "d4",
+        "detail": {
+          "field": "fileUrl",
+          "title": "Perdido"
+        }
+      },
+      {
+        "code": "deadline_past",
+        "entity": "missions",
+        "ref": "m3",
+        "detail": {
+          "deadline": "2020-05-20T10:00:00.000Z",
+          "title": "La prueba"
+        }
+      },
+      {
+        "code": "team_mission",
+        "entity": "missions",
+        "ref": "m2",
+        "detail": {
+          "title": "El viaje"
+        }
+      },
+      {
+        "code": "teachers_not_imported",
+        "entity": "class",
+        "ref": null,
+        "detail": {
+          "teachers": 2
+        }
+      },
+      {
+        "code": "mission_map_on",
+        "entity": "class",
+        "ref": null,
+        "detail": null
+      },
+      {
+        "code": "schedule_past",
+        "entity": "class",
+        "ref": null,
+        "detail": {
+          "slots": 1
+        }
+      }
+    ],
+    "new": [
+      {
+        "code": "file_missing_in_source",
+        "entity": "documents",
+        "ref": "d4",
+        "detail": {
+          "field": "fileUrl",
+          "title": "Perdido"
+        }
+      },
+      {
+        "code": "team_mission",
+        "entity": "missions",
+        "ref": "m2",
+        "detail": {
+          "title": "El viaje"
+        }
+      },
+      {
+        "code": "teachers_not_imported",
+        "entity": "class",
+        "ref": null,
+        "detail": {
+          "teachers": 2
+        }
+      },
+      {
+        "code": "mission_map_on",
+        "entity": "class",
+        "ref": null,
+        "detail": null
+      },
+      {
+        "code": "schedule_past",
+        "entity": "class",
+        "ref": null,
+        "detail": {
+          "slots": 1
+        }
+      }
+    ]
+  },
+  "class": {
+    "class": {
+      "name": "Clase de referencia",
+      "narrative": "# La isla del faro\n\nUna tripulación busca el faro perdido.",
+      "schedule": "Lunes y miércoles, de 9 a 10",
+      "backgroundImage": {
+        "folder": "covers",
+        "ext": "png",
+        "sha256": "670e18983dbf414b2a2428fbb268cec804d3a00a153722d218b25f0f6bcea583",
+        "size": 608
+      },
+      "subject": "Geografía e Historia",
+      "language": "Castellano",
+      "educationLevel": "Educación Secundaria (ESO)",
+      "province": "Madrid",
+      "settings": {
+        "xp": true,
+        "mana": true,
+        "shop": true,
+        "coins": true,
+        "lives": true,
+        "sounds": false,
+        "rankings": true,
+        "behaviors": true,
+        "missionMap": true,
+        "visualEffects": true
+      },
+      "levelConfig": {
+        "cap": 4,
+        "mode": "custom",
+        "tiers": [
+          {
+            "color": "#336699",
+            "title": "Grumete",
+            "toLevel": 2,
+            "fromLevel": 1
+          },
+          {
+            "color": "#AA3300",
+            "title": "Capitana",
+            "toLevel": 4,
+            "fromLevel": 3
+          }
+        ],
+        "baseXp": 80,
+        "levelXp": [
+          100,
+          150,
+          220
+        ],
+        "exponent": 1.4
+      },
+      "rankingConfig": {
+        "mode": "top",
+        "topN": 3,
+        "types": [
+          "xp",
+          "missions"
+        ],
+        "compare": true
+      },
+      "scheduleConfig": [
+        {
+          "end": "10:00",
+          "ends": {
+            "type": "never"
+          },
+          "freq": "weekly",
+          "start": "09:00",
+          "interval": 1,
+          "weekdays": [
+            0,
+            2
+          ],
+          "overrides": {
+            "2026-10-12": "off"
+          },
+          "startDate": "2026-09-08"
+        },
+        {
+          "end": "13:00",
+          "ends": {
+            "type": "never"
+          },
+          "freq": "none",
+          "start": "12:00",
+          "interval": 1,
+          "weekdays": [],
+          "overrides": {},
+          "startDate": "2020-03-02"
+        }
+      ]
+    },
+    "guide": {
+      "content": "# Guía\n\nCada misión se entrega en su enigma."
+    },
+    "shopItems": [
+      {
+        "name": "Pista extra",
+        "description": "Una pista más en cualquier misión",
+        "price": 20,
+        "active": true,
+        "kind": "reward",
+        "manaCost": 0,
+        "usage": "single",
+        "lifeRestore": 0
+      },
+      {
+        "name": "Elegir sitio",
+        "description": "Para una sesión",
+        "price": 50,
+        "active": false,
+        "kind": "reward",
+        "manaCost": 0,
+        "usage": "unlimited",
+        "lifeRestore": 0
+      },
+      {
+        "name": "Escudo",
+        "description": "Recupera vida",
+        "price": 80,
+        "active": true,
+        "kind": "power",
+        "manaCost": 3,
+        "usage": "single",
+        "lifeRestore": 10
+      }
+    ],
+    "behaviors": [
+      {
+        "kind": "positive",
+        "name": "Ayuda a otra persona",
+        "description": "En clase",
+        "xpDelta": 10,
+        "coinDelta": 5,
+        "manaDelta": 0,
+        "lifeDelta": 0
+      },
+      {
+        "kind": "negative",
+        "name": "Llega tarde",
+        "description": "Sin avisar",
+        "xpDelta": 0,
+        "coinDelta": 0,
+        "manaDelta": -1,
+        "lifeDelta": -10
+      }
+    ],
+    "missions": [
+      {
+        "title": "La llamada",
+        "description": "Lee el mensaje de la botella.",
+        "status": "activa",
+        "rarity": "comun",
+        "deadline": null,
+        "backgroundImage": {
+          "folder": "covers",
+          "ext": "png",
+          "sha256": "670e18983dbf414b2a2428fbb268cec804d3a00a153722d218b25f0f6bcea583",
+          "size": 608
+        },
+        "orderIndex": 0,
+        "id": "m1",
+        "enigmas": [
+          {
+            "title": "Abre la botella",
+            "description": "Cuenta qué dice el mensaje.",
+            "objectives": [
+              "Leer el mensaje",
+              "Resumirlo en tres frases"
+            ],
+            "isOptional": false,
+            "xpReward": 40,
+            "coinReward": 10,
+            "manaReward": 1,
+            "orderIndex": 0
+          },
+          {
+            "title": "Dibuja la botella",
+            "description": null,
+            "objectives": [],
+            "isOptional": true,
+            "xpReward": 20,
+            "coinReward": 0,
+            "manaReward": 0,
+            "orderIndex": 1
+          }
+        ],
+        "hints": [
+          {
+            "content": "Mira el sello del corcho",
+            "orderIndex": 0,
+            "costType": "coins",
+            "cost": 5
+          },
+          {
+            "content": "El mensaje está al revés",
+            "orderIndex": 1,
+            "costType": "xp",
+            "cost": 10
+          }
+        ],
+        "documents": [
+          {
+            "name": "Apuntes",
+            "description": "Para leer antes de empezar",
+            "fileUrl": {
+              "folder": "documents",
+              "ext": "pdf",
+              "sha256": "48164f0e6eead27a1ba03a09f9f280003d737539d5dfba2adadee2ed8461f378",
+              "size": 1256
+            },
+            "fileName": "apuntes.pdf",
+            "fileSize": 1256,
+            "mimeType": "application/pdf",
+            "tags": [
+              "lectura",
+              "inicio"
+            ],
+            "orderIndex": 0,
+            "uploadedAt": "2026-11-02T08:30:00.000Z"
+          },
+          {
+            "name": "Mapa en línea",
+            "description": null,
+            "fileUrl": "https://example.org/mapa",
+            "fileName": "Mapa en línea",
+            "fileSize": 0,
+            "mimeType": "text/html",
+            "tags": [],
+            "orderIndex": 1,
+            "uploadedAt": "2026-11-02T08:30:00.000Z"
+          }
+        ],
+        "badge": {
+          "name": "Lectora de botellas",
+          "description": "Completó la llamada",
+          "imageUrl": {
+            "folder": "badges",
+            "ext": "svg",
+            "sha256": "5b4f2f50cad1a6add2339c4f6fce05bd4970d52aa177c64bcae2a886d7543d83",
+            "size": 110
+          },
+          "rarity": "rare",
+          "category": "missions"
+        }
+      },
+      {
+        "title": "El viaje",
+        "description": "Navega por equipos hasta la isla.",
+        "status": "activa",
+        "rarity": "rara",
+        "deadline": "2099-06-15T10:00:00.000Z",
+        "backgroundImage": "/app/ayuda/mision.svg",
+        "orderIndex": 1,
+        "id": "m2",
+        "enigmas": [
+          {
+            "title": "Traza la ruta",
+            "description": null,
+            "objectives": [
+              "Usar la escala"
+            ],
+            "isOptional": false,
+            "xpReward": 60,
+            "coinReward": 15,
+            "manaReward": 0,
+            "orderIndex": 0
+          }
+        ],
+        "hints": [],
+        "documents": [
+          {
+            "name": "Lecturas",
+            "description": null,
+            "fileUrl": {
+              "folder": "documents",
+              "ext": "txt",
+              "sha256": "9466e68fd288a08572ecb6f5343ef3482e85aa5d34a89ba9b3c648cd2e4c5bf3",
+              "size": 64
+            },
+            "fileName": "lecturas.txt",
+            "fileSize": 64,
+            "mimeType": "text/plain",
+            "tags": [],
+            "orderIndex": 0,
+            "uploadedAt": "2026-11-02T08:30:00.000Z"
+          }
+        ],
+        "badge": {
+          "name": "Campeona del viaje",
+          "description": null,
+          "imageUrl": "/badges/campeon-olimpico.svg",
+          "rarity": "common",
+          "category": "missions"
+        }
+      },
+      {
+        "title": "La prueba",
+        "description": "Descifra el mapa del faro.",
+        "status": "bloqueada",
+        "rarity": "epica",
+        "deadline": "2020-05-20T10:00:00.000Z",
+        "backgroundImage": null,
+        "orderIndex": 2,
+        "id": "m3",
+        "enigmas": [
+          {
+            "title": "Descifra el mapa",
+            "description": null,
+            "objectives": [],
+            "isOptional": false,
+            "xpReward": 80,
+            "coinReward": 0,
+            "manaReward": 2,
+            "orderIndex": 0
+          }
+        ],
+        "hints": [
+          {
+            "content": "El norte está abajo",
+            "orderIndex": 0,
+            "costType": "percent",
+            "cost": 20
+          }
+        ],
+        "documents": [],
+        "badge": null
+      },
+      {
+        "title": "El regreso",
+        "description": null,
+        "status": "activa",
+        "rarity": "legendaria",
+        "deadline": null,
+        "backgroundImage": {
+          "folder": "covers",
+          "ext": "png",
+          "sha256": "670e18983dbf414b2a2428fbb268cec804d3a00a153722d218b25f0f6bcea583",
+          "size": 608
+        },
+        "orderIndex": 3,
+        "id": "m4",
+        "enigmas": [
+          {
+            "title": "Cuenta el viaje",
+            "description": null,
+            "objectives": [
+              "Escribir el diario"
+            ],
+            "isOptional": false,
+            "xpReward": 100,
+            "coinReward": 0,
+            "manaReward": 0,
+            "orderIndex": 0
+          }
+        ],
+        "hints": [],
+        "documents": [],
+        "badge": null
+      }
+    ],
+    "prerequisites": [
+      {
+        "missionId": "m2",
+        "requiredMissionId": "m1"
+      },
+      {
+        "missionId": "m3",
+        "requiredMissionId": "m1"
+      },
+      {
+        "missionId": "m3",
+        "requiredMissionId": "m2"
+      }
+    ],
+    "teamMissions": []
+  }
+}

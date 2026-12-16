@@ -304,6 +304,7 @@ export type UserWhereInput = {
   classTeachersAdded?: Prisma.ClassTeacherListRelationFilter
   classActions?: Prisma.ClassActionLogListRelationFilter
   classActionsTarget?: Prisma.ClassActionLogListRelationFilter
+  classTransfers?: Prisma.ClassTransferListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -357,6 +358,7 @@ export type UserOrderByWithRelationInput = {
   classTeachersAdded?: Prisma.ClassTeacherOrderByRelationAggregateInput
   classActions?: Prisma.ClassActionLogOrderByRelationAggregateInput
   classActionsTarget?: Prisma.ClassActionLogOrderByRelationAggregateInput
+  classTransfers?: Prisma.ClassTransferOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -413,6 +415,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   classTeachersAdded?: Prisma.ClassTeacherListRelationFilter
   classActions?: Prisma.ClassActionLogListRelationFilter
   classActionsTarget?: Prisma.ClassActionLogListRelationFilter
+  classTransfers?: Prisma.ClassTransferListRelationFilter
 }, "id" | "email" | "username">
 
 export type UserOrderByWithAggregationInput = {
@@ -508,6 +511,7 @@ export type UserCreateInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -559,6 +563,7 @@ export type UserUncheckedCreateInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUpdateInput = {
@@ -610,6 +615,7 @@ export type UserUpdateInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -661,6 +667,7 @@ export type UserUncheckedUpdateInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -1385,6 +1392,20 @@ export type UserUpdateOneWithoutTeamAwardsGivenNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutTeamAwardsGivenInput, Prisma.UserUpdateWithoutTeamAwardsGivenInput>, Prisma.UserUncheckedUpdateWithoutTeamAwardsGivenInput>
 }
 
+export type UserCreateNestedOneWithoutClassTransfersInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutClassTransfersInput, Prisma.UserUncheckedCreateWithoutClassTransfersInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutClassTransfersInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutClassTransfersNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutClassTransfersInput, Prisma.UserUncheckedCreateWithoutClassTransfersInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutClassTransfersInput
+  upsert?: Prisma.UserUpsertWithoutClassTransfersInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutClassTransfersInput, Prisma.UserUpdateWithoutClassTransfersInput>, Prisma.UserUncheckedUpdateWithoutClassTransfersInput>
+}
+
 export type UserCreateWithoutCreatedUsersInput = {
   id?: string
   email?: string | null
@@ -1433,6 +1454,7 @@ export type UserCreateWithoutCreatedUsersInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedUsersInput = {
@@ -1483,6 +1505,7 @@ export type UserUncheckedCreateWithoutCreatedUsersInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedUsersInput = {
@@ -1538,6 +1561,7 @@ export type UserCreateWithoutCreatedByInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedByInput = {
@@ -1588,6 +1612,7 @@ export type UserUncheckedCreateWithoutCreatedByInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedByInput = {
@@ -1659,6 +1684,7 @@ export type UserUpdateWithoutCreatedUsersInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedUsersInput = {
@@ -1709,6 +1735,7 @@ export type UserUncheckedUpdateWithoutCreatedUsersInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithWhereUniqueWithoutCreatedByInput = {
@@ -1797,6 +1824,7 @@ export type UserCreateWithoutSettingsInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutSettingsInput = {
@@ -1847,6 +1875,7 @@ export type UserUncheckedCreateWithoutSettingsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutSettingsInput = {
@@ -1913,6 +1942,7 @@ export type UserUpdateWithoutSettingsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSettingsInput = {
@@ -1963,6 +1993,7 @@ export type UserUncheckedUpdateWithoutSettingsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutRefreshTokensInput = {
@@ -2013,6 +2044,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutRefreshTokensInput = {
@@ -2063,6 +2095,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokensInput = {
@@ -2129,6 +2162,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshTokensInput = {
@@ -2179,6 +2213,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutTeacherClassesInput = {
@@ -2229,6 +2264,7 @@ export type UserCreateWithoutTeacherClassesInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutTeacherClassesInput = {
@@ -2279,6 +2315,7 @@ export type UserUncheckedCreateWithoutTeacherClassesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutTeacherClassesInput = {
@@ -2334,6 +2371,7 @@ export type UserCreateWithoutTrashedClassesInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutTrashedClassesInput = {
@@ -2384,6 +2422,7 @@ export type UserUncheckedCreateWithoutTrashedClassesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutTrashedClassesInput = {
@@ -2439,6 +2478,7 @@ export type UserCreateWithoutRecommendedTemplatesInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutRecommendedTemplatesInput = {
@@ -2489,6 +2529,7 @@ export type UserUncheckedCreateWithoutRecommendedTemplatesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutRecommendedTemplatesInput = {
@@ -2544,6 +2585,7 @@ export type UserCreateWithoutHomeClassInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutHomeClassInput = {
@@ -2594,6 +2636,7 @@ export type UserUncheckedCreateWithoutHomeClassInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutHomeClassInput = {
@@ -2665,6 +2708,7 @@ export type UserUpdateWithoutTeacherClassesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTeacherClassesInput = {
@@ -2715,6 +2759,7 @@ export type UserUncheckedUpdateWithoutTeacherClassesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithoutTrashedClassesInput = {
@@ -2776,6 +2821,7 @@ export type UserUpdateWithoutTrashedClassesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTrashedClassesInput = {
@@ -2826,6 +2872,7 @@ export type UserUncheckedUpdateWithoutTrashedClassesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithoutRecommendedTemplatesInput = {
@@ -2887,6 +2934,7 @@ export type UserUpdateWithoutRecommendedTemplatesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRecommendedTemplatesInput = {
@@ -2937,6 +2985,7 @@ export type UserUncheckedUpdateWithoutRecommendedTemplatesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithWhereUniqueWithoutHomeClassInput = {
@@ -3003,6 +3052,7 @@ export type UserCreateWithoutClassTeachersInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutClassTeachersInput = {
@@ -3053,6 +3103,7 @@ export type UserUncheckedCreateWithoutClassTeachersInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutClassTeachersInput = {
@@ -3108,6 +3159,7 @@ export type UserCreateWithoutClassTeachersAddedInput = {
   classTeachers?: Prisma.ClassTeacherCreateNestedManyWithoutUserInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutClassTeachersAddedInput = {
@@ -3158,6 +3210,7 @@ export type UserUncheckedCreateWithoutClassTeachersAddedInput = {
   classTeachers?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutUserInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutClassTeachersAddedInput = {
@@ -3224,6 +3277,7 @@ export type UserUpdateWithoutClassTeachersInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClassTeachersInput = {
@@ -3274,6 +3328,7 @@ export type UserUncheckedUpdateWithoutClassTeachersInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithoutClassTeachersAddedInput = {
@@ -3335,6 +3390,7 @@ export type UserUpdateWithoutClassTeachersAddedInput = {
   classTeachers?: Prisma.ClassTeacherUpdateManyWithoutUserNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClassTeachersAddedInput = {
@@ -3385,6 +3441,7 @@ export type UserUncheckedUpdateWithoutClassTeachersAddedInput = {
   classTeachers?: Prisma.ClassTeacherUncheckedUpdateManyWithoutUserNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutClassActionsInput = {
@@ -3435,6 +3492,7 @@ export type UserCreateWithoutClassActionsInput = {
   classTeachers?: Prisma.ClassTeacherCreateNestedManyWithoutUserInput
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutClassActionsInput = {
@@ -3485,6 +3543,7 @@ export type UserUncheckedCreateWithoutClassActionsInput = {
   classTeachers?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutUserInput
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutClassActionsInput = {
@@ -3540,6 +3599,7 @@ export type UserCreateWithoutClassActionsTargetInput = {
   classTeachers?: Prisma.ClassTeacherCreateNestedManyWithoutUserInput
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutClassActionsTargetInput = {
@@ -3590,6 +3650,7 @@ export type UserUncheckedCreateWithoutClassActionsTargetInput = {
   classTeachers?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutUserInput
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutClassActionsTargetInput = {
@@ -3656,6 +3717,7 @@ export type UserUpdateWithoutClassActionsInput = {
   classTeachers?: Prisma.ClassTeacherUpdateManyWithoutUserNestedInput
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClassActionsInput = {
@@ -3706,6 +3768,7 @@ export type UserUncheckedUpdateWithoutClassActionsInput = {
   classTeachers?: Prisma.ClassTeacherUncheckedUpdateManyWithoutUserNestedInput
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithoutClassActionsTargetInput = {
@@ -3767,6 +3830,7 @@ export type UserUpdateWithoutClassActionsTargetInput = {
   classTeachers?: Prisma.ClassTeacherUpdateManyWithoutUserNestedInput
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClassActionsTargetInput = {
@@ -3817,6 +3881,7 @@ export type UserUncheckedUpdateWithoutClassActionsTargetInput = {
   classTeachers?: Prisma.ClassTeacherUncheckedUpdateManyWithoutUserNestedInput
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutEnrollmentsInput = {
@@ -3867,6 +3932,7 @@ export type UserCreateWithoutEnrollmentsInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutEnrollmentsInput = {
@@ -3917,6 +3983,7 @@ export type UserUncheckedCreateWithoutEnrollmentsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutEnrollmentsInput = {
@@ -3983,6 +4050,7 @@ export type UserUpdateWithoutEnrollmentsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEnrollmentsInput = {
@@ -4033,6 +4101,7 @@ export type UserUncheckedUpdateWithoutEnrollmentsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutShopPurchasesInput = {
@@ -4083,6 +4152,7 @@ export type UserCreateWithoutShopPurchasesInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutShopPurchasesInput = {
@@ -4133,6 +4203,7 @@ export type UserUncheckedCreateWithoutShopPurchasesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutShopPurchasesInput = {
@@ -4199,6 +4270,7 @@ export type UserUpdateWithoutShopPurchasesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutShopPurchasesInput = {
@@ -4249,6 +4321,7 @@ export type UserUncheckedUpdateWithoutShopPurchasesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutShopItemUsesInput = {
@@ -4299,6 +4372,7 @@ export type UserCreateWithoutShopItemUsesInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutShopItemUsesInput = {
@@ -4349,6 +4423,7 @@ export type UserUncheckedCreateWithoutShopItemUsesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutShopItemUsesInput = {
@@ -4415,6 +4490,7 @@ export type UserUpdateWithoutShopItemUsesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutShopItemUsesInput = {
@@ -4465,6 +4541,7 @@ export type UserUncheckedUpdateWithoutShopItemUsesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutEnigmaProgressInput = {
@@ -4515,6 +4592,7 @@ export type UserCreateWithoutEnigmaProgressInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutEnigmaProgressInput = {
@@ -4565,6 +4643,7 @@ export type UserUncheckedCreateWithoutEnigmaProgressInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutEnigmaProgressInput = {
@@ -4631,6 +4710,7 @@ export type UserUpdateWithoutEnigmaProgressInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEnigmaProgressInput = {
@@ -4681,6 +4761,7 @@ export type UserUncheckedUpdateWithoutEnigmaProgressInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutMissionHintUsesInput = {
@@ -4731,6 +4812,7 @@ export type UserCreateWithoutMissionHintUsesInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutMissionHintUsesInput = {
@@ -4781,6 +4863,7 @@ export type UserUncheckedCreateWithoutMissionHintUsesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutMissionHintUsesInput = {
@@ -4847,6 +4930,7 @@ export type UserUpdateWithoutMissionHintUsesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMissionHintUsesInput = {
@@ -4897,6 +4981,7 @@ export type UserUncheckedUpdateWithoutMissionHintUsesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutSubmissionsInput = {
@@ -4947,6 +5032,7 @@ export type UserCreateWithoutSubmissionsInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutSubmissionsInput = {
@@ -4997,6 +5083,7 @@ export type UserUncheckedCreateWithoutSubmissionsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutSubmissionsInput = {
@@ -5052,6 +5139,7 @@ export type UserCreateWithoutSubmissionsReviewedInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutSubmissionsReviewedInput = {
@@ -5102,6 +5190,7 @@ export type UserUncheckedCreateWithoutSubmissionsReviewedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutSubmissionsReviewedInput = {
@@ -5168,6 +5257,7 @@ export type UserUpdateWithoutSubmissionsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSubmissionsInput = {
@@ -5218,6 +5308,7 @@ export type UserUncheckedUpdateWithoutSubmissionsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithoutSubmissionsReviewedInput = {
@@ -5279,6 +5370,7 @@ export type UserUpdateWithoutSubmissionsReviewedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSubmissionsReviewedInput = {
@@ -5329,6 +5421,7 @@ export type UserUncheckedUpdateWithoutSubmissionsReviewedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutMissionProgressInput = {
@@ -5379,6 +5472,7 @@ export type UserCreateWithoutMissionProgressInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutMissionProgressInput = {
@@ -5429,6 +5523,7 @@ export type UserUncheckedCreateWithoutMissionProgressInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutMissionProgressInput = {
@@ -5495,6 +5590,7 @@ export type UserUpdateWithoutMissionProgressInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMissionProgressInput = {
@@ -5545,6 +5641,7 @@ export type UserUncheckedUpdateWithoutMissionProgressInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutCreatedBadgesInput = {
@@ -5595,6 +5692,7 @@ export type UserCreateWithoutCreatedBadgesInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutCreatedBadgesInput = {
@@ -5645,6 +5743,7 @@ export type UserUncheckedCreateWithoutCreatedBadgesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutCreatedBadgesInput = {
@@ -5711,6 +5810,7 @@ export type UserUpdateWithoutCreatedBadgesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedBadgesInput = {
@@ -5761,6 +5861,7 @@ export type UserUncheckedUpdateWithoutCreatedBadgesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutEarnedBadgesInput = {
@@ -5811,6 +5912,7 @@ export type UserCreateWithoutEarnedBadgesInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutEarnedBadgesInput = {
@@ -5861,6 +5963,7 @@ export type UserUncheckedCreateWithoutEarnedBadgesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutEarnedBadgesInput = {
@@ -5927,6 +6030,7 @@ export type UserUpdateWithoutEarnedBadgesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEarnedBadgesInput = {
@@ -5977,6 +6081,7 @@ export type UserUncheckedUpdateWithoutEarnedBadgesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutJoinRequestsInput = {
@@ -6027,6 +6132,7 @@ export type UserCreateWithoutJoinRequestsInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutJoinRequestsInput = {
@@ -6077,6 +6183,7 @@ export type UserUncheckedCreateWithoutJoinRequestsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutJoinRequestsInput = {
@@ -6143,6 +6250,7 @@ export type UserUpdateWithoutJoinRequestsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutJoinRequestsInput = {
@@ -6193,6 +6301,7 @@ export type UserUncheckedUpdateWithoutJoinRequestsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutSentInvitationsInput = {
@@ -6243,6 +6352,7 @@ export type UserCreateWithoutSentInvitationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutSentInvitationsInput = {
@@ -6293,6 +6403,7 @@ export type UserUncheckedCreateWithoutSentInvitationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutSentInvitationsInput = {
@@ -6348,6 +6459,7 @@ export type UserCreateWithoutReceivedInvitationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutReceivedInvitationsInput = {
@@ -6398,6 +6510,7 @@ export type UserUncheckedCreateWithoutReceivedInvitationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutReceivedInvitationsInput = {
@@ -6464,6 +6577,7 @@ export type UserUpdateWithoutSentInvitationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSentInvitationsInput = {
@@ -6514,6 +6628,7 @@ export type UserUncheckedUpdateWithoutSentInvitationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithoutReceivedInvitationsInput = {
@@ -6575,6 +6690,7 @@ export type UserUpdateWithoutReceivedInvitationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReceivedInvitationsInput = {
@@ -6625,6 +6741,7 @@ export type UserUncheckedUpdateWithoutReceivedInvitationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -6675,6 +6792,7 @@ export type UserCreateWithoutNotificationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -6725,6 +6843,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -6791,6 +6910,7 @@ export type UserUpdateWithoutNotificationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -6841,6 +6961,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutActivitiesInput = {
@@ -6891,6 +7012,7 @@ export type UserCreateWithoutActivitiesInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutActivitiesInput = {
@@ -6941,6 +7063,7 @@ export type UserUncheckedCreateWithoutActivitiesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutActivitiesInput = {
@@ -6996,6 +7119,7 @@ export type UserCreateWithoutActivitiesActedInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutActivitiesActedInput = {
@@ -7046,6 +7170,7 @@ export type UserUncheckedCreateWithoutActivitiesActedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutActivitiesActedInput = {
@@ -7112,6 +7237,7 @@ export type UserUpdateWithoutActivitiesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutActivitiesInput = {
@@ -7162,6 +7288,7 @@ export type UserUncheckedUpdateWithoutActivitiesInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithoutActivitiesActedInput = {
@@ -7223,6 +7350,7 @@ export type UserUpdateWithoutActivitiesActedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutActivitiesActedInput = {
@@ -7273,6 +7401,7 @@ export type UserUncheckedUpdateWithoutActivitiesActedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -7323,6 +7452,7 @@ export type UserCreateWithoutConversationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -7373,6 +7503,7 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -7439,6 +7570,7 @@ export type UserUpdateWithoutConversationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -7489,6 +7621,7 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutBehaviorsAppliedInput = {
@@ -7539,6 +7672,7 @@ export type UserCreateWithoutBehaviorsAppliedInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutBehaviorsAppliedInput = {
@@ -7589,6 +7723,7 @@ export type UserUncheckedCreateWithoutBehaviorsAppliedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutBehaviorsAppliedInput = {
@@ -7644,6 +7779,7 @@ export type UserCreateWithoutBehaviorsReceivedInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutBehaviorsReceivedInput = {
@@ -7694,6 +7830,7 @@ export type UserUncheckedCreateWithoutBehaviorsReceivedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutBehaviorsReceivedInput = {
@@ -7760,6 +7897,7 @@ export type UserUpdateWithoutBehaviorsAppliedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBehaviorsAppliedInput = {
@@ -7810,6 +7948,7 @@ export type UserUncheckedUpdateWithoutBehaviorsAppliedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithoutBehaviorsReceivedInput = {
@@ -7871,6 +8010,7 @@ export type UserUpdateWithoutBehaviorsReceivedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBehaviorsReceivedInput = {
@@ -7921,6 +8061,7 @@ export type UserUncheckedUpdateWithoutBehaviorsReceivedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutAttendanceTakenInput = {
@@ -7971,6 +8112,7 @@ export type UserCreateWithoutAttendanceTakenInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutAttendanceTakenInput = {
@@ -8021,6 +8163,7 @@ export type UserUncheckedCreateWithoutAttendanceTakenInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutAttendanceTakenInput = {
@@ -8087,6 +8230,7 @@ export type UserUpdateWithoutAttendanceTakenInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAttendanceTakenInput = {
@@ -8137,6 +8281,7 @@ export type UserUncheckedUpdateWithoutAttendanceTakenInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutAttendanceUpdatedInput = {
@@ -8187,6 +8332,7 @@ export type UserCreateWithoutAttendanceUpdatedInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutAttendanceUpdatedInput = {
@@ -8237,6 +8383,7 @@ export type UserUncheckedCreateWithoutAttendanceUpdatedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutAttendanceUpdatedInput = {
@@ -8303,6 +8450,7 @@ export type UserUpdateWithoutAttendanceUpdatedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAttendanceUpdatedInput = {
@@ -8353,6 +8501,7 @@ export type UserUncheckedUpdateWithoutAttendanceUpdatedInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutTeamAwardsGivenInput = {
@@ -8403,6 +8552,7 @@ export type UserCreateWithoutTeamAwardsGivenInput = {
   classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutTeamAwardsGivenInput = {
@@ -8453,6 +8603,7 @@ export type UserUncheckedCreateWithoutTeamAwardsGivenInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
   classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+  classTransfers?: Prisma.ClassTransferUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutTeamAwardsGivenInput = {
@@ -8519,6 +8670,7 @@ export type UserUpdateWithoutTeamAwardsGivenInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTeamAwardsGivenInput = {
@@ -8565,6 +8717,227 @@ export type UserUncheckedUpdateWithoutTeamAwardsGivenInput = {
   behaviorsReceived?: Prisma.BehaviorApplicationUncheckedUpdateManyWithoutStudentNestedInput
   attendanceTaken?: Prisma.AttendanceSessionUncheckedUpdateManyWithoutTakenByNestedInput
   attendanceUpdated?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutUpdatedByNestedInput
+  classTeachers?: Prisma.ClassTeacherUncheckedUpdateManyWithoutUserNestedInput
+  classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
+  classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
+  classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserCreateWithoutClassTransfersInput = {
+  id?: string
+  email?: string | null
+  username?: string | null
+  passwordHash: string
+  name: string
+  role?: $Enums.UserRole | null
+  accountType?: $Enums.UserAccountType
+  isOnboarded?: boolean
+  status?: $Enums.UserStatus
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  avatar?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  createdBy?: Prisma.UserCreateNestedOneWithoutCreatedUsersInput
+  createdUsers?: Prisma.UserCreateNestedManyWithoutCreatedByInput
+  homeClass?: Prisma.ClassCreateNestedOneWithoutHomeStudentsInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  teacherClasses?: Prisma.ClassCreateNestedManyWithoutTeacherInput
+  trashedClasses?: Prisma.ClassCreateNestedManyWithoutDeletedByInput
+  recommendedTemplates?: Prisma.ClassCreateNestedManyWithoutRecommendedByInput
+  enrollments?: Prisma.ClassEnrollmentCreateNestedManyWithoutStudentInput
+  createdBadges?: Prisma.BadgeCreateNestedManyWithoutTeacherInput
+  earnedBadges?: Prisma.StudentBadgeCreateNestedManyWithoutStudentInput
+  missionProgress?: Prisma.StudentMissionProgressCreateNestedManyWithoutStudentInput
+  enigmaProgress?: Prisma.StudentEnigmaProgressCreateNestedManyWithoutStudentInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  activities?: Prisma.ActivityCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ChatConversationCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestCreateNestedManyWithoutStudentInput
+  sentInvitations?: Prisma.InvitationCreateNestedManyWithoutTeacherInput
+  receivedInvitations?: Prisma.InvitationCreateNestedManyWithoutStudentInput
+  submissions?: Prisma.EnigmaSubmissionCreateNestedManyWithoutStudentInput
+  settings?: Prisma.UserSettingsCreateNestedOneWithoutUserInput
+  shopPurchases?: Prisma.ShopPurchaseCreateNestedManyWithoutStudentInput
+  shopItemUses?: Prisma.ShopItemUseCreateNestedManyWithoutStudentInput
+  missionHintUses?: Prisma.MissionHintUseCreateNestedManyWithoutStudentInput
+  behaviorsApplied?: Prisma.BehaviorApplicationCreateNestedManyWithoutTeacherInput
+  submissionsReviewed?: Prisma.EnigmaSubmissionCreateNestedManyWithoutReviewedByInput
+  activitiesActed?: Prisma.ActivityCreateNestedManyWithoutActorInput
+  behaviorsReceived?: Prisma.BehaviorApplicationCreateNestedManyWithoutStudentInput
+  attendanceTaken?: Prisma.AttendanceSessionCreateNestedManyWithoutTakenByInput
+  attendanceUpdated?: Prisma.AttendanceRecordCreateNestedManyWithoutUpdatedByInput
+  teamAwardsGiven?: Prisma.TeamAwardCreateNestedManyWithoutTeacherInput
+  classTeachers?: Prisma.ClassTeacherCreateNestedManyWithoutUserInput
+  classTeachersAdded?: Prisma.ClassTeacherCreateNestedManyWithoutAddedByInput
+  classActions?: Prisma.ClassActionLogCreateNestedManyWithoutActorInput
+  classActionsTarget?: Prisma.ClassActionLogCreateNestedManyWithoutTargetUserInput
+}
+
+export type UserUncheckedCreateWithoutClassTransfersInput = {
+  id?: string
+  email?: string | null
+  username?: string | null
+  passwordHash: string
+  name: string
+  role?: $Enums.UserRole | null
+  accountType?: $Enums.UserAccountType
+  isOnboarded?: boolean
+  status?: $Enums.UserStatus
+  createdById?: string | null
+  homeClassId?: string | null
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  avatar?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  createdUsers?: Prisma.UserUncheckedCreateNestedManyWithoutCreatedByInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  teacherClasses?: Prisma.ClassUncheckedCreateNestedManyWithoutTeacherInput
+  trashedClasses?: Prisma.ClassUncheckedCreateNestedManyWithoutDeletedByInput
+  recommendedTemplates?: Prisma.ClassUncheckedCreateNestedManyWithoutRecommendedByInput
+  enrollments?: Prisma.ClassEnrollmentUncheckedCreateNestedManyWithoutStudentInput
+  createdBadges?: Prisma.BadgeUncheckedCreateNestedManyWithoutTeacherInput
+  earnedBadges?: Prisma.StudentBadgeUncheckedCreateNestedManyWithoutStudentInput
+  missionProgress?: Prisma.StudentMissionProgressUncheckedCreateNestedManyWithoutStudentInput
+  enigmaProgress?: Prisma.StudentEnigmaProgressUncheckedCreateNestedManyWithoutStudentInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  activities?: Prisma.ActivityUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ChatConversationUncheckedCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestUncheckedCreateNestedManyWithoutStudentInput
+  sentInvitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutTeacherInput
+  receivedInvitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutStudentInput
+  submissions?: Prisma.EnigmaSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  settings?: Prisma.UserSettingsUncheckedCreateNestedOneWithoutUserInput
+  shopPurchases?: Prisma.ShopPurchaseUncheckedCreateNestedManyWithoutStudentInput
+  shopItemUses?: Prisma.ShopItemUseUncheckedCreateNestedManyWithoutStudentInput
+  missionHintUses?: Prisma.MissionHintUseUncheckedCreateNestedManyWithoutStudentInput
+  behaviorsApplied?: Prisma.BehaviorApplicationUncheckedCreateNestedManyWithoutTeacherInput
+  submissionsReviewed?: Prisma.EnigmaSubmissionUncheckedCreateNestedManyWithoutReviewedByInput
+  activitiesActed?: Prisma.ActivityUncheckedCreateNestedManyWithoutActorInput
+  behaviorsReceived?: Prisma.BehaviorApplicationUncheckedCreateNestedManyWithoutStudentInput
+  attendanceTaken?: Prisma.AttendanceSessionUncheckedCreateNestedManyWithoutTakenByInput
+  attendanceUpdated?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutUpdatedByInput
+  teamAwardsGiven?: Prisma.TeamAwardUncheckedCreateNestedManyWithoutTeacherInput
+  classTeachers?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutUserInput
+  classTeachersAdded?: Prisma.ClassTeacherUncheckedCreateNestedManyWithoutAddedByInput
+  classActions?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutActorInput
+  classActionsTarget?: Prisma.ClassActionLogUncheckedCreateNestedManyWithoutTargetUserInput
+}
+
+export type UserCreateOrConnectWithoutClassTransfersInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutClassTransfersInput, Prisma.UserUncheckedCreateWithoutClassTransfersInput>
+}
+
+export type UserUpsertWithoutClassTransfersInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutClassTransfersInput, Prisma.UserUncheckedUpdateWithoutClassTransfersInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutClassTransfersInput, Prisma.UserUncheckedCreateWithoutClassTransfersInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutClassTransfersInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutClassTransfersInput, Prisma.UserUncheckedUpdateWithoutClassTransfersInput>
+}
+
+export type UserUpdateWithoutClassTransfersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableEnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole | null
+  accountType?: Prisma.EnumUserAccountTypeFieldUpdateOperationsInput | $Enums.UserAccountType
+  isOnboarded?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avatar?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdBy?: Prisma.UserUpdateOneWithoutCreatedUsersNestedInput
+  createdUsers?: Prisma.UserUpdateManyWithoutCreatedByNestedInput
+  homeClass?: Prisma.ClassUpdateOneWithoutHomeStudentsNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  teacherClasses?: Prisma.ClassUpdateManyWithoutTeacherNestedInput
+  trashedClasses?: Prisma.ClassUpdateManyWithoutDeletedByNestedInput
+  recommendedTemplates?: Prisma.ClassUpdateManyWithoutRecommendedByNestedInput
+  enrollments?: Prisma.ClassEnrollmentUpdateManyWithoutStudentNestedInput
+  createdBadges?: Prisma.BadgeUpdateManyWithoutTeacherNestedInput
+  earnedBadges?: Prisma.StudentBadgeUpdateManyWithoutStudentNestedInput
+  missionProgress?: Prisma.StudentMissionProgressUpdateManyWithoutStudentNestedInput
+  enigmaProgress?: Prisma.StudentEnigmaProgressUpdateManyWithoutStudentNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  activities?: Prisma.ActivityUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ChatConversationUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUpdateManyWithoutStudentNestedInput
+  sentInvitations?: Prisma.InvitationUpdateManyWithoutTeacherNestedInput
+  receivedInvitations?: Prisma.InvitationUpdateManyWithoutStudentNestedInput
+  submissions?: Prisma.EnigmaSubmissionUpdateManyWithoutStudentNestedInput
+  settings?: Prisma.UserSettingsUpdateOneWithoutUserNestedInput
+  shopPurchases?: Prisma.ShopPurchaseUpdateManyWithoutStudentNestedInput
+  shopItemUses?: Prisma.ShopItemUseUpdateManyWithoutStudentNestedInput
+  missionHintUses?: Prisma.MissionHintUseUpdateManyWithoutStudentNestedInput
+  behaviorsApplied?: Prisma.BehaviorApplicationUpdateManyWithoutTeacherNestedInput
+  submissionsReviewed?: Prisma.EnigmaSubmissionUpdateManyWithoutReviewedByNestedInput
+  activitiesActed?: Prisma.ActivityUpdateManyWithoutActorNestedInput
+  behaviorsReceived?: Prisma.BehaviorApplicationUpdateManyWithoutStudentNestedInput
+  attendanceTaken?: Prisma.AttendanceSessionUpdateManyWithoutTakenByNestedInput
+  attendanceUpdated?: Prisma.AttendanceRecordUpdateManyWithoutUpdatedByNestedInput
+  teamAwardsGiven?: Prisma.TeamAwardUpdateManyWithoutTeacherNestedInput
+  classTeachers?: Prisma.ClassTeacherUpdateManyWithoutUserNestedInput
+  classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
+  classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
+  classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutClassTransfersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableEnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole | null
+  accountType?: Prisma.EnumUserAccountTypeFieldUpdateOperationsInput | $Enums.UserAccountType
+  isOnboarded?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  homeClassId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avatar?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdUsers?: Prisma.UserUncheckedUpdateManyWithoutCreatedByNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  teacherClasses?: Prisma.ClassUncheckedUpdateManyWithoutTeacherNestedInput
+  trashedClasses?: Prisma.ClassUncheckedUpdateManyWithoutDeletedByNestedInput
+  recommendedTemplates?: Prisma.ClassUncheckedUpdateManyWithoutRecommendedByNestedInput
+  enrollments?: Prisma.ClassEnrollmentUncheckedUpdateManyWithoutStudentNestedInput
+  createdBadges?: Prisma.BadgeUncheckedUpdateManyWithoutTeacherNestedInput
+  earnedBadges?: Prisma.StudentBadgeUncheckedUpdateManyWithoutStudentNestedInput
+  missionProgress?: Prisma.StudentMissionProgressUncheckedUpdateManyWithoutStudentNestedInput
+  enigmaProgress?: Prisma.StudentEnigmaProgressUncheckedUpdateManyWithoutStudentNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  activities?: Prisma.ActivityUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ChatConversationUncheckedUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUncheckedUpdateManyWithoutStudentNestedInput
+  sentInvitations?: Prisma.InvitationUncheckedUpdateManyWithoutTeacherNestedInput
+  receivedInvitations?: Prisma.InvitationUncheckedUpdateManyWithoutStudentNestedInput
+  submissions?: Prisma.EnigmaSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  settings?: Prisma.UserSettingsUncheckedUpdateOneWithoutUserNestedInput
+  shopPurchases?: Prisma.ShopPurchaseUncheckedUpdateManyWithoutStudentNestedInput
+  shopItemUses?: Prisma.ShopItemUseUncheckedUpdateManyWithoutStudentNestedInput
+  missionHintUses?: Prisma.MissionHintUseUncheckedUpdateManyWithoutStudentNestedInput
+  behaviorsApplied?: Prisma.BehaviorApplicationUncheckedUpdateManyWithoutTeacherNestedInput
+  submissionsReviewed?: Prisma.EnigmaSubmissionUncheckedUpdateManyWithoutReviewedByNestedInput
+  activitiesActed?: Prisma.ActivityUncheckedUpdateManyWithoutActorNestedInput
+  behaviorsReceived?: Prisma.BehaviorApplicationUncheckedUpdateManyWithoutStudentNestedInput
+  attendanceTaken?: Prisma.AttendanceSessionUncheckedUpdateManyWithoutTakenByNestedInput
+  attendanceUpdated?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutUpdatedByNestedInput
+  teamAwardsGiven?: Prisma.TeamAwardUncheckedUpdateManyWithoutTeacherNestedInput
   classTeachers?: Prisma.ClassTeacherUncheckedUpdateManyWithoutUserNestedInput
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
@@ -8637,6 +9010,7 @@ export type UserUpdateWithoutCreatedByInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedByInput = {
@@ -8687,6 +9061,7 @@ export type UserUncheckedUpdateWithoutCreatedByInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutCreatedByInput = {
@@ -8773,6 +9148,7 @@ export type UserUpdateWithoutHomeClassInput = {
   classTeachersAdded?: Prisma.ClassTeacherUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutHomeClassInput = {
@@ -8823,6 +9199,7 @@ export type UserUncheckedUpdateWithoutHomeClassInput = {
   classTeachersAdded?: Prisma.ClassTeacherUncheckedUpdateManyWithoutAddedByNestedInput
   classActions?: Prisma.ClassActionLogUncheckedUpdateManyWithoutActorNestedInput
   classActionsTarget?: Prisma.ClassActionLogUncheckedUpdateManyWithoutTargetUserNestedInput
+  classTransfers?: Prisma.ClassTransferUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutHomeClassInput = {
@@ -8880,6 +9257,7 @@ export type UserCountOutputType = {
   classTeachersAdded: number
   classActions: number
   classActionsTarget: number
+  classTransfers: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -8914,6 +9292,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   classTeachersAdded?: boolean | UserCountOutputTypeCountClassTeachersAddedArgs
   classActions?: boolean | UserCountOutputTypeCountClassActionsArgs
   classActionsTarget?: boolean | UserCountOutputTypeCountClassActionsTargetArgs
+  classTransfers?: boolean | UserCountOutputTypeCountClassTransfersArgs
 }
 
 /**
@@ -9143,6 +9522,13 @@ export type UserCountOutputTypeCountClassActionsTargetArgs<ExtArgs extends runti
   where?: Prisma.ClassActionLogWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountClassTransfersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ClassTransferWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -9195,6 +9581,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   classTeachersAdded?: boolean | Prisma.User$classTeachersAddedArgs<ExtArgs>
   classActions?: boolean | Prisma.User$classActionsArgs<ExtArgs>
   classActionsTarget?: boolean | Prisma.User$classActionsTargetArgs<ExtArgs>
+  classTransfers?: boolean | Prisma.User$classTransfersArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -9295,6 +9682,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   classTeachersAdded?: boolean | Prisma.User$classTeachersAddedArgs<ExtArgs>
   classActions?: boolean | Prisma.User$classActionsArgs<ExtArgs>
   classActionsTarget?: boolean | Prisma.User$classActionsTargetArgs<ExtArgs>
+  classTransfers?: boolean | Prisma.User$classTransfersArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -9343,6 +9731,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     classTeachersAdded: Prisma.$ClassTeacherPayload<ExtArgs>[]
     classActions: Prisma.$ClassActionLogPayload<ExtArgs>[]
     classActionsTarget: Prisma.$ClassActionLogPayload<ExtArgs>[]
+    classTransfers: Prisma.$ClassTransferPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -9794,6 +10183,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   classTeachersAdded<T extends Prisma.User$classTeachersAddedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$classTeachersAddedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClassTeacherPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   classActions<T extends Prisma.User$classActionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$classActionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClassActionLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   classActionsTarget<T extends Prisma.User$classActionsTargetArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$classActionsTargetArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClassActionLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  classTransfers<T extends Prisma.User$classTransfersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$classTransfersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClassTransferPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -11038,6 +11428,30 @@ export type User$classActionsTargetArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.ClassActionLogScalarFieldEnum | Prisma.ClassActionLogScalarFieldEnum[]
+}
+
+/**
+ * User.classTransfers
+ */
+export type User$classTransfersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ClassTransfer
+   */
+  select?: Prisma.ClassTransferSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ClassTransfer
+   */
+  omit?: Prisma.ClassTransferOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ClassTransferInclude<ExtArgs> | null
+  where?: Prisma.ClassTransferWhereInput
+  orderBy?: Prisma.ClassTransferOrderByWithRelationInput | Prisma.ClassTransferOrderByWithRelationInput[]
+  cursor?: Prisma.ClassTransferWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ClassTransferScalarFieldEnum | Prisma.ClassTransferScalarFieldEnum[]
 }
 
 /**

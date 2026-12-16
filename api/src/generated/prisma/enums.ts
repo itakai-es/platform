@@ -126,7 +126,10 @@ export const NotificationType = {
   class_teacher_changed: 'class_teacher_changed',
   class_teacher_removed: 'class_teacher_removed',
   class_ownership_received: 'class_ownership_received',
-  class_purge_soon: 'class_purge_soon'
+  class_purge_soon: 'class_purge_soon',
+  class_export_ready: 'class_export_ready',
+  class_import_done: 'class_import_done',
+  class_import_failed: 'class_import_failed'
 } as const
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
@@ -247,3 +250,23 @@ export const HelpArea = {
 } as const
 
 export type HelpArea = (typeof HelpArea)[keyof typeof HelpArea]
+
+
+export const ClassTransferKind = {
+  export: 'export',
+  import: 'import'
+} as const
+
+export type ClassTransferKind = (typeof ClassTransferKind)[keyof typeof ClassTransferKind]
+
+
+export const ClassTransferStatus = {
+  uploading: 'uploading',
+  queued: 'queued',
+  running: 'running',
+  done: 'done',
+  failed: 'failed',
+  expired: 'expired'
+} as const
+
+export type ClassTransferStatus = (typeof ClassTransferStatus)[keyof typeof ClassTransferStatus]

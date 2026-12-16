@@ -6,6 +6,7 @@ import multipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
 import { join } from 'path'
 import { env } from './config/env.js'
+import { API_VERSION } from './config/version.js'
 import { getDomainSettings, getGeneralSettings } from './modules/settings/settings.service.js'
 import { publicConfigRoutes } from './modules/settings/public.routes.js'
 import { authRoutes, onboardingRoutes } from './modules/auth/auth.routes.js'
@@ -24,9 +25,14 @@ import { publicHelpRoutes, adminHelpRoutes } from './modules/help/help.routes.js
 import { registerHelpVisitJobs } from './modules/help/help-visits.service.js'
 import { publicTemplateRoutes } from './modules/templates/templates.routes.js'
 import { filesRoutes } from './modules/files/files.routes.js'
+import { transfersRoutes } from './modules/transfers/transfers.routes.js'
 import { isPublicUploadPath } from './modules/storage/storage.service.js'
 import { registerNotificationJobs } from './modules/notifications/notifications.jobs.js'
 import { registerClassTrashJobs } from './modules/teachers/class-trash.jobs.js'
+import { registerClassTransferJobs } from './modules/transfers/transfers.jobs.js'
+import { registerClassExportHandler } from './modules/portability/class-export.js'
+import { registerClassImportHandler } from './modules/portability/class-import.js'
+import { classImportRoutes } from './modules/transfers/class-import.routes.js'
 import { startScheduler, stopScheduler } from './utils/scheduler.js'
 import { HttpError } from './utils/errors.js'
 import { authenticate, sessionGate } from './utils/session-gate.js'
@@ -259,7 +265,7 @@ async function buildServer() {
   fastify.get('/', async () => {
     return {
       name: 'ITAKAI API',
-      version: '1.0.0',
+      version: API_VERSION,
       status: 'running',
       timestamp: new Date().toISOString(),
     }
@@ -282,6 +288,15 @@ async function buildServer() {
   await fastify.register(profileRoutes, { prefix: '/profile' })
   // Ficheros privados (entregas y documentos de misión), con comprobación de acceso.
   await fastify.register(filesRoutes, { prefix: '/files' })
+  // Tareas de exportar e importar clases (bloque 7): su estado y el enlace del ZIP.
+  // El manejador de exportar va siempre: el ejecutor arranca al encolar, haya
+  // planificador o no.
+  registerClassExportHandler()
+  registerClassImportHandler()
+  await fastify.register(transfersRoutes, { prefix: '/transfers' })
+  // Importar una clase desde un archivo: la subida por trozos, el análisis y
+  // empezar. Bajo `/teacher`, pero aparte: también para la administración.
+  await fastify.register(classImportRoutes, { prefix: '/teacher' })
   // Centro de ayuda: la parte pública no pide sesión (cuelga de la landing).
   await fastify.register(publicHelpRoutes, { prefix: '/public/help' })
   await fastify.register(adminHelpRoutes, { prefix: '/admin/help' })
@@ -298,12 +313,14 @@ async function start() {
     const server = await buildServer()
 
     // Tareas periódicas (recordatorios de entrega, limpieza de avisos, purga de
-    // la papelera de clases). Se pueden desactivar con SCHEDULER_ENABLED=false
+    // la papelera de clases, la cola de exportar e importar clases y su limpieza).
+    // La cola arranca también al encolar, aunque estén apagadas. Se pueden desactivar con SCHEDULER_ENABLED=false
     // (útil si algún día hay más de una instancia y solo una debe ejecutarlas). El hook de apagado se
     // registra antes de escuchar: Fastify no admite `addHook` una vez arrancado.
     if (env.SCHEDULER_ENABLED) {
       registerNotificationJobs()
       registerClassTrashJobs()
+      registerClassTransferJobs()
       registerHelpVisitJobs()
       server.addHook('onClose', async () => stopScheduler())
     }

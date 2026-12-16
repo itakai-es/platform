@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { ManagedCredentials } from '~/types/auth.types'
+import type { DuplicateOptions } from '~/components/organisms/DuplicateClassModal.vue'
 import { teacherClassesQuery } from '~/utils/teacher-classes'
 import type {
   ClassAccess,
@@ -620,20 +621,12 @@ export const useTeacherStore = defineStore('teacher', () => {
 
   /**
    * Duplica una clase propia (crea una copia independiente). `options` elige qué
-   * partes copiar (narrativa, funcionalidades, tienda, comportamientos, misiones).
-   * Devuelve la clase nueva; los listados de clases se vuelven a pedir en la
-   * próxima visita, y el que esté a la vista lo refresca la página.
+   * partes copiar (narrativa, funcionalidades, tienda, comportamientos, misiones
+   * y, con ellas, sus documentos e insignias). Devuelve la clase nueva; los
+   * listados de clases se vuelven a pedir en la próxima visita, y el que esté a
+   * la vista lo refresca la página.
    */
-  async function duplicateClass(
-    classId: string,
-    options?: {
-      narrative: boolean
-      features: boolean
-      shop: boolean
-      behaviors: boolean
-      missions: boolean
-    }
-  ) {
+  async function duplicateClass(classId: string, options?: DuplicateOptions) {
     const config = useRuntimeConfig()
     const response = await $fetch<{ class: { id: string; name: string }; message: string }>(
       `${config.public.apiBase}/teacher/classes/${classId}/duplicate`,

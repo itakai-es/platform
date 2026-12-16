@@ -532,6 +532,13 @@
       "copied": "Copiat al porta-retalls",
       "error": "No s'ha pogut copiar"
     },
+    "file_drop": {
+      "drop": "Arrossega ací el fitxer o polsa per a triar-lo",
+      "change": "Triar un altre fitxer",
+      "chosen": "Fitxer triat: {name}, {size}",
+      "invalid_type": "Este tipus de fitxer no s’admet. Tria’n un d’estos: {types}.",
+      "too_large": "El fitxer pesa més de {max}, el màxim que s’admet."
+    },
     "change_password": {
       "title": "Contrasenya",
       "current_password": "Contrasenya actual",

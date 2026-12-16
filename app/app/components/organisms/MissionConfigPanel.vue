@@ -8,6 +8,7 @@
           id="mission-cfg-title"
           v-model="form.title"
           :label="t('teacher.missions.detail.settings.title_label')"
+          :maxlength="MISSION_TEXT_LIMITS.title"
           required
         />
         <FormField
@@ -193,6 +194,7 @@ import {
   type PrerequisiteChoice,
 } from '~/utils/mission-path'
 import { teacherMissionStatus } from '~/utils/mission-teacher-status'
+import { MISSION_TEXT_LIMITS } from '~/utils/design-limits'
 import type { MissionPrerequisite } from '~/types/mission.types'
 
 type MissionRarity = 'comun' | 'rara' | 'epica' | 'legendaria'

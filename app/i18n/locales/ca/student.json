@@ -406,7 +406,6 @@
       "submission_modal": {
         "title": "Lliurar enigma",
         "file_label": "Fitxer de lliurament",
-        "file_required": "*",
         "drag_hint": "Arrossega el teu fitxer aquí o fes clic per seleccionar",
         "file_types": "ZIP, RAR, 7Z (max. 50MB)",
         "cancel_button": "Cancel·lar",

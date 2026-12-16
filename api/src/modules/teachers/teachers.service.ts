@@ -33,20 +33,28 @@ import { accountHandle } from '../../utils/identity.js'
 import { DEFAULT_AVATARS } from '../../utils/enrollment.js'
 import { ACTIVITY_ACTOR_INCLUDE, WALL_ACTIVITY_WHERE, activityActor } from '../../utils/activity.js'
 import { countClassesAwaitingReview } from '../../utils/pending-review.js'
-import { assignableBadgesWhere, manageableBadgesWhere } from '../../utils/badge-access.js'
+import {
+  assignableBadgesWhere,
+  lockMissionsForBadge,
+  manageableBadgesWhere,
+  releaseMissionBadge,
+} from '../../utils/badge-access.js'
 import {
   manageableHomeClasses,
   UNUSED_ACCOUNT_SELECT,
   unusedAccountHomeClass,
 } from './class-students.service.js'
+import { copyMissionInto, lockSourceClass, type MissionCopyOptions } from './mission-copy.js'
 import {
-  MISSION_COPY_INCLUDE,
-  copyMissionInto,
-  lockSourceClass,
+  createClassFromSnapshot,
+  readClassSnapshot,
   readMissionForCopy,
-  type MissionCopyOptions,
-  type MissionCopySource,
-} from './mission-copy.js'
+  snapshotTransaction,
+  type ClassSnapshot,
+  type SnapshotFile,
+  type SnapshotParts,
+} from '../portability/snapshot.js'
+import { fileTable } from '../portability/fields.js'
 import {
   findTemplate,
   findTemplates,
@@ -75,12 +83,8 @@ import {
 } from '../../utils/ranking-config.js'
 import { assertClassWritable } from '../../utils/class-writable.js'
 import { MISSION_ORDER, nextMissionOrderIndex } from '../../utils/mission-order.js'
-import {
-  classPathEdges,
-  lockMissionPath,
-  pathOrder,
-  placeAfterPrerequisites,
-} from '../../utils/mission-path.js'
+import { lockMissionPath, placeAfterPrerequisites } from '../../utils/mission-path.js'
+import { assertTextWithin, GUIDE_TEXT_LIMIT } from '../../utils/design-rules.js'
 import { classMatrix } from '../analytics/class-matrix.js'
 import { countsForProgress } from '../analytics/definitions.js'
 import {
@@ -100,6 +104,12 @@ export interface ClassCopyOptions {
   shop: boolean
   behaviors: boolean
   missions: boolean
+  /**
+   * Con las misiones: sus documentos (compartiendo fichero con el origen) y su
+   * insignia, copiada como insignia nueva de quien copia. Sin decir nada, no:
+   * es como ha duplicado siempre la API; la pantalla la manda marcada.
+   */
+  documentsAndBadges?: boolean
 }
 
 /** Lo que se puede cambiar de una clase, para apuntar en el registro qué se tocó. */
@@ -190,6 +200,57 @@ async function assertClassFields(
   }
 }
 
+/** Qué hay que leer del origen para copiar con `options`: lo demás ni se lee. */
+function copyParts(options: ClassCopyOptions): SnapshotParts {
+  const extras = options.missions && options.documentsAndBadges === true
+  return {
+    guide: false,
+    shop: options.shop,
+    behaviors: options.behaviors,
+    missions: options.missions,
+    documents: extras,
+    badges: extras,
+  }
+}
+
+/**
+ * La instantánea del origen recortada a lo que se lleva una copia con
+ * `options` (ver `copyClass`): el nombre con «(copia)», recortado para que
+ * quepa en el tope, y sin lo que es del origen y no del diseño que se copia: la
+ * guía, el horario y los metadatos de filtro (asignatura, idioma, nivel y
+ * provincia). Sin las funcionalidades, los ajustes de serie y sin niveles ni
+ * ranking propios; sin la tienda, sin ninguna (tampoco la de serie de una clase
+ * nueva).
+ */
+function copySnapshot(source: ClassSnapshot, options: ClassCopyOptions): ClassSnapshot {
+  const { class: cls } = source
+  const extras = options.missions && options.documentsAndBadges === true
+  return {
+    class: {
+      name: `${clipChars(cls.name, CLASS_TEXT_LIMITS.name.max - COPY_SUFFIX.length)}${COPY_SUFFIX}`,
+      narrative: options.narrative ? cls.narrative : null,
+      backgroundImage: options.narrative ? cls.backgroundImage : null,
+      settings: options.features ? cls.settings : { ...DEFAULT_CLASS_SETTINGS },
+      levelConfig: options.features ? cls.levelConfig : null,
+      rankingConfig: options.features ? cls.rankingConfig : null,
+      schedule: null,
+      scheduleConfig: null,
+      subject: null,
+      language: null,
+      educationLevel: null,
+      province: null,
+    },
+    guide: null,
+    shopItems: options.shop ? source.shopItems : [],
+    behaviors: options.behaviors ? source.behaviors : [],
+    missions: options.missions
+      ? source.missions.map(m => (extras ? m : { ...m, documents: [], badge: null }))
+      : [],
+    prerequisites: options.missions ? source.prerequisites : [],
+    files: source.files,
+  }
+}
+
 /** El código de invitación solo lo recibe quien puede invitar alumnos a la clase. */
 function visibleInvitationCode(access: ClassAccess | null, code: string) {
   return access && hasClassLevel(access, CLASS_ACTION_LEVEL['class.inviteCode']) ? code : null
@@ -215,6 +276,33 @@ async function saveBase64Image(base64Data: string, subdir: 'badges' | 'covers' =
   if (!image) throw new ValidationError(IMAGE_FORMAT_ERROR)
 
   return saveUpload(`${subdir}/${randomUUID()}.${image.ext}`, image.buffer, image.mime)
+}
+
+/**
+ * Imágenes de insignia del propio frontend (`app/public/badges/`): las de las
+ * insignias del sistema, que se pueden tomar de modelo («Crear una parecida»).
+ * Las sirve la app, en la misma dirección en cualquier instalación.
+ */
+export const STATIC_BADGE_IMAGE = /^\/badges\/[a-z0-9-]+\.svg$/
+
+/**
+ * La imagen que se guarda en una insignia, comprobada antes de escribir nada.
+ * La misma regla que la portada de una clase (ver `assertClassFields`): una
+ * imagen subida en ese momento (una data URL, que se guarda en /uploads), un
+ * fichero público de la plataforma (como los que devuelven la subida y la IA)
+ * o una de las del frontend. Una de fuera la pediría el navegador de cada
+ * alumno, y se rompería al cambiar de servidor. La que llega igual que la
+ * guardada (`current`) pasa siempre: el formulario la manda aunque no se
+ * toque, y una insignia de antes no puede quedarse sin poder editar lo demás.
+ * Vacía, sin imagen.
+ */
+async function badgeImageToSave(imageUrl: string | undefined, current?: string | null) {
+  if (!imageUrl || imageUrl === current) return imageUrl
+  if (imageUrl.startsWith('data:image/')) return (await saveBase64Image(imageUrl)) ?? undefined
+  if (STATIC_BADGE_IMAGE.test(imageUrl) || (await publicUploadResolver())(imageUrl)) {
+    return imageUrl
+  }
+  throw new ValidationError('La imagen de la insignia tiene que ser una imagen subida a la plataforma.')
 }
 
 const TEMPLATE_IN_TRASH = 'Restaura la clase antes de publicarla o retirarla como plantilla'
@@ -706,142 +794,65 @@ export class TeachersService {
     }
   }
 
-  /** Copia una clase origen a una clase NUEVA del profesor, dentro de una
+  /** Copia la clase `sourceId` a una clase NUEVA del profesor, dentro de una
    *  transacción, eligiendo qué partes copiar con `options`:
    *   · narrative → narrativa + imagen de fondo (portada/historia)
-   *   · features  → settings (funcionalidades); si no, defaults
+   *   · features  → settings (funcionalidades), niveles y ranking; si no, los de serie
    *   · shop      → items de la tienda
    *   · behaviors → plantillas de comportamiento
-   *   · missions  → misiones + sus enigmas, en el orden de `source.missions`,
-   *                 que pasa a ser el orden de la progresión de la copia
-   *  Siempre deja fuera lo específico del origen: guía, metadatos de filtro,
-   *  alumnos y progreso. Lo comparten importar-plantilla y duplicar-clase.
+   *   · missions  → misiones con sus enigmas y sus pistas, en el orden de la
+   *                 progresión del origen, y lo que pide cada una (el camino)
+   *   · documentsAndBadges → con las misiones, sus documentos y su insignia
+   *  Siempre deja fuera lo específico del origen: guía, horario, metadatos de
+   *  filtro, equipos, alumnos y progreso. Lo comparten importar-plantilla y
+   *  duplicar-clase: leen el origen como instantánea, la recortan con
+   *  `copySnapshot` y crean la clase con ella.
    *
-   *  `afterCopy` recibe, además de la clase nueva, qué misión nueva salió de
-   *  cada una del origen (id del origen → id de la copia): lo que haga falta
-   *  rehacer entre misiones, dentro de la misma transacción. */
+   *  `files` decide qué ficheros del origen se llevan (los demás se quedan sin
+   *  fichero); `afterCopy` va en la misma transacción, con la clase nueva ya
+   *  creada. Devuelve la clase nueva y cuántas misiones se copiaron. */
   private async copyClass(
-    source: Prisma.ClassGetPayload<{ include: { shopItems: true; behaviorTemplates: true } }> & {
-      missions?: MissionCopySource[]
-    },
+    sourceId: string,
     userId: string,
     options: ClassCopyOptions,
     {
+      files,
       missionCopy,
       afterCopy,
     }: {
-      /** Cómo se copia cada misión (ver `copyMissionInto`). Sin él, tal cual. */
-      missionCopy?: MissionCopyOptions
+      /** Los ficheros que se llevan, con la dirección que se guarda. Sin él, todos tal cual. */
+      files?: (files: SnapshotFile[]) => SnapshotFile[]
+      /** Cómo llega cada misión (ver `copyMissionInto`). Sin él, tal cual. */
+      missionCopy?: Pick<MissionCopyOptions, 'status' | 'deadline'>
       /** Lo que va en la misma transacción que la copia, con la clase nueva ya creada. */
-      afterCopy?: (
-        tx: Prisma.TransactionClient,
-        created: { id: string },
-        copied: { missionIds: Map<string, string> }
-      ) => Promise<unknown>
+      afterCopy?: (tx: Prisma.TransactionClient, created: { id: string }) => Promise<unknown>
     } = {}
   ) {
     const invitationCode = nanoid(6).toUpperCase()
 
-    return prisma.$transaction(
+    // Una sola foto del origen (`REPEATABLE READ`): lo que se copia es la clase
+    // tal como estaba al empezar, aunque alguien la cambie mientras tanto. Si
+    // choca con un cambio que hay que esperar, se repite entera.
+    return snapshotTransaction(
       async (tx) => {
         // El origen, bloqueado hasta confirmar: la purga de la papelera espera
-        // y ve la copia antes de borrar los ficheros que comparten.
-        if (!(await lockSourceClass(tx, source.id))) throw new NotFoundError('Clase no encontrada')
+        // y ve la copia antes de borrar los ficheros que comparten; si la purga
+        // iba antes, al repetir ya no está.
+        if (!(await lockSourceClass(tx, sourceId))) throw new NotFoundError('Clase no encontrada')
+        const source = await readClassSnapshot(tx, sourceId, copyParts(options))
+        if (!source) throw new NotFoundError('Clase no encontrada')
+        const snapshot = copySnapshot(source, options)
+
         // La copia es de quien la hace: propietario único, sin el resto del
         // profesorado de la clase de origen.
-        const newClass = await createClassWithOwner(
+        const created = await createClassFromSnapshot(
           tx,
-          {
-            // Recortado para que la copia quepa en el tope del nombre.
-            name: `${clipChars(source.name, CLASS_TEXT_LIMITS.name.max - COPY_SUFFIX.length)}${COPY_SUFFIX}`,
-            narrative: options.narrative ? source.narrative : null,
-            backgroundImage: options.narrative ? source.backgroundImage : null,
-            settings: (options.features
-              ? source.settings
-              : DEFAULT_CLASS_SETTINGS) as Prisma.InputJsonValue,
-            // El sistema de niveles personalizado va con las funcionalidades; si no
-            // se copian, la nueva clase arranca con la curva por defecto.
-            levelConfig: (options.features && source.levelConfig
-              ? source.levelConfig
-              : undefined) as Prisma.InputJsonValue | undefined,
-            // El ranking, igual.
-            rankingConfig: (options.features && source.rankingConfig
-              ? resolveRankingConfig(source.rankingConfig)
-              : undefined) as unknown as Prisma.InputJsonValue | undefined,
-            invitationCode,
-            isTemplate: false,
-          },
-          userId
+          files ? { ...snapshot, files: files(snapshot.files) } : snapshot,
+          userId,
+          { invitationCode, missions: missionCopy }
         )
-
-        if (options.shop && source.shopItems.length > 0) {
-          await tx.shopItem.createMany({
-            data: source.shopItems.map((s) => ({
-              classId: newClass.id,
-              name: s.name,
-              description: s.description,
-              price: s.price,
-              active: s.active,
-              kind: s.kind,
-              manaCost: s.manaCost,
-              usage: s.usage,
-              lifeRestore: s.lifeRestore,
-            })),
-          })
-        }
-
-        if (options.behaviors && source.behaviorTemplates.length > 0) {
-          await tx.behaviorTemplate.createMany({
-            data: source.behaviorTemplates.map((b) => ({
-              classId: newClass.id,
-              kind: b.kind,
-              name: b.name,
-              description: b.description,
-              xpDelta: b.xpDelta,
-              coinDelta: b.coinDelta,
-              manaDelta: b.manaDelta,
-              lifeDelta: b.lifeDelta,
-            })),
-          })
-        }
-
-        // Misiones + enigmas: misión a misión (createMany no anida relaciones),
-        // como diga `missionCopy`; sin él, tal cual (estado y fecha límite
-        // incluidos) y sin documentos ni insignia. Nunca se copia el progreso
-        // de alumnos ni las entregas. Llegan en el orden de la progresión del
-        // origen y ese es su orden en la copia, numerado desde 0.
-        const missionIds = new Map<string, string>()
-        if (options.missions && source.missions && source.missions.length > 0) {
-          // El camino del origen (lo que pide cada misión), leído ya con el
-          // origen bloqueado. Las misiones se leyeron antes: si el orden no
-          // cumple el camino (alguien lo cambió entretanto), la copia va en el
-          // más parecido que lo cumple.
-          const sourceIds = source.missions.map(m => m.id)
-          const edges = (await classPathEdges(tx, source.id)).filter(
-            e => sourceIds.includes(e.missionId) && sourceIds.includes(e.requiredMissionId)
-          )
-          const byId = new Map(source.missions.map(m => [m.id, m]))
-          const ordered = pathOrder(sourceIds, edges).map(id => byId.get(id)!)
-          for (const [position, m] of ordered.entries()) {
-            const copy = await copyMissionInto(tx, m, newClass.id, {
-              ...missionCopy,
-              orderIndex: position,
-            })
-            missionIds.set(m.id, copy.mission.id)
-          }
-          // Y el camino de la copia, entre las misiones nuevas.
-          if (edges.length > 0) {
-            await tx.missionPrerequisite.createMany({
-              data: edges.map(e => ({
-                missionId: missionIds.get(e.missionId)!,
-                requiredMissionId: missionIds.get(e.requiredMissionId)!,
-              })),
-            })
-          }
-        }
-
-        await afterCopy?.(tx, newClass, { missionIds })
-        return newClass
+        await afterCopy?.(tx, created.class)
+        return { class: created.class, missions: created.missionIds.size }
       },
       { timeout: 30000 }
     )
@@ -872,31 +883,14 @@ export class TeachersService {
       // Una plantilla cuya clase está archivada (o en la papelera) deja de estar
       // disponible, como en el listado.
       where: { id: templateClassId, isTemplate: true, archived: false, deletedAt: null },
-      include: {
-        shopItems: true,
-        behaviorTemplates: true,
-      },
+      select: { id: true },
     })
     if (!tpl) throw new NotFoundError('Plantilla no encontrada')
 
-    // En el orden de la progresión de la plantilla: la clase nueva lo conserva.
-    const [missions, publicCover] = await Promise.all([
-      options.missions
-        ? prisma.mission.findMany({
-            where: { classId: tpl.id },
-            include: MISSION_COPY_INCLUDE,
-            orderBy: MISSION_ORDER,
-          })
-        : [],
-      publicUploadResolver(),
-    ])
-
+    // Sin documentos ni insignias, todos los ficheros de la copia son portadas.
+    const publicCover = await publicUploadResolver()
     const created = await this.copyClass(
-      {
-        ...tpl,
-        backgroundImage: publicCover(tpl.backgroundImage),
-        missions: missions.map(m => ({ ...m, backgroundImage: publicCover(m.backgroundImage) })),
-      },
+      tpl.id,
       userId,
       {
         narrative: true,
@@ -904,13 +898,21 @@ export class TeachersService {
         shop: true,
         behaviors: true,
         missions: options.missions,
+        documentsAndBadges: false,
       },
-      { missionCopy: { deadline: null } }
+      {
+        files: files =>
+          files.flatMap(f => {
+            const url = publicCover(f.url)
+            return url ? [{ ...f, url }] : []
+          }),
+        missionCopy: { deadline: null },
+      }
     )
 
     return {
-      class: { id: created.id, name: created.name },
-      missions: missions.length,
+      class: { id: created.class.id, name: created.class.name },
+      missions: created.missions,
       message: 'Plantilla importada como nueva clase',
     }
   }
@@ -918,23 +920,15 @@ export class TeachersService {
   /** Duplica una clase a la que el profesor tiene acceso (basta con lectura) en
    *  una clase independiente "<nombre> (copia)" de la que él es el propietario.
    *  El profesor elige en `options` qué partes copiar (narrativa,
-   *  funcionalidades, tienda, comportamientos, misiones). Nunca arrastra
-   *  alumnos ni progreso. */
+   *  funcionalidades, tienda, comportamientos, misiones y, con ellas, sus
+   *  documentos e insignias). Nunca arrastra alumnos ni progreso. */
   async duplicateClass(userId: string, classId: string, options: ClassCopyOptions) {
     await assertClassAccess(classId, userId, 'class.duplicate')
-    const source = await prisma.class.findUnique({
-      where: { id: classId },
-      include: {
-        shopItems: true,
-        behaviorTemplates: true,
-        // En su orden: la copia conserva el orden de la progresión.
-        missions: { include: MISSION_COPY_INCLUDE, orderBy: MISSION_ORDER },
-      },
-    })
-    if (!source) throw new NotFoundError('Clase no encontrada')
 
-    // En la clase de origen queda quién sacó una copia; la copia ya es de otra persona.
-    const created = await this.copyClass(source, userId, options, {
+    // En la clase de origen queda quién sacó una copia y qué eligió copiar; la
+    // copia ya es de otra persona. Los documentos e insignias, solo si se dijo algo.
+    const { documentsAndBadges, ...parts } = options
+    const created = await this.copyClass(classId, userId, options, {
       afterCopy: (tx, copy) =>
         recordClassAction(tx, {
           classId,
@@ -942,11 +936,14 @@ export class TeachersService {
           action: 'class.duplicated',
           entityType: 'class',
           entityId: copy.id,
-          metadata: { ...options },
+          metadata: documentsAndBadges === undefined ? parts : { ...parts, documentsAndBadges },
         }),
     })
 
-    return { class: { id: created.id, name: created.name }, message: 'Clase duplicada' }
+    return {
+      class: { id: created.class.id, name: created.class.name },
+      message: 'Clase duplicada',
+    }
   }
 
   /** Importa una misión de una clase a otra: una copia independiente con sus
@@ -976,13 +973,15 @@ export class TeachersService {
         if (!source || source.classId !== fromClassId) {
           throw new NotFoundError('Misión no encontrada')
         }
-        const result = await copyMissionInto(tx, source, options.targetClassId, {
+        const result = await copyMissionInto(tx, source.mission, options.targetClassId, {
           status: 'bloqueada',
           deadline: null,
           documents: true,
           badgeAuthorId: options.copyBadge ? userId : undefined,
           // Al final del orden de la clase que la recibe.
           orderIndex: await nextMissionOrderIndex(tx, options.targetClassId),
+          // Sus ficheros, los mismos del origen.
+          files: fileTable(source.files),
         })
         const copied = {
           enigmas: result.enigmas,
@@ -1013,7 +1012,7 @@ export class TeachersService {
             entityType: 'mission',
             entityId: missionId,
             metadata: {
-              title: source.title,
+              title: source.mission.title,
               toClassId: options.targetClassId,
               toMissionId: result.mission.id,
               ...copied,
@@ -1730,21 +1729,24 @@ export class TeachersService {
     // Una insignia solo se vincula a una misión de una clase donde se puede editar el contenido.
     if (data.missionId) await assertMissionAccess(data.missionId, userId, 'mission.edit')
 
-    // If imageUrl is base64, save it as a file
-    let imageUrl = data.imageUrl
-    if (imageUrl && imageUrl.startsWith('data:image/')) {
-      imageUrl = (await saveBase64Image(imageUrl)) || undefined
-    }
+    const imageUrl = await badgeImageToSave(data.imageUrl)
 
-    const badge = await prisma.badge.create({
-      data: {
-        name: data.name,
-        description: data.description,
-        imageUrl,
-        rarity: data.rarity || 'common',
-        teacherId: userId,
-        missionId: data.missionId || undefined,
-      },
+    // Vinculada a una misión, se queda con ella sola: la que tuviera se suelta a la vez.
+    const badge = await prisma.$transaction(async tx => {
+      if (data.missionId) {
+        await lockMissionsForBadge(tx, [data.missionId])
+        await releaseMissionBadge(tx, data.missionId)
+      }
+      return tx.badge.create({
+        data: {
+          name: data.name,
+          description: data.description,
+          imageUrl,
+          rarity: data.rarity || 'common',
+          teacherId: userId,
+          missionId: data.missionId || undefined,
+        },
+      })
     })
 
     return {
@@ -1776,21 +1778,33 @@ export class TeachersService {
       if (!assignable) throw new NotFoundError('Insignia no encontrada')
     }
 
-    // If imageUrl is base64, save it as a file
-    let imageUrl = data.imageUrl
-    if (imageUrl && imageUrl.startsWith('data:image/')) {
-      imageUrl = (await saveBase64Image(imageUrl)) || undefined
-    }
+    const imageUrl = await badgeImageToSave(data.imageUrl, badge.imageUrl)
 
-    const updated = await prisma.badge.update({
-      where: { id: badgeId },
-      data: {
-        name: data.name,
-        description: data.description,
-        rarity: data.rarity,
-        imageUrl: imageUrl !== undefined ? imageUrl : data.imageUrl,
-        missionId: data.missionId !== undefined ? (data.missionId || null) : undefined,
-      },
+    // Como al crearla: la misión a la que se vincula se queda solo con ella. Si
+    // la insignia viene de otra misión, se bloquean las dos, en orden: dos que
+    // se cruzan entre las mismas misiones van una detrás de otra.
+    const updated = await prisma.$transaction(async tx => {
+      if (data.missionId) {
+        const current = await tx.badge.findUnique({
+          where: { id: badgeId },
+          select: { missionId: true },
+        })
+        await lockMissionsForBadge(
+          tx,
+          current?.missionId ? [current.missionId, data.missionId] : [data.missionId]
+        )
+        await releaseMissionBadge(tx, data.missionId, badgeId)
+      }
+      return tx.badge.update({
+        where: { id: badgeId },
+        data: {
+          name: data.name,
+          description: data.description,
+          rarity: data.rarity,
+          imageUrl,
+          missionId: data.missionId !== undefined ? (data.missionId || null) : undefined,
+        },
+      })
     })
 
     return {
@@ -1821,6 +1835,8 @@ export class TeachersService {
 
   async updateClassGuide(userId: string, classId: string, content: string) {
     await assertClassAccess(classId, userId, 'class.editContent')
+    // Con su tope (decisión 7 del bloque 7): pasarse es un 400 que lo dice.
+    assertTextWithin(content, GUIDE_TEXT_LIMIT, 'La guía de la clase')
 
     // Upsert guide (create if doesn't exist, update if it does)
     const guide = await prisma.$transaction(async tx => {

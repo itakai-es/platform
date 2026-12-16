@@ -31,6 +31,7 @@ export const PROFILE_DEFAULT_ACCESS: Record<ClassTeacherProfile, ClassAccessLeve
 export const CLASS_ACTION_LEVEL = {
   'class.view': 'read',
   'class.duplicate': 'read',
+  'class.export': 'read',
   'class.editContent': 'edit',
   'class.editSettings': 'admin',
   'class.archive': 'admin',

@@ -53,6 +53,9 @@ const LEVEL_RANK: Record<ClassRequiredLevel, number> = { read: 1, edit: 2, admin
 export const CLASS_ACTION_LEVEL = {
   'class.view': 'read',
   'class.duplicate': 'read',
+  // Exportar la clase a un archivo: lleva el mismo diseño que duplicar y nada
+  // del alumnado, así que basta con lectura (decisión 6 del bloque 7).
+  'class.export': 'read',
   'class.editContent': 'edit',
   'class.editSettings': 'admin',
   'class.archive': 'admin',

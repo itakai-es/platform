@@ -532,6 +532,13 @@
       "copied": "Copiado para a área de transferência",
       "error": "Não foi possível copiar"
     },
+    "file_drop": {
+      "drop": "Arrasta o ficheiro para aqui ou carrega para o escolher",
+      "change": "Escolher outro ficheiro",
+      "chosen": "Ficheiro escolhido: {name}, {size}",
+      "invalid_type": "Este tipo de ficheiro não é aceite. Escolhe um destes: {types}.",
+      "too_large": "O ficheiro tem mais de {max}, o máximo aceite."
+    },
     "change_password": {
       "title": "Palavra-passe",
       "current_password": "Palavra-passe atual",

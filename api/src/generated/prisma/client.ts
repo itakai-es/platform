@@ -250,6 +250,27 @@ export type HelpCategory = Prisma.HelpCategoryModel
 export type HelpArticle = Prisma.HelpArticleModel
 /**
  * Model HelpArticleVisit
- *
+ * 
  */
 export type HelpArticleVisit = Prisma.HelpArticleVisitModel
+/**
+ * Model ClassTransfer
+ * *
+ *  * Tarea en segundo plano de exportar o importar una clase (ver
+ *  * `src/modules/transfers/`). La ejecuta el planificador, una a la vez en toda
+ *  * la instancia. Sus ficheros van en la carpeta privada `transfers/`, con el id
+ *  * de la tarea por nombre: el ZIP generado (`<id>.zip`) y el que se sube
+ *  * (`<id>.upload`).
+ *  *
+ *  * - `classId`: la clase de origen (exportar) o la creada (importar, al
+ *  *   terminar). Si la clase se borra se queda en null; la purga, además, borra
+ *  *   las tareas de la clase con sus ficheros.
+ *  * - `writtenKeys`: lo que la tarea ha escrito en el almacenamiento (la URL que
+ *  *   devuelve `saveUpload`), apuntado antes de escribirlo: si falla o se muere a
+ *  *   medias, se borra. Al terminar bien se vacía, porque ya es de la clase.
+ *  * - `error`: solo un código (`TIMEOUT`, `INTERRUPTED`…), nunca el detalle.
+ *  * - `uploadSize` y `uploadChunks`: la subida por trozos de la importación, con
+ *  *   el tamaño que se espera y los trozos que ya han llegado.
+ *  * - `options`: lo que la tarea necesita para hacerse (el modo de importar).
+ */
+export type ClassTransfer = Prisma.ClassTransferModel

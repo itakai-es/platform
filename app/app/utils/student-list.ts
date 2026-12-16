@@ -70,32 +70,90 @@ function plain(text: string): string {
     .toLowerCase()
 }
 
+/** Lo que admite la API como usuario: 3 a 30 letras sin tilde, números, `.`, `_` o `-`, sin separador en los bordes. */
+const USERNAME = /^[a-z0-9](?:[a-z0-9._-]{1,28})[a-z0-9]$/
+
+/** ¿Sirve como usuario tal cual? La misma regla que la API (`isValidUsername`). */
+export function isValidUsername(username: string): boolean {
+  return USERNAME.test(username)
+}
+
 /**
- * Filas de una lista pegada o de un CSV. Las líneas en blanco no cuentan. Si la
- * primera línea es una cabecera (su primera columna es una de `headerNames`),
- * se descarta.
+ * La columna del alias en la lista del alumnado que exporta MyClassGame
+ * (`id,alias,name,email,level,XP,HP`). No es un usuario de ITAKAI: solo se
+ * propone como tal si ya cumple sus reglas (en minúsculas); si no, se deja
+ * que la API proponga uno.
  */
-export function parseStudentList(
-  text: string,
-  options: { fromFile?: boolean; headerNames?: string[] } = {}
-): StudentListRow[] {
+const MCG_ALIAS_HEADER = 'alias'
+
+export interface StudentListOptions {
+  /** Viene de un fichero CSV: la coma también separa columnas. */
+  fromFile?: boolean
+  /** Cabeceras de la columna del nombre («Nombre», «name»…), en cualquier columna. */
+  headerNames?: string[]
+  /** Cabeceras de la columna del usuario («Usuario», «username»…). */
+  usernameHeaders?: string[]
+}
+
+/**
+ * El separador de una primera línea que es una cabecera: el que la parte en
+ * columnas con una de nombre. Así un CSV con cabecera se lee bien aunque se
+ * pegue en vez de subirse (la coma de «García, Ana» no cuenta: no es cabecera).
+ */
+function headerSeparator(line: string | undefined, nameHeaders: Set<string>): string | null {
+  if (!line) return null
+  for (const separator of ['\t', ';', ',']) {
+    if (!line.includes(separator)) continue
+    if (splitLine(line, separator).some(cell => nameHeaders.has(plain(cell)))) return separator
+  }
+  return null
+}
+
+/**
+ * Filas de una lista pegada o de un CSV. Las líneas en blanco no cuentan.
+ *
+ * Si la primera línea es una cabecera (una de sus columnas es de
+ * `headerNames`, esté donde esté), se descarta y manda: el nombre sale de esa
+ * columna y el usuario, de la de `usernameHeaders` si la hay. Es lo que lee bien
+ * la lista del alumnado de MyClassGame (`id,alias,name,…`), adonde manda el
+ * importador de clases: su `alias` solo se propone como usuario si es válido.
+ * Sin cabecera, el nombre va en la primera columna y el usuario en la segunda.
+ */
+export function parseStudentList(text: string, options: StudentListOptions = {}): StudentListRow[] {
   const lines = text
     .replace(/^\uFEFF/, '')
     .split(/\r\n|\n|\r/)
     .filter(line => line.trim() !== '')
-  const separator = detectSeparator(lines, options.fromFile ?? false)
+  const nameHeaders = new Set((options.headerNames ?? []).map(plain))
+  const userHeaders = new Set((options.usernameHeaders ?? []).map(plain))
+  const separator =
+    headerSeparator(lines[0], nameHeaders) ?? detectSeparator(lines, options.fromFile ?? false)
 
   const rows = lines
     .map(line => (separator ? splitLine(line, separator) : [line.trim()]))
     .filter(fields => fields.some(field => field !== ''))
 
-  const headers = new Set((options.headerNames ?? []).map(plain))
-  if (rows[0] && headers.has(plain(rows[0][0] ?? ''))) rows.shift()
+  let nameCol = 0
+  let userCol = 1
+  let aliasCol = -1
+  const header = (rows[0] ?? []).map(plain)
+  const headerNameCol = header.findIndex(cell => nameHeaders.has(cell))
+  if (headerNameCol >= 0) {
+    rows.shift()
+    nameCol = headerNameCol
+    userCol = header.findIndex(cell => userHeaders.has(cell))
+    if (userCol < 0) aliasCol = header.indexOf(MCG_ALIAS_HEADER)
+  }
 
-  return rows.map(([name = '', username = '']) => ({
-    name,
-    ...(username ? { username } : {}),
-  }))
+  return rows.map(fields => {
+    const name = fields[nameCol] ?? ''
+    let username = userCol >= 0 ? (fields[userCol] ?? '') : ''
+    if (!username && aliasCol >= 0) {
+      const alias = (fields[aliasCol] ?? '').toLowerCase()
+      if (isValidUsername(alias)) username = alias
+    }
+    return { name, ...(username ? { username } : {}) }
+  })
 }
 
 /**

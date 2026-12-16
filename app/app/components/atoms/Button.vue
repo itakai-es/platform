@@ -5,7 +5,9 @@
   <component
     :is="to ? NuxtLink : href ? 'a' : 'button'"
     :type="isLink ? undefined : type"
-    :disabled="isLink ? undefined : disabled || loading"
+    :disabled="isLink ? undefined : disabled"
+    :aria-disabled="busy ? 'true' : undefined"
+    :aria-busy="busy ? 'true' : undefined"
     :to="to"
     :href="href"
     :target="href ? target : undefined"
@@ -71,6 +73,14 @@ const NuxtLink = resolveComponent('NuxtLink')
 /** Un enlace no lleva `type` ni se desactiva: eso es de los botones. */
 const isLink = computed(() => !!(props.to || props.href))
 
+/**
+ * Cargando, el botón no se desactiva de verdad (`disabled` lo sacaría del foco
+ * y el teclado caería en `<body>` justo al pulsarlo): se anuncia como ocupado
+ * y desactivado (`aria-busy`, `aria-disabled`), se ve como desactivado y no
+ * hace nada al pulsarlo, ni siquiera enviar su formulario otra vez.
+ */
+const busy = computed(() => !isLink.value && props.loading && !props.disabled)
+
 // Un enlace a pestaña nueva no debe dar acceso a la ventana de origen.
 const linkRel = computed(
   () => props.rel ?? (props.target === '_blank' ? 'noopener noreferrer' : undefined)
@@ -135,8 +145,10 @@ const buttonClasses = computed(() => {
   }
 
   const width = props.fullWidth ? 'w-full' : ''
+  // Lo mismo que `disabled:` para el que está cargando (sigue con el foco).
+  const loadingLook = busy.value ? 'opacity-50 cursor-wait' : ''
 
-  return [base, variants[props.variant], sizes[props.size], width].join(' ')
+  return [base, variants[props.variant], sizes[props.size], width, loadingLook].join(' ')
 })
 
 const iconClasses = computed(() => {
@@ -155,6 +167,13 @@ const iconClasses = computed(() => {
 })
 
 const handleClick = (event: MouseEvent) => {
+  if (busy.value) {
+    // Como un botón desactivado: ni el envío del formulario (también el de
+    // pulsar Intro en un campo) ni el clic para quien lo contiene.
+    event.preventDefault()
+    event.stopPropagation()
+    return
+  }
   if (!props.disabled && !props.loading) {
     emit('click', event)
   }

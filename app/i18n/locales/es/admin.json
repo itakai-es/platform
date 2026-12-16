@@ -159,6 +159,10 @@
         "warned": "Aviso de borrado enviado el {date}",
         "restored": "«{name}» ha salido de la papelera. Vuelve archivada a las clases de quien tiene su propiedad.",
         "restore_error": "No se ha podido restaurar la clase. Inténtalo de nuevo."
+      },
+      "card": {
+        "students": "Estudiantes",
+        "missions": "Misiones"
       }
     },
     "missions": {
@@ -297,7 +301,7 @@
         "security": "Seguridad",
         "performance": "Rendimiento",
         "maintenance": "Mantenimiento",
-        "backup": "Backup"
+        "backup": "Copias de seguridad"
       },
       "empty": {
         "title": "No se encontraron logs del sistema",

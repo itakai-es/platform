@@ -532,6 +532,13 @@
       "copied": "Arbelean kopiatu da",
       "error": "Ezin izan da kopiatu"
     },
+    "file_drop": {
+      "drop": "Arrastatu fitxategia hona edo sakatu hautatzeko",
+      "change": "Aukeratu beste fitxategi bat",
+      "chosen": "Aukeratutako fitxategia: {name}, {size}",
+      "invalid_type": "Fitxategi mota hau ez da onartzen. Aukeratu hauetako bat: {types}.",
+      "too_large": "Fitxategia {max} baino handiagoa da, eta hori da onartzen den gehienekoa."
+    },
     "change_password": {
       "title": "Pasahitza",
       "current_password": "Uneko pasahitza",

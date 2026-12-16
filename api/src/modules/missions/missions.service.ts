@@ -17,7 +17,12 @@ import {
   studentEnrollmentsWhere,
   type ClassUser,
 } from '../../utils/class-access.js'
-import { assignableBadgesWhere } from '../../utils/badge-access.js'
+import {
+  assignableBadgesWhere,
+  lockMissionsForBadge,
+  MISSION_BADGE_ORDER,
+  releaseMissionBadge,
+} from '../../utils/badge-access.js'
 import { missionHintsFor } from './mission-hints.service.js'
 import { rewardAfterHints } from '../../utils/mission-hints.js'
 import {
@@ -41,6 +46,7 @@ import {
   type PathRequirement,
 } from '../../utils/mission-path.js'
 import { ConflictError, NotFoundError, ValidationError } from '../../utils/errors.js'
+import { assertEnigmaTexts, assertMissionTexts } from '../../utils/design-rules.js'
 import { IMAGE_FORMAT_ERROR, parseImageDataUrl } from '../../utils/image-data-url.js'
 import { awaitingReview } from '../../utils/pending-review.js'
 import { enigmaTally } from '../analytics/definitions.js'
@@ -359,7 +365,8 @@ export class MissionsService {
         },
         progress: { where: { studentId: userId } },
         class: true,
-        badges: true,
+        // La más antigua primero: la que se enseña es la que se da al completarla.
+        badges: { orderBy: MISSION_BADGE_ORDER },
         teamSet: { select: { id: true, title: true, archivedAt: true } },
         documents: {
           orderBy: { orderIndex: 'asc' },
@@ -812,6 +819,9 @@ export class MissionsService {
   async createMission(userId: string, data: any) {
     if (!data.classId) throw new NotFoundError('Clase no encontrada')
     await assertClassAccess(data.classId, userId, 'mission.edit')
+    // Los textos, con su tope (decisión 7 del bloque 7), antes de guardar nada.
+    assertMissionTexts(data)
+    if (Array.isArray(data.enigmas)) data.enigmas.forEach(assertEnigmaTexts)
 
     // A mission without enigmas would be trivially "complete" on first check,
     // handing out a free bonus. Require at least one enigma up front.
@@ -876,6 +886,7 @@ export class MissionsService {
     // El permiso se mira en la clase en la que está ahora; dentro de la
     // transacción, con esa clase ya bloqueada, se comprueba que sigue ahí.
     const { classId } = await assertMissionAccess(missionId, userId, 'mission.edit')
+    assertMissionTexts(data)
     const targetClassId: string = data.classId ?? classId
     const moving = targetClassId !== classId
     // Moverla a otra clase es añadirle contenido a esa también: la misma
@@ -954,7 +965,7 @@ export class MissionsService {
         },
         include: {
           enigmas: true,
-          badges: true,
+          badges: { orderBy: MISSION_BADGE_ORDER },
           class: true,
         },
       })
@@ -1216,14 +1227,19 @@ export class MissionsService {
     await assertMissionAccess(missionId, userId, 'mission.edit')
 
     // Solo se reordena lo que es de esta misión: un id de otra no cambia nada.
-    const updates = documentIds.map((docId, index) =>
-      prisma.missionDocument.updateMany({
-        where: { id: docId, missionId },
-        data: { orderIndex: index },
-      })
-    )
-
-    await prisma.$transaction(updates)
+    // Antes, sus documentos se bloquean de una vez y en orden de id, como los
+    // bloquea una copia de la clase (ver `lockDocuments`): escribirlos en el
+    // orden pedido, fila a fila, se cruzaría con ella y se bloquearían entre sí.
+    await prisma.$transaction(async tx => {
+      await tx.$queryRaw`
+        SELECT id FROM mission_documents WHERE mission_id = ${missionId} ORDER BY id FOR UPDATE`
+      for (const [index, docId] of documentIds.entries()) {
+        await tx.missionDocument.updateMany({
+          where: { id: docId, missionId },
+          data: { orderIndex: index },
+        })
+      }
+    })
 
     return { message: 'Orden actualizado correctamente' }
   }
@@ -1239,6 +1255,7 @@ export class MissionsService {
     isOptional?: boolean
   }) {
     const { classId } = await assertMissionAccess(missionId, userId, 'mission.edit')
+    assertEnigmaTexts(data)
     const mission = await prisma.mission.findUnique({
       where: { id: missionId },
       select: { enigmas: { select: { id: true } } },
@@ -1298,6 +1315,7 @@ export class MissionsService {
     isOptional?: boolean
   }) {
     await assertEnigmaAccess(enigmaId, userId, 'mission.edit')
+    assertEnigmaTexts(data)
     const enigma = await prisma.missionEnigma.findUnique({
       where: { id: enigmaId },
       include: { mission: { include: { class: true } } },
@@ -1501,7 +1519,17 @@ export class MissionsService {
 
     // Se quita la que tuviera y se pone la nueva a la vez: o las dos cosas o ninguna.
     await prisma.$transaction(async tx => {
-      await tx.badge.updateMany({ where: { missionId }, data: { missionId: null } })
+      // La misión, bloqueada hasta confirmar, como al crear o editar una insignia
+      // con misión: dos que se le pongan a la vez van una detrás de otra y la
+      // misión acaba con una sola. Si la insignia viene de otra misión, también
+      // esa, en orden (ver `lockMissionsForBadge`): dos que se cruzan no se
+      // bloquean entre sí.
+      const from = badgeId
+        ? (await tx.badge.findUnique({ where: { id: badgeId }, select: { missionId: true } }))
+            ?.missionId
+        : null
+      await lockMissionsForBadge(tx, from ? [from, missionId] : [missionId])
+      await releaseMissionBadge(tx, missionId)
       if (badgeId) await tx.badge.update({ where: { id: badgeId }, data: { missionId } })
       const mission = await tx.mission.findUnique({
         where: { id: missionId },

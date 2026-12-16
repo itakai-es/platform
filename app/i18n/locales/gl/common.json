@@ -532,6 +532,13 @@
       "copied": "Copiado ao portapapeis",
       "error": "Non se puido copiar"
     },
+    "file_drop": {
+      "drop": "Arrastra aquí o ficheiro ou preme para escollelo",
+      "change": "Escoller outro ficheiro",
+      "chosen": "Ficheiro escollido: {name}, {size}",
+      "invalid_type": "Este tipo de ficheiro non se admite. Escolle un destes: {types}.",
+      "too_large": "O ficheiro pesa máis de {max}, o máximo que se admite."
+    },
     "change_password": {
       "title": "Contrasinal",
       "current_password": "Contrasinal actual",

@@ -424,7 +424,8 @@ export const ModelName = {
   TeamAward: 'TeamAward',
   HelpCategory: 'HelpCategory',
   HelpArticle: 'HelpArticle',
-  HelpArticleVisit: 'HelpArticleVisit'
+  HelpArticleVisit: 'HelpArticleVisit',
+  ClassTransfer: 'ClassTransfer'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -440,7 +441,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userSettings" | "refreshToken" | "instanceSetting" | "class" | "classTeacher" | "classActionLog" | "classEnrollment" | "classGuide" | "shopItem" | "shopPurchase" | "shopItemUse" | "mission" | "missionPrerequisite" | "missionDocument" | "missionEnigma" | "studentEnigmaProgress" | "missionHint" | "missionHintUse" | "enigmaSubmission" | "studentMissionProgress" | "badge" | "studentBadge" | "joinRequest" | "invitation" | "notification" | "activity" | "systemLog" | "chatConversation" | "chatMessage" | "behaviorTemplate" | "behaviorApplication" | "attendanceSession" | "attendanceRecord" | "teamSet" | "team" | "teamMember" | "teamAward" | "helpCategory" | "helpArticle" | "helpArticleVisit"
+    modelProps: "user" | "userSettings" | "refreshToken" | "instanceSetting" | "class" | "classTeacher" | "classActionLog" | "classEnrollment" | "classGuide" | "shopItem" | "shopPurchase" | "shopItemUse" | "mission" | "missionPrerequisite" | "missionDocument" | "missionEnigma" | "studentEnigmaProgress" | "missionHint" | "missionHintUse" | "enigmaSubmission" | "studentMissionProgress" | "badge" | "studentBadge" | "joinRequest" | "invitation" | "notification" | "activity" | "systemLog" | "chatConversation" | "chatMessage" | "behaviorTemplate" | "behaviorApplication" | "attendanceSession" | "attendanceRecord" | "teamSet" | "team" | "teamMember" | "teamAward" | "helpCategory" | "helpArticle" | "helpArticleVisit" | "classTransfer"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3478,6 +3479,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ClassTransfer: {
+      payload: Prisma.$ClassTransferPayload<ExtArgs>
+      fields: Prisma.ClassTransferFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ClassTransferFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ClassTransferFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload>
+        }
+        findFirst: {
+          args: Prisma.ClassTransferFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ClassTransferFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload>
+        }
+        findMany: {
+          args: Prisma.ClassTransferFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload>[]
+        }
+        create: {
+          args: Prisma.ClassTransferCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload>
+        }
+        createMany: {
+          args: Prisma.ClassTransferCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ClassTransferCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload>[]
+        }
+        delete: {
+          args: Prisma.ClassTransferDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload>
+        }
+        update: {
+          args: Prisma.ClassTransferUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload>
+        }
+        deleteMany: {
+          args: Prisma.ClassTransferDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ClassTransferUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ClassTransferUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload>[]
+        }
+        upsert: {
+          args: Prisma.ClassTransferUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTransferPayload>
+        }
+        aggregate: {
+          args: Prisma.ClassTransferAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateClassTransfer>
+        }
+        groupBy: {
+          args: Prisma.ClassTransferGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ClassTransferGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ClassTransferCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ClassTransferCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -4167,6 +4242,31 @@ export const HelpArticleVisitScalarFieldEnum = {
 export type HelpArticleVisitScalarFieldEnum = (typeof HelpArticleVisitScalarFieldEnum)[keyof typeof HelpArticleVisitScalarFieldEnum]
 
 
+export const ClassTransferScalarFieldEnum = {
+  id: 'id',
+  kind: 'kind',
+  classId: 'classId',
+  requestedById: 'requestedById',
+  status: 'status',
+  progress: 'progress',
+  fileKey: 'fileKey',
+  sizeBytes: 'sizeBytes',
+  options: 'options',
+  report: 'report',
+  writtenKeys: 'writtenKeys',
+  error: 'error',
+  uploadSize: 'uploadSize',
+  uploadChunks: 'uploadChunks',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
+  expiresAt: 'expiresAt'
+} as const
+
+export type ClassTransferScalarFieldEnum = (typeof ClassTransferScalarFieldEnum)[keyof typeof ClassTransferScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -4593,6 +4693,48 @@ export type ListEnumHelpArticleKindFieldRefInput<$PrismaModel> = FieldRefInputTy
 
 
 /**
+ * Reference to a field of type 'ClassTransferKind'
+ */
+export type EnumClassTransferKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClassTransferKind'>
+    
+
+
+/**
+ * Reference to a field of type 'ClassTransferKind[]'
+ */
+export type ListEnumClassTransferKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClassTransferKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ClassTransferStatus'
+ */
+export type EnumClassTransferStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClassTransferStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ClassTransferStatus[]'
+ */
+export type ListEnumClassTransferStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClassTransferStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt'
+ */
+export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt[]'
+ */
+export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -4741,6 +4883,7 @@ export type GlobalOmitConfig = {
   helpCategory?: Prisma.HelpCategoryOmit
   helpArticle?: Prisma.HelpArticleOmit
   helpArticleVisit?: Prisma.HelpArticleVisitOmit
+  classTransfer?: Prisma.ClassTransferOmit
 }
 
 /* Types for Logging */
